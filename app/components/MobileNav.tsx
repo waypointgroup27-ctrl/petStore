@@ -1,8 +1,30 @@
 import { Link } from "react-router";
 
 import { closeMobileNavDrawer, MOBILE_NAV_DRAWER_ID, openDialogFallback } from "~/lib/cart-drawer";
+import type { NavItem } from "~/lib/menu";
 
-export function MobileNav() {
+import { ArrowIcon, PlusIcon } from "./Icons";
+import { Wordmark } from "./Logo";
+
+const topLinkClass =
+  "text-on-surface flex min-h-14 w-full items-center justify-between font-heading text-xl font-semibold tracking-tight no-underline";
+
+function MobileNavLink({ item, className }: { item: NavItem; className: string }) {
+  if (item.external) {
+    return (
+      <a href={item.to} className={className} rel="noreferrer" onClick={() => closeMobileNavDrawer()}>
+        {item.title}
+      </a>
+    );
+  }
+  return (
+    <Link to={item.to} className={className} onClick={() => closeMobileNavDrawer()}>
+      {item.title}
+    </Link>
+  );
+}
+
+export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
   return (
     <dialog
       id={MOBILE_NAV_DRAWER_ID}
@@ -12,39 +34,72 @@ export function MobileNav() {
       closedby="any"
     >
       <div className="flex h-full flex-col">
-        <div className="min-h-touch-target relative flex shrink-0 items-center px-4 py-1">
-          <span
-            className="text-on-surface pointer-events-none absolute left-1/2 -translate-x-1/2 text-sm font-medium"
-            id="mobile-nav-title"
-            aria-live="polite"
-          >
-            Mobile navigation
-          </span>
+        <div className="border-border flex min-h-16 shrink-0 items-center justify-between border-b px-4">
+          <h2 id="mobile-nav-title" className="text-on-surface">
+            <span className="sr-only">Menu</span>
+            <Wordmark className="h-4 w-auto" />
+          </h2>
           <button
             type="button"
             commandfor={MOBILE_NAV_DRAWER_ID}
             command="close"
-            className="button-icon focus-visible:outline-accent ms-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
-            aria-label="Close"
+            className="button-icon focus-visible:outline-accent -me-2 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            aria-label="Close menu"
             onClick={() => closeMobileNavDrawer()}
           >
             <img src="/icons/icon-x.svg" alt="" className="size-5" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto px-4 py-2">
           <nav aria-label="Mobile navigation">
-            <ul role="list" className="flex flex-col">
-              <li>
-                <Link
-                  to="/collections"
-                  className="min-h-touch-target text-on-surface flex items-center rounded-sm text-xl font-normal no-underline hover:opacity-70 motion-safe:transition-opacity"
-                  onClick={() => closeMobileNavDrawer()}
-                >
-                  Collections
-                </Link>
-              </li>
+            <ul role="list" className="divide-border flex flex-col divide-y">
+              {menu.map((item) =>
+                item.items.length > 0 ? (
+                  <li key={item.id}>
+                    <details className="pw-disclosure">
+                      <summary className={`${topLinkClass} cursor-pointer`}>
+                        <span>{item.title}</span>
+                        <PlusIcon className="pw-disclosure-icon size-3.5 shrink-0" />
+                      </summary>
+                      <ul role="list" className="flex flex-col pb-4">
+                        <li>
+                          <Link
+                            to={item.to}
+                            className="text-on-surface flex min-h-11 items-center gap-2 text-base font-medium no-underline"
+                            onClick={() => closeMobileNavDrawer()}
+                          >
+                            Shop all {item.title.toLowerCase()} <ArrowIcon />
+                          </Link>
+                        </li>
+                        {item.items.map((child) => (
+                          <li key={child.id}>
+                            <MobileNavLink
+                              item={child}
+                              className="text-on-surface-secondary hover:text-on-surface flex min-h-11 items-center text-base no-underline"
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  </li>
+                ) : (
+                  <li key={item.id}>
+                    <MobileNavLink item={item} className={topLinkClass} />
+                  </li>
+                ),
+              )}
             </ul>
           </nav>
+        </div>
+        <div className="border-border shrink-0 border-t px-4 py-4">
+          <Link
+            to="/account"
+            className="text-on-surface flex min-h-11 items-center gap-3 text-sm font-medium no-underline"
+            onClick={() => closeMobileNavDrawer()}
+          >
+            <img src="/icons/icon-user.svg" alt="" className="size-5" aria-hidden="true" />
+            Account
+          </Link>
         </div>
       </div>
     </dialog>

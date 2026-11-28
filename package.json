@@ -12,6 +12,8 @@
     "typecheck": "react-router typegen && tsc && hydrogen gql check --fail-on-warn"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.0",
+    "@fontsource-variable/epilogue": "^5.3.0",
     "@remix-run/cookie": "^0.6.0",
     "@remix-run/session": "^0.4.2",
     "@shopify/hydrogen": "2026.10.3",

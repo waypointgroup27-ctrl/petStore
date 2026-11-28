@@ -4,7 +4,7 @@ import type { ProductFilter as StorefrontApiProductFilter } from "@shopify/hydro
 
 import { PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
 
-export const COLLECTION_PAGE_SIZE = 9;
+export const COLLECTION_PAGE_SIZE = 24;
 
 export const COLLECTION_QUERY = gql(
   `
@@ -26,6 +26,10 @@ export const COLLECTION_QUERY = gql(
         handle
         title
         description
+        seo {
+          title
+          description
+        }
         image {
           url
           altText

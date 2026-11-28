@@ -4,8 +4,8 @@ interface Announcement {
   content: ReactElement;
 }
 
-// Add announcements as JSX elements here.
-const ANNOUNCEMENTS: Announcement[] = [];
+// Keep announcements factual: no countdowns, invented offers or delivery promises.
+const ANNOUNCEMENTS: Announcement[] = [{ content: <>Thoughtful essentials for happier pets.</> }];
 
 export function AnnouncementBar() {
   if (ANNOUNCEMENTS.length === 0) return null;
@@ -14,7 +14,7 @@ export function AnnouncementBar() {
     <div
       role="region"
       aria-label="Announcement"
-      className="bg-on-surface px-margin py-2.5 text-center"
+      className="bg-surface-inverse px-margin py-2 text-center"
     >
       <ul role="list">
         {ANNOUNCEMENTS.map((announcement, index) => (
@@ -26,5 +26,5 @@ export function AnnouncementBar() {
 }
 
 function AnnouncementBarItem({ content }: Announcement) {
-  return <li className="type-body-sm text-surface wrap-anywhere">{content}</li>;
+  return <li className="text-on-inverse text-xs tracking-wide wrap-anywhere">{content}</li>;
 }

@@ -100,6 +100,8 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     shopInfo: layout.shopInfo,
     shopIdentity: resolveShopIdentity(env, layout.shopId),
     currency: layout.currency,
+    menus: layout.menus,
+    policies: layout.policies,
     locale: storefrontClient.locale,
   };
 }
@@ -111,7 +113,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const rootData = useRouteLoaderData<typeof loader>("root");
 
   return (
-    <html lang="en">
+    <html lang="en-GB">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -151,9 +153,13 @@ export default function App({ loaderData }: Route.ComponentProps) {
       <PageViewedTracker />
       <CartAnalyticsTracker />
       <AnnouncementBar />
-      <Header shopInfo={loaderData.shopInfo} />
+      <Header shopInfo={loaderData.shopInfo} menu={loaderData.menus.main} />
       <Outlet />
-      <Footer shopInfo={loaderData.shopInfo} />
+      <Footer
+        shopInfo={loaderData.shopInfo}
+        menus={loaderData.menus}
+        policies={loaderData.policies}
+      />
       <CartDrawer />
       <SearchDrawer />
     </CartProvider>
