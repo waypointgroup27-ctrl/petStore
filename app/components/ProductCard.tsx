@@ -1,0 +1,204 @@
+import { gql, type StorefrontApi } from "@shopify/hydrogen";
+import { Link } from "react-router";
+
+import { useCart, useCartForm } from "~/lib/cart";
+import { openCartDrawer } from "~/lib/cart-drawer";
+import { compareMoney, formatPrice } from "~/lib/money";
+
+import { BagPlusIcon } from "./Icons";
+
+export const PRODUCT_CARD_FRAGMENT = gql(`
+  fragment ProductCard on Product {
+    handle
+    title
+    productType
+    descriptor: metafield(namespace: "pawven", key: "descriptor") {
+      value
+    }
+    featuredImage {
+      url
+      altText
+      width
+      height
+    }
+    images(first: 2) {
+      nodes {
+        url
+        altText
+      }
+    }
+    availableForSale
+    variants(first: 2) {
+      nodes {
+        id
+        availableForSale
+      }
+    }
+    priceRange {
+      minVariantPrice {
+        amount
+        currencyCode
+      }
+      maxVariantPrice {
+        amount
+        currencyCode
+      }
+    }
+    compareAtPriceRange {
+      minVariantPrice {
+        amount
+        currencyCode
+      }
+    }
+  }
+`);
+
+const PRODUCT_CARD_SHAPE_QUERY = gql(
+  `query ProductCardShape { products(first: 1) { nodes { ...ProductCard } } }`,
+  [PRODUCT_CARD_FRAGMENT],
+);
+
+export type ProductCardData = StorefrontApi.ResultOf<
+  typeof PRODUCT_CARD_SHAPE_QUERY
+>["products"]["nodes"][number];
+
+type ProductCardProps = {
+  product: ProductCardData;
+  priority?: boolean;
+};
+
+/** Plain-language line under the (often branded) product name, e.g. "Y-Front Dog Harness". */
+export function productDescriptor(product: {
+  productType?: string | null;
+  descriptor?: { value?: string | null } | null;
+}): string | null {
+  const value = product.descriptor?.value?.trim() || product.productType?.trim();
+  return value ? value : null;
+}
+
+function QuickAdd({ product }: { product: ProductCardData }) {
+  const { formProps, register } = useCartForm();
+  const pendingLines = useCart((state) => state.pending.lines);
+  const variants = product.variants.nodes;
+  const singleVariant = variants.length === 1 ? variants[0] : null;
+  const buttonClass =
+    "pw-quick-add bg-surface text-on-surface hover:bg-surface-secondary focus-visible:outline-accent absolute end-2.5 bottom-2.5 z-10 inline-flex size-10 cursor-pointer items-center justify-center rounded-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[opacity,background-color]";
+
+  if (!product.availableForSale) return null;
+
+  // Products with options go to the product page so the buyer picks size or colour.
+  if (!singleVariant) {
+    return (
+      <Link
+        to={`/products/${product.handle}`}
+        className={buttonClass}
+        aria-label={`Choose options for ${product.title}`}
+        tabIndex={-1}
+      >
+        <BagPlusIcon />
+      </Link>
+    );
+  }
+
+  if (!singleVariant.availableForSale) return null;
+
+  return (
+    <form {...formProps({ afterSubmit: openCartDrawer })}>
+      <input type="hidden" {...register("merchandiseId", { value: singleVariant.id })} />
+      <input type="hidden" {...register("quantity", { value: 1 })} />
+      <button
+        {...register("add")}
+        type="submit"
+        className={buttonClass}
+        aria-label={`Add ${product.title} to cart`}
+        disabled={pendingLines.size > 0}
+      >
+        <BagPlusIcon />
+      </button>
+    </form>
+  );
+}
+
+export function ProductCard({ product, priority = false }: ProductCardProps) {
+  const primaryImage = product.featuredImage ?? product.images.nodes[0] ?? null;
+  const hoverImage = product.images.nodes[1] ?? null;
+  const price = product.priceRange.minVariantPrice;
+  const priceVaries = compareMoney(product.priceRange.maxVariantPrice, price) > 0;
+  const compareAt = product.compareAtPriceRange.minVariantPrice;
+  const onSale = compareMoney(compareAt, price) > 0;
+  const badge = !product.availableForSale ? "Sold out" : onSale ? "Sale" : null;
+  const badgeClass = !product.availableForSale ? "badge-soldout" : "badge-sale";
+  const descriptor = productDescriptor(product);
+
+  return (
+    <article
+      className="group card flex flex-col gap-3"
+      aria-label={product.title}
+      data-testid="product-card"
+    >
+      <div className="rounded-card bg-surface-secondary relative block aspect-[4/5] overflow-hidden">
+        {primaryImage ? (
+          <div className="h-full w-full motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-[1.025]">
+            <img
+              src={`${primaryImage.url}${primaryImage.url.includes("?") ? "&" : "?"}width=720`}
+              srcSet={[360, 540, 720, 960]
+                .map(
+                  (width) =>
+                    `${primaryImage.url}${primaryImage.url.includes("?") ? "&" : "?"}width=${width} ${width}w`,
+                )
+                .join(", ")}
+              sizes="(min-width: 64rem) 25vw, 50vw"
+              alt=""
+              className="h-full w-full object-cover"
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : "auto"}
+            />
+          </div>
+        ) : null}
+        {hoverImage ? (
+          <div className="pointer-events-none absolute inset-0 opacity-0 motion-safe:transition-opacity motion-safe:duration-300 motion-safe:group-hover:opacity-100">
+            <img src={hoverImage.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+          </div>
+        ) : null}
+        {badge ? (
+          <span className={`${badgeClass} absolute start-2.5 top-2.5 inline-flex items-center font-medium`}>
+            {badge}
+          </span>
+        ) : null}
+        <QuickAdd product={product} />
+      </div>
+      <div className="flex flex-col gap-0.5 text-left">
+        <h3 className="text-on-surface text-base leading-snug">
+          <Link
+            to={`/products/${product.handle}`}
+            className="card-link text-on-surface no-underline"
+            prefetch="intent"
+          >
+            {product.title}
+          </Link>
+        </h3>
+        {descriptor ? <p className="text-on-surface-secondary text-sm">{descriptor}</p> : null}
+        <div className="mt-1 inline-flex flex-wrap items-baseline gap-2 text-base">
+          {onSale ? (
+            <>
+              <span className="text-sale">
+                <span className="sr-only">Sale price: </span>
+                {formatPrice(price)}
+              </span>
+              <s className="text-compare text-sm">
+                <span className="sr-only">Regular price: </span>
+                {formatPrice(compareAt)}
+              </s>
+            </>
+          ) : (
+            <span className="text-on-surface">
+              <span className="sr-only">Price: </span>
+              {priceVaries ? "From " : ""}
+              {formatPrice(price)}
+            </span>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}

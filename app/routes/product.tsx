@@ -1,0 +1,1237 @@
+import {
+  AnalyticsEvent,
+  buildProductSelectionSearchParams,
+  canAddToCart,
+  getSelectedProductOptions,
+  gql,
+  type SelectedOption,
+} from "@shopify/hydrogen";
+import { ShopPayButton } from "@shopify/hydrogen/react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Link, useFetcher, useLocation, useNavigate } from "react-router";
+
+import { ArrowIcon, CheckIcon, PlusIcon } from "~/components/Icons";
+import {
+  ProductCard,
+  PRODUCT_CARD_FRAGMENT,
+  productDescriptor,
+  type ProductCardData,
+} from "~/components/ProductCard";
+import { imageAtWidth, imageSrcSet } from "~/lib/image";
+import { openCartDrawer } from "~/lib/cart-drawer";
+import { formatPrice, salePercent } from "~/lib/money";
+import { ProductProvider, useProductForm } from "~/lib/product";
+import { storefrontClientContext } from "~/lib/storefront";
+import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+
+import type { Route } from "./+types/product";
+
+const PRODUCT_VARIANT_FRAGMENT = gql(`
+  fragment ProductVariantFields on ProductVariant {
+    id
+    title
+    availableForSale
+    quantityAvailable
+    selectedOptions {
+      name
+      value
+    }
+    price {
+      amount
+      currencyCode
+    }
+    compareAtPrice {
+      amount
+      currencyCode
+    }
+    image {
+      id
+      url
+      altText
+      width
+      height
+    }
+    product {
+      title
+      handle
+    }
+    sku
+  }
+`);
+
+const PRODUCT_QUERY = gql(
+  `
+    query ProductPage($handle: String!, $selectedOptions: [SelectedOptionInput!]!) {
+      product(handle: $handle) {
+        id
+        handle
+        title
+        vendor
+        productType
+        description
+        descriptionHtml
+        seo {
+          title
+          description
+        }
+        descriptor: metafield(namespace: "pawven", key: "descriptor") {
+          value
+        }
+        summary: metafield(namespace: "pawven", key: "summary") {
+          value
+        }
+        benefits: metafield(namespace: "pawven", key: "benefits") {
+          value
+        }
+        specifications: metafield(namespace: "pawven", key: "specifications") {
+          value
+        }
+        faqs: metafield(namespace: "pawven", key: "faqs") {
+          references(first: 12) {
+            nodes {
+              ... on Metaobject {
+                id
+                question: field(key: "question") {
+                  value
+                }
+                answer: field(key: "answer") {
+                  value
+                }
+              }
+            }
+          }
+        }
+        collections(first: 25) {
+          nodes {
+            handle
+            title
+          }
+        }
+        requiresSellingPlan
+        encodedVariantExistence
+        encodedVariantAvailability
+        featuredImage {
+          id
+          url
+          altText
+          width
+          height
+        }
+        images(first: 8) {
+          nodes {
+            id
+            url
+            altText
+            width
+            height
+          }
+        }
+        priceRange {
+          minVariantPrice {
+            amount
+            currencyCode
+          }
+          maxVariantPrice {
+            amount
+            currencyCode
+          }
+        }
+        options {
+          name
+          optionValues {
+            name
+            firstSelectableVariant {
+              ...ProductVariantFields
+            }
+            swatch {
+              color
+              image {
+                previewImage {
+                  url
+                }
+              }
+            }
+          }
+        }
+        selectedOrFirstAvailableVariant(
+          selectedOptions: $selectedOptions
+          ignoreUnknownOptions: true
+          caseInsensitiveMatch: true
+        ) {
+          ...ProductVariantFields
+        }
+        adjacentVariants(
+          selectedOptions: $selectedOptions
+          ignoreUnknownOptions: true
+          caseInsensitiveMatch: true
+        ) {
+          ...ProductVariantFields
+        }
+      }
+      recommendations: productRecommendations(productHandle: $handle) {
+        ...ProductCard
+      }
+    }
+  `,
+  [PRODUCT_VARIANT_FRAGMENT, PRODUCT_CARD_FRAGMENT],
+);
+
+// Breadcrumbs go through the first of these collections that contains the product.
+const BREADCRUMB_COLLECTIONS = ["dogs", "cats", "home-living"];
+
+// Shared by every product. Only states what the store's policies actually say.
+const ASSURANCES: { content: ReactNode }[] = [
+  { content: <>Delivery options and costs shown at checkout</> },
+  {
+    content: (
+      <>
+        Read our <Link to="/policies/refund-policy">returns policy</Link>
+      </>
+    ),
+  },
+  { content: <>Secure checkout powered by Shopify</> },
+];
+
+function parseList(value: string | null | undefined): string[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseSpecifications(value: string | null | undefined): { label: string | null; value: string }[] {
+  return (value ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const index = line.indexOf(":");
+      if (index <= 0) return { label: null, value: line };
+      return { label: line.slice(0, index).trim(), value: line.slice(index + 1).trim() };
+    });
+}
+
+export function meta({ data, matches }: Route.MetaArgs) {
+  const shopName = getShopNameFromRootMatch(matches[0]);
+  const product = data?.product;
+  if (!product) return [{ title: formatPageTitle("Product", shopName) }];
+  const descriptor = productDescriptor(product);
+  const description =
+    product.seo?.description || product.summary?.value || product.description || "";
+  return [
+    {
+      title:
+        product.seo?.title ||
+        formatPageTitle(descriptor ? `${product.title} – ${descriptor}` : product.title, shopName),
+    },
+    { name: "description", content: description.replace(/\s+/g, " ").slice(0, 160) },
+    ...(product.featuredImage ? [{ property: "og:image", content: product.featuredImage.url }] : []),
+  ];
+}
+
+export async function loader({ context, params, request }: Route.LoaderArgs) {
+  const handle = params.handle;
+  if (!handle) throw new Response("Not Found", { status: 404 });
+
+  const storefrontClient = context.get(storefrontClientContext);
+  const selectedOptions = getSelectedProductOptions({
+    searchParams: new URL(request.url).searchParams,
+  });
+  const { data } = await storefrontClient.graphql(PRODUCT_QUERY, {
+    variables: { handle, selectedOptions },
+  });
+
+  if (!data?.product) throw new Response("Not Found", { status: 404 });
+
+  const product = data.product;
+  const breadcrumbCollection =
+    BREADCRUMB_COLLECTIONS.map((wanted) =>
+      product.collections.nodes.find((collection) => collection.handle === wanted),
+    ).find(Boolean) ?? null;
+
+  return {
+    product,
+    origin: new URL(request.url).origin,
+    breadcrumbCollection,
+    details: {
+      benefits: parseList(product.benefits?.value),
+      specifications: parseSpecifications(product.specifications?.value),
+      faqs: (product.faqs?.references?.nodes ?? []).flatMap((node) =>
+        "id" in node && node.question?.value && node.answer?.value
+          ? [{ id: node.id, question: node.question.value, answer: node.answer.value }]
+          : [],
+      ),
+    },
+    relatedProducts: (data.recommendations ?? [])
+      .filter((candidate) => candidate.handle !== product.handle)
+      .slice(0, 4),
+  };
+}
+
+type ProductData = Route.ComponentProps["loaderData"]["product"];
+type ProductVariant = NonNullable<ProductData["selectedOrFirstAvailableVariant"]>;
+type RelatedProduct = Route.ComponentProps["loaderData"]["relatedProducts"][number];
+type ProductDetails = Route.ComponentProps["loaderData"]["details"];
+type BreadcrumbCollection = Route.ComponentProps["loaderData"]["breadcrumbCollection"];
+
+type ProductImage = {
+  id?: string | null;
+  url: string;
+  altText?: string | null;
+  width?: number | null;
+  height?: number | null;
+};
+
+type SwatchValue = {
+  color?: string | null;
+  imageUrl?: string | null;
+};
+
+function toRouterLocation(url: string) {
+  return url;
+}
+
+function variantUrl(
+  product: { handle: string; options: Array<{ name: string }> },
+  selectedOptions: SelectedOption[],
+  handle = product.handle,
+  base: URLSearchParams = new URLSearchParams(),
+) {
+  const params = buildProductSelectionSearchParams({
+    selectedOptions,
+    optionNames: product.options.map((option) => option.name),
+    base,
+  });
+  const query = params.toString();
+  return `/products/${handle}${query ? `?${query}` : ""}`;
+}
+
+function buildSwatchLookup(product: ProductData) {
+  const lookup = new Map<string, SwatchValue>();
+  for (const option of product.options) {
+    for (const value of option.optionValues) {
+      const swatch = value.swatch;
+      lookup.set(`${option.name}:${value.name}`, {
+        color: swatch?.color ?? null,
+        imageUrl: swatch?.image?.previewImage?.url ?? null,
+      });
+    }
+  }
+  return lookup;
+}
+
+function hasSwatchData(product: ProductData, optionName: string) {
+  const option = product.options.find((candidate) => candidate.name === optionName);
+  return Boolean(
+    option?.optionValues.some(
+      (value) => value.swatch?.color || value.swatch?.image?.previewImage?.url,
+    ),
+  );
+}
+
+function ProductViewedTracker({ product }: { product: ProductData }) {
+  useEffect(() => {
+    const selectedVariant = product.selectedOrFirstAvailableVariant;
+    window.Shopify?.analytics?.publish(AnalyticsEvent.PRODUCT_VIEWED, {
+      products: [
+        {
+          id: product.id,
+          title: product.title,
+          price: selectedVariant?.price ?? product.priceRange.minVariantPrice,
+          vendor: product.vendor ?? "",
+          variantId: selectedVariant?.id ?? product.id,
+          variantTitle: selectedVariant?.title ?? product.title,
+          quantity: 1,
+          sku: selectedVariant?.sku,
+        },
+      ],
+    });
+  }, [product]);
+
+  return null;
+}
+
+function useGalleryImages(product: ProductData, selectedVariant: ProductVariant | null) {
+  return useMemo(() => {
+    const images: ProductImage[] = [];
+    const seen = new Set<string>();
+    const addImage = (image: ProductImage | null | undefined) => {
+      if (!image?.url || seen.has(image.url)) return;
+      seen.add(image.url);
+      images.push(image);
+    };
+
+    addImage(selectedVariant?.image ?? product.featuredImage ?? product.images.nodes[0]);
+    for (const image of product.images.nodes) addImage(image);
+    return images;
+  }, [product, selectedVariant]);
+}
+
+function galleryDotClass(active: boolean) {
+  if (active) return "bg-on-surface size-2 rounded-full";
+  return "bg-on-surface/30 size-2 rounded-full";
+}
+
+function ProductGallery({
+  product,
+  selectedVariant,
+}: {
+  product: ProductData;
+  selectedVariant: ProductVariant | null;
+}) {
+  const images = useGalleryImages(product, selectedVariant);
+  const primaryImageUrl = images[0]?.url;
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => setActiveIndex(0), [primaryImageUrl]);
+
+  return (
+    <div data-testid="product-gallery">
+      <div
+        role="region"
+        aria-roledescription="carousel"
+        aria-label={product.title}
+        className="relative grid"
+      >
+        <div
+          data-product-gallery-track
+          className={`flex snap-x snap-mandatory gap-2 overflow-x-auto md:grid md:overflow-visible ${images.length > 1 ? "md:grid-cols-2" : "md:grid-cols-1"}`}
+          style={{ scrollbarWidth: "none" }}
+          tabIndex={0}
+          onScroll={(event) => {
+            const track = event.currentTarget;
+            if (track.clientWidth > 0) {
+              setActiveIndex(Math.round(track.scrollLeft / track.clientWidth));
+            }
+          }}
+        >
+          {images.map((image, index) => (
+            <div
+              key={image.url}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`Slide ${index + 1} of ${images.length}`}
+              className="w-full shrink-0 snap-center contain-paint md:w-auto md:shrink"
+            >
+              <div className="bg-surface-secondary aspect-[4/5] overflow-hidden">
+                <img
+                  src={imageAtWidth(image.url, 1200)}
+                  srcSet={imageSrcSet(image.url, [480, 720, 960, 1200, 1600])}
+                  sizes={images.length > 1 ? "(min-width: 48rem) 30vw, 100vw" : "(min-width: 48rem) 55vw, 100vw"}
+                  alt={image.altText ?? product.title}
+                  width={image.width ?? undefined}
+                  height={image.height ?? undefined}
+                  className="h-full w-full object-cover"
+                  loading={index === 0 ? "eager" : "lazy"}
+                  fetchPriority={index === 0 ? "high" : "auto"}
+                  data-testid={index === 0 ? "product-gallery-image" : undefined}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+        {images.length > 1 ? (
+          <div className="absolute inset-x-0 bottom-4 z-10 flex items-center justify-center gap-3 md:hidden">
+            <div
+              data-slideshow-dots
+              role="group"
+              aria-label="Slideshow pagination"
+              className="flex items-center justify-center gap-2"
+            >
+              {images.map((image, index) => (
+                <span key={image.url} className={galleryDotClass(index === activeIndex)} />
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function PriceBlock({
+  product,
+  selectedVariant,
+}: {
+  product: ProductData;
+  selectedVariant: ProductVariant | null;
+}) {
+  const price = selectedVariant?.price ?? product.priceRange.minVariantPrice;
+  const compareAt = selectedVariant?.compareAtPrice;
+  const percent = salePercent(price, compareAt);
+
+  return (
+    <div className="mt-3 text-lg" data-product-price>
+      <div className="inline-flex flex-wrap items-baseline gap-2">
+        {compareAt && percent ? (
+          <>
+            <span className="text-sale font-medium">
+              <span className="sr-only">Sale price: </span>
+              {formatPrice(price)}
+            </span>
+            <s className="text-compare text-sm">
+              <span className="sr-only">Regular price: </span>
+              {formatPrice(compareAt)}
+            </s>
+            <span className="text-sale text-sm font-medium" aria-label={`Save ${percent}%`}>
+              (-{percent}%)
+            </span>
+          </>
+        ) : (
+          <span className="text-on-surface font-medium">
+            <span className="sr-only">Price: </span>
+            {formatPrice(price)}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function InventoryHint({ selectedVariant }: { selectedVariant: ProductVariant | null }) {
+  if (!selectedVariant) return null;
+  if (!selectedVariant.availableForSale) {
+    return (
+      <div className="mt-3">
+        <div className="flex items-center gap-2 text-sm" data-product-inventory>
+          <span
+            className="bg-critical inline-block h-2 w-2 shrink-0 rounded-full"
+            aria-hidden="true"
+          />
+          <span className="text-critical font-medium">Out of stock</span>
+        </div>
+      </div>
+    );
+  }
+
+  const quantity = selectedVariant.quantityAvailable;
+  if (quantity == null || quantity > 5) return null;
+
+  return (
+    <div className="mt-3">
+      <div className="flex items-center gap-2 text-sm" data-product-inventory>
+        <span
+          className="bg-warning inline-block h-2 w-2 shrink-0 rounded-full"
+          aria-hidden="true"
+        />
+        <span className="text-warning font-medium">Only {quantity} left in stock</span>
+      </div>
+    </div>
+  );
+}
+
+// Mirrors React Router's own Link guard: a modified or non-primary click belongs to
+// the browser (new tab, new window), so the href must stay in charge of it.
+function isPlainActivation(event: MouseEvent<HTMLAnchorElement>) {
+  return (
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    (!event.currentTarget.target || event.currentTarget.target === "_self")
+  );
+}
+
+function VariantOptions({ product }: { product: ProductData }) {
+  const { options, register } = useProductForm();
+  const swatches = useMemo(() => buildSwatchLookup(product), [product]);
+  const location = useLocation();
+  const baseParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+
+  return (
+    <div className="swatch-buttons space-y-4">
+      {options.map((option) => {
+        const selectedValue = option.values.find((value) => value.selected)?.name;
+        const renderSwatches = hasSwatchData(product, option.name);
+        const isColorOption = option.name.toLowerCase().includes("color");
+
+        return (
+          <fieldset key={option.name} className="space-y-2">
+            <legend className="text-on-surface text-sm font-medium">
+              {option.name}
+              {selectedValue ? `: ${selectedValue}` : ""}
+            </legend>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={option.name}>
+              {option.values.map((variantOption) => {
+                const valueName = variantOption.name;
+                const registered = register("optionValue", {
+                  optionName: option.name,
+                  value: valueName,
+                });
+                const isCrossProduct = variantOption.handle !== product.handle;
+                const linkTarget = variantUrl(
+                  product,
+                  variantOption.selectedOptions,
+                  variantOption.handle,
+                  baseParams,
+                );
+                const soldOut = !variantOption.available;
+                const testId = isColorOption ? "color-swatch" : undefined;
+                const swatch = renderSwatches ? swatches.get(`${option.name}:${valueName}`) : null;
+                const swatchStyle = swatch?.imageUrl
+                  ? { backgroundImage: `url("${swatch.imageUrl}")` }
+                  : { backgroundColor: swatch?.color ?? undefined };
+
+                const className = renderSwatches
+                  ? `min-h-touch-target min-w-touch-target relative inline-flex cursor-pointer items-center justify-center motion-safe:transition-transform motion-safe:active:scale-[0.93] ${soldOut ? "opacity-50" : ""}`
+                  : `option-pill focus-visible:outline-accent motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97] ${variantOption.selected ? "is-selected" : ""} ${soldOut ? "opacity-50" : ""}`;
+                const content = renderSwatches ? (
+                  <>
+                    <span
+                      className={`swatch-md border-border relative inline-flex items-center justify-center overflow-hidden rounded-full border-2 ring-offset-2 ${variantOption.selected ? "border-interactive" : ""}`}
+                      style={swatchStyle}
+                    >
+                      {variantOption.selected ? (
+                        <span className="swatch-scrim absolute inset-0" />
+                      ) : null}
+                      {soldOut ? (
+                        <svg
+                          className="absolute inset-0 h-full w-full"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          aria-hidden="true"
+                        >
+                          <line x1="4" y1="4" x2="20" y2="20" />
+                        </svg>
+                      ) : null}
+                    </span>
+                    <span className="sr-only">
+                      {valueName}
+                      {soldOut ? " (Sold out)" : ""}
+                    </span>
+                  </>
+                ) : (
+                  `${valueName}${soldOut ? " (Sold out)" : ""}`
+                );
+
+                if (!isCrossProduct && !variantOption.exists) {
+                  return (
+                    <button
+                      key={valueName}
+                      type="button"
+                      disabled
+                      className={className}
+                      aria-label={renderSwatches ? valueName : undefined}
+                      aria-pressed={variantOption.selected}
+                      data-testid={testId}
+                    >
+                      {content}
+                    </button>
+                  );
+                }
+
+                // Every selectable value is an <a> whichever product it belongs to. The
+                // activated value flips from cross-product to same-product after the
+                // navigation, and a change of element type there would remount the
+                // focused control and drop focus to <body>.
+                return (
+                  <Link
+                    key={valueName}
+                    to={toRouterLocation(linkTarget)}
+                    replace={!isCrossProduct}
+                    preventScrollReset
+                    className={className}
+                    aria-label={renderSwatches ? valueName : undefined}
+                    aria-current={variantOption.selected ? "true" : undefined}
+                    data-testid={testId}
+                    onClick={
+                      isCrossProduct
+                        ? undefined
+                        : (event) => {
+                            if (!isPlainActivation(event)) return;
+                            registered.onClick();
+                            // onSelect has already navigated with the provider's replace
+                            // and revalidation settings. Letting Link navigate too would
+                            // refetch the loader that a resolved selection just skipped.
+                            event.preventDefault();
+                          }
+                    }
+                  >
+                    {content}
+                  </Link>
+                );
+              })}
+            </div>
+          </fieldset>
+        );
+      })}
+    </div>
+  );
+}
+
+function QuantitySelector({
+  quantity,
+  setQuantity,
+}: {
+  quantity: number;
+  setQuantity: (quantity: number) => void;
+}) {
+  const { register } = useProductForm();
+  const clamp = (value: number) => Math.min(99, Math.max(1, value));
+
+  return (
+    <div className="shrink-0">
+      <label className="sr-only" htmlFor="quantity">
+        Quantity
+      </label>
+      <div
+        className="quantity-selector-outlined rounded-input border-on-surface/40 inline-flex h-12 items-center"
+        data-testid="quantity-stepper"
+      >
+        <button
+          type="button"
+          className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+          aria-label="Decrease quantity"
+          onClick={() => setQuantity(clamp(quantity - 1))}
+          disabled={quantity <= 1}
+        >
+          <img src="/icons/icon-minus.svg" alt="" className="size-4" aria-hidden="true" />
+        </button>
+        <input
+          type="number"
+          id="quantity"
+          {...register("quantity", { value: quantity })}
+          min={1}
+          max={99}
+          step={1}
+          className="number-reset text-on-surface h-11 w-12 rounded-none border-0 bg-transparent p-0 text-center text-sm"
+          aria-label="Quantity"
+          onChange={(event) =>
+            setQuantity(clamp(Number.parseInt(event.currentTarget.value, 10) || 1))
+          }
+        />
+        <button
+          type="button"
+          className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+          aria-label="Increase quantity"
+          onClick={() => setQuantity(clamp(quantity + 1))}
+          disabled={quantity >= 99}
+        >
+          <img src="/icons/icon-plus.svg" alt="" className="size-4" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AddToCart({
+  product,
+  quantity,
+  setQuantity,
+  selectedVariant,
+}: {
+  product: ProductData;
+  quantity: number;
+  setQuantity: (quantity: number) => void;
+  selectedVariant: ProductVariant | null;
+}) {
+  const { options, register, formProps, errors, pending } = useProductForm();
+  const addable = canAddToCart(product, options);
+  const buttonText = addable ? "Add to cart" : selectedVariant ? "Sold out" : "Select options";
+
+  return (
+    <>
+      <form {...formProps({ afterSubmit: openCartDrawer })} id="product-form">
+        <input type="hidden" {...register("merchandiseId", {})} />
+        <div className="mt-6 flex items-stretch gap-3">
+          <QuantitySelector quantity={quantity} setQuantity={setQuantity} />
+          <button
+            {...register("addToCart", {})}
+            id="product-add-to-cart"
+            className="rounded-button button-primary focus-visible:outline-accent inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 px-4 text-[0.9375rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.98]"
+            disabled={!addable || pending}
+            data-testid="add-to-cart"
+          >
+            {buttonText}
+          </button>
+        </div>
+      </form>
+      {selectedVariant ? (
+        <div className="mt-3">
+          <ShopPayButton
+            variants={[{ id: selectedVariant.id, quantity }]}
+            disabled={!addable || pending}
+            width="100%"
+            borderRadius="2px"
+          />
+        </div>
+      ) : null}
+      {[...errors.userErrors, ...errors.warnings, ...errors.networkErrors].length ? (
+        <div className="mt-3 grid gap-1 text-sm" role="alert">
+          {errors.userErrors.map((error) => (
+            <p key={error.message} className="text-critical">
+              {error.message}
+            </p>
+          ))}
+          {errors.warnings.map((warning) => (
+            <p key={warning.message} className="text-warning">
+              {warning.message}
+            </p>
+          ))}
+          {errors.networkErrors.map((error) => (
+            <p key={error.message} className="text-critical">
+              {error.message}
+            </p>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function Breadcrumbs({
+  product,
+  collection,
+}: {
+  product: ProductData;
+  collection: BreadcrumbCollection;
+}) {
+  return (
+    <nav aria-label="Breadcrumb">
+      <ol className="text-on-surface-secondary flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
+        <li>
+          <Link to="/" className="hover:text-on-surface rounded-sm py-1 no-underline">
+            Home
+          </Link>
+        </li>
+        <li aria-hidden="true">/</li>
+        {collection ? (
+          <>
+            <li>
+              <Link
+                to={`/collections/${collection.handle}`}
+                className="hover:text-on-surface rounded-sm py-1 no-underline"
+              >
+                {collection.title}
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+          </>
+        ) : null}
+        <li>
+          <span aria-current="page" className="text-on-surface">
+            {product.title}
+          </span>
+        </li>
+      </ol>
+    </nav>
+  );
+}
+
+function DetailRow({
+  title,
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details className="pw-disclosure border-border border-t" open={defaultOpen}>
+      <summary className="text-on-surface flex min-h-14 cursor-pointer items-center justify-between gap-4 text-base font-medium">
+        <span>{title}</span>
+        <PlusIcon className="pw-disclosure-icon size-3" />
+      </summary>
+      <div className="text-on-surface/90 pb-5 text-[0.9375rem] leading-relaxed">{children}</div>
+    </details>
+  );
+}
+
+function ProductDetailsAccordion({ product, details }: { product: ProductData; details: ProductDetails }) {
+  const rows: { key: string; title: string; content: ReactNode }[] = [];
+
+  if (details.benefits.length > 0) {
+    rows.push({
+      key: "benefits",
+      title: "Key benefits",
+      content: (
+        <ul role="list" className="grid gap-2.5">
+          {details.benefits.map((benefit) => (
+            <li key={benefit} className="flex gap-3">
+              <span className="bg-on-surface/40 mt-[0.55em] size-2 shrink-0 rounded-full" aria-hidden="true" />
+              <span>{benefit}</span>
+            </li>
+          ))}
+        </ul>
+      ),
+    });
+  }
+
+  if (details.specifications.length > 0) {
+    rows.push({
+      key: "specifications",
+      title: "Specifications & dimensions",
+      content: (
+        <dl className="divide-border grid divide-y">
+          {details.specifications.map((spec, index) => (
+            <div key={index} className="grid grid-cols-[minmax(7rem,34%)_1fr] gap-4 py-2.5">
+              <dt className="text-on-surface-secondary">{spec.label ?? ""}</dt>
+              <dd>{spec.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ),
+    });
+  }
+
+  if (product.descriptionHtml || product.description) {
+    rows.push({
+      key: "description",
+      title: "Description",
+      content: product.descriptionHtml ? (
+        <div className="pw-prose !text-[0.9375rem]" dangerouslySetInnerHTML={{ __html: product.descriptionHtml }} />
+      ) : (
+        <p>{product.description}</p>
+      ),
+    });
+  }
+
+  rows.push({
+    key: "delivery",
+    title: "Delivery & returns",
+    content: (
+      <p>
+        Delivery options and costs are shown at checkout. For full details, see our{" "}
+        <Link to="/policies/shipping-policy" className="underline underline-offset-2">
+          delivery information
+        </Link>{" "}
+        and{" "}
+        <Link to="/policies/refund-policy" className="underline underline-offset-2">
+          returns &amp; refunds
+        </Link>{" "}
+        pages.
+      </p>
+    ),
+  });
+
+  if (details.faqs.length > 0) {
+    rows.push({
+      key: "faqs",
+      title: "FAQs",
+      content: (
+        <div className="grid gap-4">
+          {details.faqs.map((faq) => (
+            <div key={faq.id}>
+              <h3 className="text-on-surface mb-1 font-medium">{faq.question}</h3>
+              <p className="whitespace-pre-line">{faq.answer}</p>
+            </div>
+          ))}
+        </div>
+      ),
+    });
+  }
+
+  return (
+    <div className="border-border border-b">
+      <h2 className="sr-only">Product details</h2>
+      {rows.map((row, index) => (
+        <DetailRow key={row.key} title={row.title} defaultOpen={index === 0 && row.key !== "delivery"}>
+          {row.content}
+        </DetailRow>
+      ))}
+    </div>
+  );
+}
+
+function ProductInfo({
+  product,
+  selectedVariant,
+  details,
+  breadcrumbCollection,
+}: {
+  product: ProductData;
+  selectedVariant: ProductVariant | null;
+  details: ProductDetails;
+  breadcrumbCollection: BreadcrumbCollection;
+}) {
+  const [quantity, setQuantity] = useState(1);
+  const descriptor = productDescriptor(product);
+  const summary =
+    product.summary?.value?.trim() ||
+    (product.description ? product.description.split(/\s+/).slice(0, 30).join(" ") + "…" : "");
+
+  return (
+    <div className="flex flex-col gap-6 md:sticky md:top-24 md:self-start">
+      <div className="pt-2 md:pt-4">
+        <Breadcrumbs product={product} collection={breadcrumbCollection} />
+        <h1 className="font-heading text-on-surface mt-4 text-[clamp(2rem,3.4vw,2.75rem)] leading-[1.04] font-semibold tracking-[-0.025em]">
+          {product.title}
+        </h1>
+        {descriptor ? <p className="text-on-surface-secondary mt-1.5 text-[0.9375rem]">{descriptor}</p> : null}
+        <PriceBlock product={product} selectedVariant={selectedVariant} />
+        <InventoryHint selectedVariant={selectedVariant} />
+      </div>
+
+      <span className="sr-only" aria-live="polite" id="inventory-status" />
+
+      {summary ? (
+        <p className="text-on-surface max-w-[52ch] text-base leading-relaxed text-pretty">{summary}</p>
+      ) : null}
+
+      <div data-product-form className="border-border border-t pt-6">
+        <span className="sr-only" aria-live="polite" data-add-to-cart-status />
+        <VariantOptions product={product} />
+        <AddToCart
+          product={product}
+          quantity={quantity}
+          setQuantity={setQuantity}
+          selectedVariant={selectedVariant}
+        />
+      </div>
+
+      <ul role="list" className="text-on-surface/85 grid gap-2 text-sm">
+        {ASSURANCES.map((assurance, index) => (
+          <li key={index} className="flex items-start gap-2.5 [&_a]:underline [&_a]:underline-offset-2">
+            <CheckIcon className="mt-0.5 size-4 shrink-0" />
+            <span>{assurance.content}</span>
+          </li>
+        ))}
+      </ul>
+
+      <ProductDetailsAccordion product={product} details={details} />
+    </div>
+  );
+}
+
+function StickyAddToCart({ product }: { product: ProductData }) {
+  const { selectedVariant, options } = useProductForm();
+  const [visible, setVisible] = useState(false);
+  const addable = canAddToCart(product, options);
+
+  // Show the bar once the main add-to-cart form has scrolled above the viewport.
+  // A scroll listener (rather than IntersectionObserver) stays correct after large
+  // jumps such as "back to top", which skip the intersection change entirely.
+  useEffect(() => {
+    const target = document.getElementById("product-form");
+    if (!target) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setVisible(target.getBoundingClientRect().bottom < 0);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
+  const price = selectedVariant?.price ?? product.priceRange.minVariantPrice;
+
+  return (
+    <div
+      className={`border-border bg-surface fixed inset-x-0 bottom-0 z-30 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden motion-safe:transition-transform ${visible ? "translate-y-0" : "pointer-events-none translate-y-full"}`}
+      aria-hidden={!visible}
+      inert={!visible}
+    >
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-on-surface truncate text-sm font-medium">{product.title}</p>
+          <p className="text-on-surface-secondary text-sm">{formatPrice(price)}</p>
+        </div>
+        <button
+          type="button"
+          className="rounded-button button-primary h-11 shrink-0 cursor-pointer px-5 text-sm disabled:opacity-50"
+          disabled={!addable}
+          onClick={() => document.getElementById("product-add-to-cart")?.click()}
+        >
+          {addable ? "Add to cart" : selectedVariant ? "Sold out" : "Select options"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ProductPageContent({
+  product,
+  details,
+  breadcrumbCollection,
+}: {
+  product: ProductData;
+  details: ProductDetails;
+  breadcrumbCollection: BreadcrumbCollection;
+}) {
+  const { selectedVariant } = useProductForm();
+
+  return (
+    <section className="max-w-page px-margin mx-auto w-full pt-4 pb-4 md:pt-8">
+      <div className="product-grid mb-16 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-12 lg:gap-16">
+        <ProductGallery product={product} selectedVariant={selectedVariant} />
+        <ProductInfo
+          product={product}
+          selectedVariant={selectedVariant}
+          details={details}
+          breadcrumbCollection={breadcrumbCollection}
+        />
+      </div>
+      <StickyAddToCart product={product} />
+    </section>
+  );
+}
+
+function ProductJsonLd({ product, origin }: { product: ProductData; origin: string }) {
+  const variant = product.selectedOrFirstAvailableVariant;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.title,
+    description: product.description,
+    image: product.images.nodes.map((image) => image.url),
+    sku: variant?.sku || undefined,
+    category: product.productType || undefined,
+    url: `${origin}/products/${product.handle}`,
+    offers: {
+      "@type": "Offer",
+      url: `${origin}/products/${product.handle}`,
+      priceCurrency: product.priceRange.minVariantPrice.currencyCode,
+      price: (variant?.price ?? product.priceRange.minVariantPrice).amount,
+      availability: variant?.availableForSale
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+    },
+  };
+  return <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>;
+}
+
+const RECENTLY_VIEWED_KEY = "pawven:recently-viewed";
+
+function RecentlyViewed({ currentHandle }: { currentHandle: string }) {
+  const fetcher = useFetcher<{ products: ProductCardData[] }>();
+  const loadedFor = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (loadedFor.current === currentHandle) return;
+    loadedFor.current = currentHandle;
+
+    let handles: string[] = [];
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem(RECENTLY_VIEWED_KEY) ?? "[]");
+      if (Array.isArray(stored)) handles = stored.filter((h): h is string => typeof h === "string");
+    } catch {
+      handles = [];
+    }
+
+    const others = handles.filter((handle) => handle !== currentHandle).slice(0, 4);
+    try {
+      localStorage.setItem(
+        RECENTLY_VIEWED_KEY,
+        JSON.stringify([currentHandle, ...handles.filter((h) => h !== currentHandle)].slice(0, 12)),
+      );
+    } catch {
+      // Storage unavailable (private mode): nothing to record.
+    }
+
+    if (others.length > 0) {
+      void fetcher.load(`/api/recently-viewed?handles=${encodeURIComponent(others.join(","))}`);
+    }
+  }, [currentHandle, fetcher]);
+
+  const products = fetcher.data?.products ?? [];
+  if (products.length === 0) return null;
+
+  return (
+    <section className="max-w-page px-margin mx-auto w-full pb-20" aria-labelledby="recently-viewed-heading">
+      <h2
+        id="recently-viewed-heading"
+        className="font-heading text-on-surface mb-8 text-[clamp(1.5rem,2.2vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"
+      >
+        Recently viewed
+      </h2>
+      <ul role="list" className="grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
+        {products.map((product) => (
+          <li key={product.handle}>
+            <ProductCard product={product} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function RelatedProducts({ products }: { products: RelatedProduct[] }) {
+  if (products.length === 0) return null;
+
+  return (
+    <section className="pt-4 pb-16" aria-labelledby="related-products-heading">
+      <div className="max-w-page px-margin mx-auto">
+        <div className="border-border border-t pt-14">
+          <div className="mb-8 flex items-end justify-between gap-6">
+            <h2
+              id="related-products-heading"
+              className="font-heading text-on-surface text-[clamp(1.5rem,2.2vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"
+            >
+              You may also like
+            </h2>
+            <Link to="/collections/all" className="pw-link-arrow text-on-surface">
+              Shop all <ArrowIcon />
+            </Link>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div className="max-w-page px-margin mx-auto contain-paint">
+          <ul role="list" className="grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
+            {products.map((product) => (
+              <li key={product.handle}>
+                <ProductCard product={product} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function ProductRoute({ loaderData }: Route.ComponentProps) {
+  const { product, relatedProducts, details, breadcrumbCollection, origin } = loaderData;
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  return (
+    <ProductProvider
+      product={product}
+      onSelect={(result) => {
+        const url = toRouterLocation(
+          variantUrl(
+            product,
+            result.selectedOptions,
+            result.selectedVariant?.product?.handle,
+            new URLSearchParams(location.search),
+          ),
+        );
+        void navigate(url, {
+          replace: true,
+          preventScrollReset: true,
+          ...(result.status === "resolved" ? { defaultShouldRevalidate: false } : {}),
+        });
+      }}
+    >
+      <ProductViewedTracker product={product} />
+      <ProductJsonLd product={product} origin={origin} />
+      <main className="flex-1" id="main-content" tabIndex={-1}>
+        <ProductPageContent
+          product={product}
+          details={details}
+          breadcrumbCollection={breadcrumbCollection}
+        />
+        <RelatedProducts products={relatedProducts} />
+        <RecentlyViewed currentHandle={product.handle} />
+      </main>
+    </ProductProvider>
+  );
+}
