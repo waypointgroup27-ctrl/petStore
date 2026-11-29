@@ -173,8 +173,9 @@ export async function loader({ context }: Route.LoaderArgs) {
       text: text(home?.heroText),
       buttonLabel: text(home?.heroButtonLabel),
       buttonLink: text(home?.heroButtonLink) ?? "/collections/all",
-      // The main hero photo; older entries without one fall back to the first panel.
-      image: mediaImage(home?.heroImage) ?? panels[0]?.image ?? null,
+      // Optional dedicated hero photo. Without one, single-photo styles use the first
+      // panel's image and Editorial shows both panels.
+      image: mediaImage(home?.heroImage),
       panels,
     },
     edit:
@@ -209,6 +210,11 @@ export async function loader({ context }: Route.LoaderArgs) {
 type LoaderData = Route.ComponentProps["loaderData"];
 
 type HeroData = LoaderData["hero"];
+
+/** The photo for single-image hero styles: the hero photo, else the first panel's. */
+function heroPhoto(hero: HeroData): Image | null {
+  return hero.image ?? hero.panels[0]?.image ?? null;
+}
 
 const HEADING_CLASS =
   "font-heading max-w-[17ch] text-[clamp(2.75rem,6vw,5.5rem)] leading-[0.96] font-semibold tracking-[-0.035em] text-balance";
@@ -305,7 +311,7 @@ function EditorialHero({ hero }: { hero: HeroData }) {
           <HeroPhoto
             image={hero.image}
             sizes="100vw"
-            className="absolute inset-0 size-full object-cover object-[center_20%]"
+            className="absolute inset-0 size-full object-cover object-[center_40%]"
           />
         </div>
       ) : count > 0 ? (
@@ -326,6 +332,7 @@ function EditorialHero({ hero }: { hero: HeroData }) {
 
 /** Text on a tinted panel on one side, the photo filling the other half edge to edge. */
 function SplitHero({ hero }: { hero: HeroData }) {
+  const photo = heroPhoto(hero);
   return (
     <section
       aria-labelledby="hero-heading"
@@ -334,10 +341,10 @@ function SplitHero({ hero }: { hero: HeroData }) {
       <div className="bg-surface-secondary px-margin flex flex-col justify-center py-14 md:py-20 lg:ps-[max(var(--spacing-margin),calc((100vw-var(--spacing-page))/2+var(--spacing-margin)))] lg:pe-16">
         <HeroCopy hero={hero} />
       </div>
-      {hero.image ? (
+      {photo ? (
         <div className="bg-surface-oat relative aspect-[4/5] overflow-hidden sm:aspect-[4/3] lg:aspect-auto">
           <HeroPhoto
-            image={hero.image}
+            image={photo}
             sizes="(min-width: 64rem) 50vw, 100vw"
             className="absolute inset-0 size-full object-cover object-[center_30%]"
           />
@@ -349,13 +356,14 @@ function SplitHero({ hero }: { hero: HeroData }) {
 
 /** Text beside the photo, which sits in an arch over a soft offset shape. */
 function ArchHero({ hero }: { hero: HeroData }) {
+  const photo = heroPhoto(hero);
   return (
     <section
       aria-labelledby="hero-heading"
       className="max-w-page px-margin mx-auto grid w-full items-center gap-12 py-12 md:py-16 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-20 lg:py-20"
     >
       <HeroCopy hero={hero} />
-      {hero.image ? (
+      {photo ? (
         <div className="relative mx-auto w-full max-w-[22rem] sm:max-w-[28rem] lg:me-0">
           <div
             aria-hidden="true"
@@ -363,7 +371,7 @@ function ArchHero({ hero }: { hero: HeroData }) {
           />
           <div className="bg-surface-secondary relative aspect-[4/5] overflow-hidden rounded-t-full">
             <HeroPhoto
-              image={hero.image}
+              image={photo}
               sizes="(min-width: 40rem) 28rem, 22rem"
               className="absolute inset-0 size-full object-cover object-[center_30%]"
             />
@@ -376,7 +384,8 @@ function ArchHero({ hero }: { hero: HeroData }) {
 
 /** The photo fills the first screen with the headline over a dark gradient for contrast. */
 function FullBleedHero({ hero }: { hero: HeroData }) {
-  if (!hero.image) return <SplitHero hero={hero} />;
+  const photo = heroPhoto(hero);
+  if (!photo) return <SplitHero hero={hero} />;
 
   return (
     <section
@@ -384,9 +393,9 @@ function FullBleedHero({ hero }: { hero: HeroData }) {
       className="relative isolate flex min-h-[min(calc(100svh-7rem),52rem)] items-end overflow-hidden bg-[#1e221c] max-md:min-h-[36rem]"
     >
       <HeroPhoto
-        image={hero.image}
+        image={photo}
         sizes="100vw"
-        className="absolute inset-0 -z-10 size-full object-cover object-[center_30%]"
+        className="absolute inset-0 -z-10 size-full object-cover object-[center_60%]"
       />
       {/* Darkens the lower half so the white text keeps 4.5:1 or more on any photo. */}
       <div
