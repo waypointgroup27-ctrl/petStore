@@ -72,8 +72,12 @@ export function Footer({
       <div className="max-w-page px-margin mx-auto w-full">
         <div className="border-on-inverse/20 grid gap-10 border-t py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="flex max-w-xs flex-col gap-5">
-            <Link to="/" aria-label={`${shopInfo.name} home`} className="text-on-inverse inline-flex">
-              <Wordmark className="h-6 w-auto" title={shopInfo.name} />
+            <Link
+              to="/"
+              aria-label={`${shopInfo.name} home`}
+              className="text-on-inverse focus-visible:outline-on-inverse inline-flex items-center rounded-sm py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <Wordmark className="h-5 w-auto" decorative />
             </Link>
             <p className="text-on-inverse/80 text-[0.9375rem] leading-relaxed">
               Thoughtful essentials for dogs, cats and the homes they share. A better everyday for

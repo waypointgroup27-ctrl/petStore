@@ -1,4 +1,5 @@
-import { Link, NavLink } from "react-router";
+import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { Link, NavLink, useLocation } from "react-router";
 
 import { useCart } from "~/lib/cart";
 import { CART_DRAWER_ID, SEARCH_DRAWER_ID, openDialogFromLinkClick } from "~/lib/cart-drawer";
@@ -24,9 +25,11 @@ function displayCount(count: number) {
 const iconButtonClass =
   "text-on-surface focus-visible:outline-accent relative inline-flex h-11 w-11 items-center justify-center rounded hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-opacity";
 
-function NavLinkItem({ item }: { item: NavItem }) {
-  const className =
-    "focus-visible:outline-accent relative inline-flex h-full items-center px-3 text-sm font-medium whitespace-nowrap text-on-surface no-underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-current motion-safe:after:transition-transform hover:after:scale-x-100 aria-[current=page]:after:scale-x-100";
+function NavLinkItem({ item, hasMenu = false }: { item: NavItem; hasMenu?: boolean }) {
+  // Items with a sub-menu sit next to their disclosure button, so they get less end padding
+  // and the hover underline is inset to match the text.
+  const spacing = hasMenu ? "ps-3 pe-1 after:start-3 after:end-1" : "px-3 after:inset-x-3";
+  const className = `${spacing} focus-visible:outline-accent relative inline-flex h-full items-center text-sm font-medium whitespace-nowrap text-on-surface no-underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 after:absolute after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-current motion-safe:after:transition-transform hover:after:scale-x-100 aria-[current=page]:after:scale-x-100`;
 
   if (item.external) {
     return (
@@ -43,12 +46,17 @@ function NavLinkItem({ item }: { item: NavItem }) {
   );
 }
 
-function MegaMenu({ item }: { item: NavItem }) {
+function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelledBy: string }) {
   return (
-    <div className="pw-mega border-border bg-surface absolute inset-x-0 top-full border-y">
+    <div
+      id={id}
+      role="region"
+      aria-labelledby={labelledBy}
+      className="pw-mega border-border bg-surface absolute inset-x-0 top-full border-y"
+    >
       <div className="max-w-page px-margin mx-auto grid w-full grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-12 py-10">
         <div className="flex flex-col items-start gap-4">
-          <p className="font-heading text-on-surface text-3xl font-semibold tracking-tight">
+          <p className="font-heading text-on-surface text-3xl font-semibold tracking-tight" aria-hidden="true">
             {item.title}
           </p>
           <Link to={item.to} className="pw-link-arrow text-on-surface" prefetch="intent">
@@ -73,18 +81,95 @@ function MegaMenu({ item }: { item: NavItem }) {
   );
 }
 
+/**
+ * A top-level item with a sub-menu, following the WAI-ARIA disclosure navigation
+ * pattern: the link still goes to the category; a separate button with
+ * aria-expanded shows the panel. Hover opens it for mouse users. Escape closes it
+ * from either input (WCAG 1.4.13) and returns keyboard focus to the button.
+ */
+function DesktopNavDisclosure({ item }: { item: NavItem }) {
+  const [open, setOpen] = useState(false);
+  const itemRef = useRef<HTMLLIElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const location = useLocation();
+  const panelId = useId();
+  const buttonId = useId();
+
+  // Close after navigating so the panel never lingers over the new page.
+  useEffect(() => setOpen(false), [location.pathname, location.search]);
+
+  // Escape also dismisses a hover-opened panel while the pointer stays over it.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const hadFocusInside = itemRef.current?.contains(document.activeElement) ?? false;
+      setOpen(false);
+      if (hadFocusInside) buttonRef.current?.focus();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  const onBlur = (event: FocusEvent<HTMLLIElement>) => {
+    if (!itemRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "ArrowDown" && !open) {
+      event.preventDefault();
+      setOpen(true);
+    }
+  };
+
+  return (
+    <li
+      ref={itemRef}
+      className="pw-nav-item flex h-full items-stretch"
+      data-open={open ? "" : undefined}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onBlur={onBlur}
+    >
+      <NavLinkItem item={item} hasMenu />
+      <button
+        ref={buttonRef}
+        id={buttonId}
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={`${item.title} categories`}
+        onClick={() => setOpen((value) => !value)}
+        onKeyDown={onKeyDown}
+        className="text-on-surface focus-visible:outline-accent me-1 inline-flex w-6 cursor-pointer items-center justify-center self-center rounded-[2px] py-2.5 hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0"
+      >
+        <img
+          src="/icons/icon-chevron-down.svg"
+          alt=""
+          aria-hidden="true"
+          className={`size-3.5 motion-safe:transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      <MegaMenu item={item} id={panelId} labelledBy={buttonId} />
+    </li>
+  );
+}
+
 function DesktopNav({ menu }: { menu: readonly NavItem[] }) {
   if (menu.length === 0) return null;
 
   return (
     <nav aria-label="Main navigation" className="hidden h-full justify-center lg:flex" data-desktop-nav>
       <ul role="list" className="flex h-full items-stretch">
-        {menu.map((item) => (
-          <li key={item.id} className={item.items.length > 0 ? "pw-nav-item h-full" : "h-full"}>
-            <NavLinkItem item={item} />
-            {item.items.length > 0 ? <MegaMenu item={item} /> : null}
-          </li>
-        ))}
+        {menu.map((item) =>
+          item.items.length > 0 ? (
+            <DesktopNavDisclosure key={item.id} item={item} />
+          ) : (
+            <li key={item.id} className="h-full">
+              <NavLinkItem item={item} />
+            </li>
+          ),
+        )}
       </ul>
     </nav>
   );
@@ -116,18 +201,18 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
           <Link
             to="/"
             aria-label={`${shopInfo.name} home`}
-            className="text-on-surface focus-visible:outline-accent hidden rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 lg:inline-flex"
+            className="text-on-surface focus-visible:outline-accent hidden items-center rounded-sm py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:inline-flex"
           >
-            <Wordmark className="h-[1.375rem] w-auto" title={shopInfo.name} />
+            <Wordmark className="h-[1.125rem] w-auto" decorative />
           </Link>
         </div>
 
         <Link
           to="/"
           aria-label={`${shopInfo.name} home`}
-          className="text-on-surface focus-visible:outline-accent inline-flex justify-self-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 lg:hidden"
+          className="text-on-surface focus-visible:outline-accent inline-flex items-center justify-self-center rounded-sm py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden"
         >
-          <Wordmark className="h-[1.125rem] w-auto" title={shopInfo.name} />
+          <Wordmark className="h-[0.9375rem] w-auto" decorative />
         </Link>
 
         <div className="hidden h-full lg:block">

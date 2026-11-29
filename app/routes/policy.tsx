@@ -63,3 +63,5 @@ export default function PolicyRoute({ loaderData }: Route.ComponentProps) {
     </main>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";

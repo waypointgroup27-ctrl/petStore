@@ -682,7 +682,7 @@ function QuantitySelector({
         Quantity
       </label>
       <div
-        className="quantity-selector-outlined rounded-input border-on-surface/40 inline-flex h-12 items-center"
+        className="quantity-selector-outlined rounded-input border-border-control inline-flex h-12 items-center"
         data-testid="quantity-stepper"
       >
         <button
@@ -1235,3 +1235,5 @@ export default function ProductRoute({ loaderData }: Route.ComponentProps) {
     </ProductProvider>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";

@@ -37,7 +37,7 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
         <div className="border-border flex min-h-16 shrink-0 items-center justify-between border-b px-4">
           <h2 id="mobile-nav-title" className="text-on-surface">
             <span className="sr-only">Menu</span>
-            <Wordmark className="h-4 w-auto" />
+            <Wordmark className="h-3.5 w-auto" decorative />
           </h2>
           <button
             type="button"

@@ -57,3 +57,5 @@ export default function PageRoute({ loaderData }: Route.ComponentProps) {
     </main>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";

@@ -146,7 +146,7 @@ function SubCollectionLinks({ branch, currentPath }: { branch: MenuBranch; curre
   const pillClass =
     "focus-visible:outline-accent inline-flex min-h-10 items-center rounded-[2px] border px-4 text-sm font-medium whitespace-nowrap no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors";
   const pill = (active: boolean) =>
-    `${pillClass} ${active ? "border-on-surface bg-on-surface text-surface" : "border-on-surface/25 text-on-surface hover:border-on-surface"}`;
+    `${pillClass} ${active ? "border-on-surface bg-on-surface text-surface" : "border-border-control text-on-surface hover:border-on-surface"}`;
 
   return (
     <nav aria-label={`${parent.title} categories`} className="-mx-margin mt-6">
@@ -365,3 +365,5 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
     </CollectionProvider>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";

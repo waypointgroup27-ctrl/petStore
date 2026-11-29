@@ -186,7 +186,8 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       tabIndex={-1}
       className="max-w-page px-margin mx-auto w-full flex-1 py-12"
     >
-      <h1 className="type-display text-on-surface">{message}</h1>
+      <title>{message === "404" ? "Page not found" : "Something went wrong"}</title>
+      <h1 className="type-display text-on-surface">{message === "404" ? "Page not found" : message}</h1>
       <p className="text-on-surface-secondary mt-4">{details}</p>
       {stack ? (
         <pre className="border-border mt-6 w-full overflow-x-auto rounded border p-4 text-sm">
