@@ -22,6 +22,7 @@ import { CartProvider } from "~/lib/cart";
 import { cartHandlers } from "~/lib/cart-handlers";
 import { useNonce } from "~/lib/csp";
 import { createRequestCustomerAccount, customerAccountContext } from "~/lib/customer-account";
+import { resolveDesign, useDesign } from "~/lib/design";
 import { envContext } from "~/lib/env";
 import { predictiveSearchHandlers } from "~/lib/predictive-search-handlers";
 import { loadRootLayout } from "~/lib/root-layout";
@@ -103,6 +104,8 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     menus: layout.menus,
     policies: layout.policies,
     locale: storefrontClient.locale,
+    design: resolveDesign(layout.designDefaults, request.headers.get("Cookie")),
+    designEntryId: layout.designEntryId,
   };
 }
 
@@ -111,9 +114,15 @@ export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   // Absent when the root loader failed (error page only).
   const rootData = useRouteLoaderData<typeof loader>("root");
+  const design = useDesign();
 
   return (
-    <html lang="en-GB">
+    <html
+      lang="en-GB"
+      data-scheme={design.scheme}
+      data-heading-font={design.headingFont}
+      data-body-font={design.bodyFont}
+    >
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />

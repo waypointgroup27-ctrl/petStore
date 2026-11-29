@@ -29,7 +29,16 @@ Collections are tag-driven smart collections (`dogs-walking`, `cats-beds`, `home
 
 ## Brand
 
-Design tokens (palette, Epilogue + DM Sans, 2px radius) are in the "PAWVEN brand layer" at the end of `app/app.css`; fonts are self-hosted via `@fontsource-variable`. The wordmark (`app/components/Logo.tsx`) is Manrope ExtraBold, uppercase, +0.22em tracking, outlined to an SVG path by `brand/pawven/build-wordmark.mjs` in the WaypointGroup repo.
+Design tokens (palette, Epilogue + DM Sans, 2px radius) are in the "PAWVEN brand layer" at the end of `app/app.css`; fonts are self-hosted via `@fontsource-variable`. The wordmark (`app/components/Logo.tsx`) is Manrope ExtraBold, uppercase, +0.22em tracking by default. Every logo font option is pre-outlined to an SVG path in `app/components/wordmarks.generated.ts` by `brand/pawven/build-wordmarks.mjs` in the WaypointGroup repo.
+
+## Design settings
+
+Colour scheme (Warm Natural, Sage, Stone, Clay, Midnight), logo font, heading font, body font and homepage hero style (Split, Arch, Full-bleed, Editorial, Shop by pet) are switchable:
+
+- **Store default (what customers see):** Shopify admin › Content › Metaobjects › *PAWVEN design settings* › `default`. Each field is a dropdown of the option names.
+- **Preview:** `/settings` (not linked, `noindex`). Changes apply to the whole site at once, in that browser only (cookie `pawven_design`), and the announcement bar shows a "Design preview" notice with a reset link.
+
+Options live in `app/lib/design.ts`; the scheme and font overrides are the "Design settings" block in `app/app.css` (every scheme holds 7:1+ body text, 4.5:1+ secondary text, 3:1+ control borders and focus rings). The hero photo is the *Hero: image* field on the homepage metaobject.
 
 ## Accessibility
 
