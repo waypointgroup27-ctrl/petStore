@@ -113,20 +113,27 @@ export function Footer({
           <p>
             © {year} {shopInfo.name}
           </p>
-          {policies.length > 0 ? (
-            <ul role="list" className="flex flex-wrap gap-x-5 gap-y-1">
-              {policies.map((policy) => (
-                <li key={policy.handle}>
-                  <Link
-                    to={`/policies/${policy.handle}`}
-                    className="hover:text-on-inverse inline-flex min-h-8 items-center no-underline"
-                  >
-                    {policy.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <ul role="list" className="flex flex-wrap gap-x-5 gap-y-1">
+            {policies.map((policy) => (
+              <li key={policy.handle}>
+                <Link
+                  to={`/policies/${policy.handle}`}
+                  className="hover:text-on-inverse inline-flex min-h-8 items-center no-underline"
+                >
+                  {policy.title}
+                </Link>
+              </li>
+            ))}
+            {/* Testing aid: remove before launch, customers don't need the design preview page. */}
+            <li>
+              <Link
+                to="/settings"
+                className="hover:text-on-inverse inline-flex min-h-8 items-center no-underline"
+              >
+                Design settings
+              </Link>
+            </li>
+          </ul>
         </div>
       </div>
     </footer>

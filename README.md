@@ -36,7 +36,7 @@ Design tokens (palette, Epilogue + DM Sans, 2px radius) are in the "PAWVEN brand
 Colour scheme (Warm Natural, Sage, Stone, Clay, Midnight), logo font, heading font, body font and homepage hero style (Split, Arch, Full-bleed, Editorial, Shop by pet) are switchable:
 
 - **Store default (what customers see):** Shopify admin › Content › Metaobjects › *PAWVEN design settings* › `default`. Each field is a dropdown of the option names.
-- **Preview:** `/settings` (not linked, `noindex`). Changes apply to the whole site at once, in that browser only (cookie `pawven_design`), and the announcement bar shows a "Design preview" notice with a reset link.
+- **Preview:** `/settings` (`noindex`; linked as "Design settings" in the footer's bottom bar while testing, remove that link in `app/components/Footer.tsx` before launch). Changes apply to the whole site at once, in that browser only (cookie `pawven_design`), and the announcement bar shows a "Design preview" notice with a reset link.
 
 Options live in `app/lib/design.ts`; the scheme and font overrides are the "Design settings" block in `app/app.css` (every scheme holds 7:1+ body text, 4.5:1+ secondary text, 3:1+ control borders and focus rings). The hero photo is the *Hero: image* field on the homepage metaobject.
 
