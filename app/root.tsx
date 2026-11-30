@@ -1,6 +1,6 @@
 import { handleShopifyRedirects, handleShopifyRoutes } from "@shopify/hydrogen";
 import { ShopifyScripts } from "@shopify/hydrogen/react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import {
   isRouteErrorResponse,
   Links,
@@ -22,11 +22,12 @@ import { CartProvider } from "~/lib/cart";
 import { cartHandlers } from "~/lib/cart-handlers";
 import { useNonce } from "~/lib/csp";
 import { createRequestCustomerAccount, customerAccountContext } from "~/lib/customer-account";
-import { resolveDesign, useDesign } from "~/lib/design";
+import { fontFamilies, resolveDesign, schemeTone, useDesign } from "~/lib/design";
 import { envContext } from "~/lib/env";
 import { predictiveSearchHandlers } from "~/lib/predictive-search-handlers";
 import { loadRootLayout } from "~/lib/root-layout";
 import { routeTemplates } from "~/lib/route-templates";
+import { wordmarksFor } from "~/lib/wordmarks.server";
 import { createEphemeralSessionManager } from "~/lib/session";
 import { analyticsConsent, resolveShopIdentity } from "~/lib/shop";
 import { createRequestStorefrontClient, storefrontClientContext } from "~/lib/storefront";
@@ -96,6 +97,8 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     loadRootLayout(storefrontClient),
   ]);
 
+  const design = resolveDesign(layout.designDefaults, request.headers.get("Cookie"));
+
   return {
     cartData: cartResult.data,
     shopInfo: layout.shopInfo,
@@ -104,8 +107,9 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     menus: layout.menus,
     policies: layout.policies,
     locale: storefrontClient.locale,
-    design: resolveDesign(layout.designDefaults, request.headers.get("Cookie")),
+    design,
     designEntryId: layout.designEntryId,
+    wordmarks: wordmarksFor(design),
   };
 }
 
@@ -115,13 +119,16 @@ export function Layout({ children }: { children: ReactNode }) {
   // Absent when the root loader failed (error page only).
   const rootData = useRouteLoaderData<typeof loader>("root");
   const design = useDesign();
+  const fonts = fontFamilies(design);
 
   return (
     <html
       lang="en-GB"
       data-scheme={design.scheme}
+      data-tone={schemeTone(design.scheme)}
       data-heading-font={design.headingFont}
       data-body-font={design.bodyFont}
+      style={{ "--font-heading": fonts.heading, "--font-body": fonts.body } as CSSProperties}
     >
       <head>
         <meta charSet="utf-8" />

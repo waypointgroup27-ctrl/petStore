@@ -1,7 +1,8 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { data, Link, redirect, useLocation, useRouteLoaderData } from "react-router";
 
-import { Wordmark } from "~/components/Logo";
+import { Wordmark, type WordmarkHandle } from "~/components/Logo";
+import { WORDMARK_OUTLINES } from "~/components/wordmarks.generated";
 import {
   BODY_FONTS,
   clearDesignCookie,
@@ -10,10 +11,12 @@ import {
   designFromCookie,
   designFromForm,
   FALLBACK_DESIGN,
+  FONT_GROUPS,
   HEADING_FONTS,
   HERO_STYLES,
   LOGO_FONTS,
   optionLabel,
+  SCHEME_TONES,
   serializeDesignCookie,
   useDesignState,
   useSubmitDesign,
@@ -25,6 +28,9 @@ import { storefrontConfig } from "~/lib/shop";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/settings";
+
+/** Every logo outline, so the previews and the header can draw any option at once. */
+export const handle: WordmarkHandle = { wordmarkOutlines: WORDMARK_OUTLINES };
 
 export function meta({ matches }: Route.MetaArgs) {
   const shopName = getShopNameFromRootMatch(matches[0]);
@@ -133,13 +139,11 @@ function OptionCard({
 function OptionGroup({
   title,
   intro,
-  columns,
   children,
   action,
 }: {
   title: string;
   intro: string;
-  columns: string;
   children: ReactNode;
   action?: ReactNode;
 }) {
@@ -155,10 +159,42 @@ function OptionGroup({
         <p className="text-on-surface-secondary max-w-[60ch] text-[0.9375rem]">{intro}</p>
         {action}
       </div>
-      <ul role="list" className={`grid gap-3 ${columns}`}>
+      <div className="flex flex-col gap-8">{children}</div>
+    </fieldset>
+  );
+}
+
+/**
+ * A grid of options, with a subheading when a group is split (Light / Dark, Serif ...).
+ * `deferred` skips rendering until the list nears the screen, so the page only downloads
+ * the fonts you scroll to. The padding keeps card focus outlines inside its paint box.
+ */
+function OptionList({
+  label,
+  columns,
+  deferred = false,
+  children,
+}: {
+  label?: string;
+  columns: string;
+  deferred?: boolean;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div role={label ? "group" : undefined} aria-labelledby={label ? id : undefined} className="flex flex-col gap-3">
+      {label ? (
+        <h3 id={id} className="text-on-surface-secondary text-xs font-medium tracking-[0.12em] uppercase">
+          {label}
+        </h3>
+      ) : null}
+      <ul
+        role="list"
+        className={`-m-1.5 grid gap-3 p-1.5 ${columns} ${deferred ? "[contain-intrinsic-size:auto_24rem] [content-visibility:auto]" : ""}`}
+      >
         {children}
       </ul>
-    </fieldset>
+    </div>
   );
 }
 
@@ -346,111 +382,129 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
           <OptionGroup
             title="Colour scheme"
             intro="Every scheme keeps text, buttons and focus outlines at WCAG AA contrast or better."
-            columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
           >
-            {COLOUR_SCHEMES.map((scheme) => (
-              <OptionCard
-                key={scheme.id}
-                field="scheme"
-                value={scheme.id}
-                label={scheme.label}
-                description={scheme.description}
-                checked={current.scheme === scheme.id}
-                preview={<SchemePreview swatches={scheme.swatches} />}
-              />
+            {SCHEME_TONES.map((tone) => (
+              <OptionList key={tone.id} label={tone.label} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+                {COLOUR_SCHEMES.filter((scheme) => scheme.tone === tone.id).map((scheme) => (
+                  <OptionCard
+                    key={scheme.id}
+                    field="scheme"
+                    value={scheme.id}
+                    label={scheme.label}
+                    description={scheme.description}
+                    checked={current.scheme === scheme.id}
+                    preview={<SchemePreview swatches={scheme.swatches} />}
+                  />
+                ))}
+              </OptionList>
             ))}
           </OptionGroup>
 
           <OptionGroup
             title="Logo"
             intro="The PAWVEN wordmark in capitals, set in each typeface. It updates in the header, menu and footer."
-            columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
           >
-            {LOGO_FONTS.map((font) => (
-              <OptionCard
-                key={font.id}
-                field="logoFont"
-                value={font.id}
-                label={font.label}
-                checked={current.logoFont === font.id}
-                preview={
-                  <span className={`${sampleBox} h-20 items-center justify-center`}>
-                    <Wordmark font={font.id} decorative className="h-3.5 w-auto max-w-full" />
-                  </span>
-                }
-              />
+            {FONT_GROUPS.map((group) => (
+              <OptionList key={group.id} label={group.label} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
+                {LOGO_FONTS.filter((font) => font.group === group.id).map((font) => (
+                  <OptionCard
+                    key={font.id}
+                    field="logoFont"
+                    value={font.id}
+                    label={font.label}
+                    checked={current.logoFont === font.id}
+                    preview={
+                      <span className={`${sampleBox} h-20 items-center justify-center`}>
+                        <Wordmark font={font.id} decorative className="h-3.5 w-auto max-w-full" />
+                      </span>
+                    }
+                  />
+                ))}
+              </OptionList>
             ))}
           </OptionGroup>
 
           <OptionGroup
             title="Headings font"
             intro="Used for page titles, section headings and product names."
-            columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
           >
-            {HEADING_FONTS.map((font) => (
-              <OptionCard
-                key={font.id}
-                field="headingFont"
-                value={font.id}
-                label={font.label}
-                checked={current.headingFont === font.id}
-                preview={
-                  <span
-                    className={`${sampleBox} min-h-28 items-end text-[1.625rem] leading-[1.05] font-semibold tracking-[-0.025em]`}
-                    style={{ fontFamily: font.family }}
-                  >
-                    A better everyday for pets.
-                  </span>
-                }
-              />
+            {FONT_GROUPS.map((group) => (
+              <OptionList key={group.id} label={group.label} columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" deferred>
+                {HEADING_FONTS.filter((font) => font.group === group.id).map((font) => (
+                  <OptionCard
+                    key={font.id}
+                    field="headingFont"
+                    value={font.id}
+                    label={font.label}
+                    checked={current.headingFont === font.id}
+                    preview={
+                      <span
+                        className={`${sampleBox} min-h-28 items-end text-[1.625rem] leading-[1.05] font-semibold tracking-[-0.025em]`}
+                        style={{ fontFamily: font.family }}
+                      >
+                        A better everyday for pets.
+                      </span>
+                    }
+                  />
+                ))}
+              </OptionList>
             ))}
           </OptionGroup>
 
           <OptionGroup
             title="Body text font"
             intro="Used for paragraphs, navigation, buttons, prices and forms."
-            columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
           >
-            {BODY_FONTS.map((font) => (
-              <OptionCard
-                key={font.id}
-                field="bodyFont"
-                value={font.id}
-                label={font.label}
-                checked={current.bodyFont === font.id}
-                preview={
-                  <span className={`${sampleBox} min-h-28 flex-col gap-2`} style={{ fontFamily: font.family }}>
-                    <span className="text-[0.9375rem] leading-relaxed">
-                      Thoughtfully chosen essentials for dogs, cats and the homes they share.
-                    </span>
-                    <span className="text-sm font-semibold">£24.00</span>
-                  </span>
-                }
-              />
+            {FONT_GROUPS.map((group) => (
+              <OptionList
+                key={group.id}
+                label={group.label}
+                columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                deferred
+              >
+                {BODY_FONTS.filter((font) => font.group === group.id).map((font) => (
+                  <OptionCard
+                    key={font.id}
+                    field="bodyFont"
+                    value={font.id}
+                    label={font.label}
+                    checked={current.bodyFont === font.id}
+                    preview={
+                      <span className={`${sampleBox} min-h-28 flex-col gap-2`} style={{ fontFamily: font.family }}>
+                        <span className="text-[0.9375rem] leading-relaxed">
+                          Thoughtfully chosen essentials for dogs, cats and the homes they share.
+                        </span>
+                        <span className="text-sm font-semibold">£24.00</span>
+                      </span>
+                    }
+                  />
+                ))}
+              </OptionList>
             ))}
           </OptionGroup>
 
           <OptionGroup
             title="Homepage hero"
             intro="The first section of the homepage. Every style uses the hero photo except Shop by pet, which uses the dog and cat panels."
-            columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-5"
             action={
               <Link to="/" className="pw-link-arrow text-on-surface">
                 See it on the homepage
               </Link>
             }
           >
-            {HERO_STYLES.map((style) => (
-              <OptionCard
-                key={style.id}
-                field="hero"
-                value={style.id}
-                label={style.label}
-                description={style.description}
-                checked={current.hero === style.id}
-                preview={<HeroPreview style={style.id} />}
-              />
-            ))}
+            <OptionList columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
+              {HERO_STYLES.map((style) => (
+                <OptionCard
+                  key={style.id}
+                  field="hero"
+                  value={style.id}
+                  label={style.label}
+                  description={style.description}
+                  checked={current.hero === style.id}
+                  preview={<HeroPreview style={style.id} />}
+                />
+              ))}
+            </OptionList>
           </OptionGroup>
         </form>
 

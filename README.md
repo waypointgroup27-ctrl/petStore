@@ -33,12 +33,14 @@ Design tokens (palette, Epilogue + DM Sans, 2px radius) are in the "PAWVEN brand
 
 ## Design settings
 
-Colour scheme (Warm Natural, Sage, Stone, Clay, Midnight), logo font, heading font, body font and homepage hero style (Split, Arch, Full-bleed, Editorial, Shop by pet) are switchable:
+Colour scheme (15: ten light, five dark), logo font (28), heading font (24), body font (20) and homepage hero style (Split, Arch, Full-bleed, Editorial, Shop by pet) are switchable:
 
 - **Store default (what customers see):** Shopify admin › Content › Metaobjects › *PAWVEN design settings* › `default`. Each field is a dropdown of the option names.
 - **Preview:** `/settings` (`noindex`; linked as "Design settings" in the footer's bottom bar while testing, remove that link in `app/components/Footer.tsx` before launch). Changes apply to the whole site at once, in that browser only (cookie `pawven_design`), and the announcement bar shows a "Design preview" notice with a reset link.
 
-Options live in `app/lib/design.ts`; the scheme and font overrides are the "Design settings" block in `app/app.css` (every scheme holds 7:1+ body text, 4.5:1+ secondary text, 3:1+ control borders and focus rings). The hero photo is the *Hero: image* field on the homepage metaobject.
+Options live in `app/lib/design.ts`. Colour schemes are the "Design settings" block in `app/app.css` (every scheme holds 7:1+ body text, 4.5:1+ secondary text, 3:1+ control borders and focus rings; dark schemes share the `html[data-tone="dark"]` rules). Fonts are set as `--font-heading` / `--font-body` on `<html>` by `app/root.tsx`, and each family is an `@fontsource-variable` import at the top of `app/app.css`; browsers only download the families a page uses. The hero photo is the *Hero: image* field on the homepage metaobject.
+
+To add an option: add it to the list in `app/lib/design.ts` (the `id` must be the label in lowercase with hyphens), add a scheme block or font import in `app/app.css`, and add the label to the matching field's choices in the *PAWVEN design settings* metaobject definition. A new logo font also needs an outline: add it to `brand/pawven/build-wordmarks.mjs` and regenerate `app/components/wordmarks.generated.ts` (pages only receive the outlines they draw; `/settings` loads the full set).
 
 ## Accessibility
 

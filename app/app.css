@@ -11,6 +11,34 @@
 @import "@fontsource-variable/fraunces/wght.css";
 @import "@fontsource-variable/inter/wght.css";
 @import "@fontsource-variable/figtree/wght.css";
+@import "@fontsource-variable/sora/wght.css";
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
+@import "@fontsource-variable/lexend/wght.css";
+@import "@fontsource-variable/urbanist/wght.css";
+@import "@fontsource-variable/montserrat/wght.css";
+@import "@fontsource-variable/raleway/wght.css";
+@import "@fontsource-variable/red-hat-display/wght.css";
+@import "@fontsource-variable/josefin-sans/wght.css";
+@import "@fontsource-variable/playfair-display/wght.css";
+@import "@fontsource-variable/cormorant-garamond/wght.css";
+@import "@fontsource-variable/lora/wght.css";
+@import "@fontsource-variable/newsreader/wght.css";
+@import "@fontsource-variable/bodoni-moda/wght.css";
+@import "@fontsource-variable/literata/wght.css";
+@import "@fontsource-variable/nunito/wght.css";
+@import "@fontsource-variable/nunito-sans/wght.css";
+@import "@fontsource-variable/fredoka/wght.css";
+@import "@fontsource-variable/syne/wght.css";
+@import "@fontsource-variable/unbounded/wght.css";
+@import "@fontsource-variable/work-sans/wght.css";
+@import "@fontsource-variable/source-sans-3/wght.css";
+@import "@fontsource-variable/rubik/wght.css";
+@import "@fontsource-variable/karla/wght.css";
+@import "@fontsource-variable/albert-sans/wght.css";
+@import "@fontsource-variable/public-sans/wght.css";
+@import "@fontsource-variable/mulish/wght.css";
+@import "@fontsource-variable/onest/wght.css";
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 
 /* App-only CSS the frozen core (tokens.css) does not own.
  *
@@ -324,24 +352,12 @@ body:has(.drawer-left[open]) {
 
 
 /* ─── Design settings ──────────────────────────────────────────────────────────
-   The root layout sets data-scheme / data-heading-font / data-body-font on <html>
-   from the store defaults in Shopify admin or this browser's preview cookie (see
-   app/lib/design.ts). Warm Natural, Epilogue and DM Sans are the @theme values above,
-   so they need no rule here. Every scheme keeps the same contrast floor: body text
-   7:1+, secondary text 4.5:1+, control borders and focus rings 3:1+. */
-
-html[data-heading-font="manrope"] { --font-heading: "Manrope Variable", ui-sans-serif, system-ui, sans-serif; }
-html[data-heading-font="plus-jakarta-sans"] { --font-heading: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif; }
-html[data-heading-font="outfit"] { --font-heading: "Outfit Variable", ui-sans-serif, system-ui, sans-serif; }
-html[data-heading-font="space-grotesk"] { --font-heading: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif; }
-html[data-heading-font="fraunces"] { --font-heading: "Fraunces Variable", ui-serif, Georgia, serif; }
-html[data-heading-font="dm-sans"] { --font-heading: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif; }
-
-html[data-body-font="inter"] { --font-body: "Inter Variable", ui-sans-serif, system-ui, sans-serif; }
-html[data-body-font="manrope"] { --font-body: "Manrope Variable", ui-sans-serif, system-ui, sans-serif; }
-html[data-body-font="plus-jakarta-sans"] { --font-body: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif; }
-html[data-body-font="figtree"] { --font-body: "Figtree Variable", ui-sans-serif, system-ui, sans-serif; }
-html[data-body-font="outfit"] { --font-body: "Outfit Variable", ui-sans-serif, system-ui, sans-serif; }
+   The root layout sets data-scheme and data-tone on <html>, plus --font-heading and
+   --font-body inline, from the store defaults in Shopify admin or this browser's
+   preview cookie (see app/lib/design.ts). Warm Natural is the @theme values above, so
+   it needs no rule here. Every scheme keeps the same contrast floor: body text 7:1+,
+   secondary text 4.5:1+ (also on the secondary surface), control borders and focus
+   rings 3:1+, footer small print 4.5:1+. */
 
 html[data-scheme="sage"] {
   --color-surface: #eef0e8;
@@ -394,8 +410,109 @@ html[data-scheme="clay"] {
   --color-hover: rgb(59 42 33 / 0.04);
 }
 
+html[data-scheme="coastal"] {
+  --color-surface: #eef3f5;
+  --color-surface-secondary: #e2eaee;
+  --color-surface-oat: #c9d7df;
+  --color-surface-inverse: #1f3445;
+  --color-on-surface: #1b2a36; /* 13.1:1 */
+  --color-on-surface-secondary: #4c5d6a; /* 6.1:1 */
+  --color-on-inverse: #eef3f5;
+  --color-border: #c9d7df;
+  --color-border-control: #6b7c88; /* 3.9:1 */
+  --color-primary: #23415a; /* button text 10.6:1 */
+  --color-accent: #1b2a36;
+  --color-sale: #9a3324;
+  --color-sage: #8ea3b0;
+  --color-hover: rgb(27 42 54 / 0.04);
+}
+
+html[data-scheme="blush"] {
+  --color-surface: #f9f1ee;
+  --color-surface-secondary: #f2e4df;
+  --color-surface-oat: #e8d0c8;
+  --color-surface-inverse: #4a2832;
+  --color-on-surface: #3a2129; /* 13.2:1 */
+  --color-on-surface-secondary: #6b4e56; /* 6.6:1 */
+  --color-on-inverse: #f9f1ee;
+  --color-border: #e8d0c8;
+  --color-border-control: #8c7178; /* 4.0:1 */
+  --color-primary: #7a3348; /* button text 8.8:1 */
+  --color-accent: #3a2129;
+  --color-sale: #962b1e;
+  --color-sage: #c59ca1;
+  --color-hover: rgb(58 33 41 / 0.04);
+}
+
+html[data-scheme="olive"] {
+  --color-surface: #f3f2e7;
+  --color-surface-secondary: #e9e7d7;
+  --color-surface-oat: #d7d3b2;
+  --color-surface-inverse: #353b20;
+  --color-on-surface: #2c3119; /* 12.0:1 */
+  --color-on-surface-secondary: #575d43; /* 6.1:1 */
+  --color-on-inverse: #f3f2e7;
+  --color-border: #d7d3b2;
+  --color-border-control: #767a60; /* 4.0:1 */
+  --color-primary: #4a5427; /* button text 8.1:1 */
+  --color-accent: #2c3119;
+  --color-sale: #8f3b26;
+  --color-sage: #9ea277;
+  --color-hover: rgb(44 49 25 / 0.04);
+}
+
+html[data-scheme="lavender"] {
+  --color-surface: #f4f2f7;
+  --color-surface-secondary: #eae6f1;
+  --color-surface-oat: #d7d0e3;
+  --color-surface-inverse: #362a4a;
+  --color-on-surface: #2d2340; /* 13.2:1 */
+  --color-on-surface-secondary: #5c536e; /* 6.5:1 */
+  --color-on-inverse: #f4f2f7;
+  --color-border: #d7d0e3;
+  --color-border-control: #7a7189; /* 4.2:1 */
+  --color-primary: #4b3a6b; /* button text 9.9:1 */
+  --color-accent: #2d2340;
+  --color-sale: #982d3a;
+  --color-sage: #ab9ec0;
+  --color-hover: rgb(45 35 64 / 0.04);
+}
+
+html[data-scheme="honey"] {
+  --color-surface: #faf5e4;
+  --color-surface-secondary: #f4ebcd;
+  --color-surface-oat: #ebd9a3;
+  --color-surface-inverse: #3e3020;
+  --color-on-surface: #35291b; /* 13.0:1 */
+  --color-on-surface-secondary: #665640; /* 6.5:1 */
+  --color-on-inverse: #faf5e4;
+  --color-border: #ebd9a3;
+  --color-border-control: #85745c; /* 4.1:1 */
+  --color-primary: #6f4e12; /* button text 7.6:1 */
+  --color-accent: #35291b;
+  --color-sale: #8f3b26;
+  --color-sage: #c9a95c;
+  --color-hover: rgb(53 41 27 / 0.04);
+}
+
+html[data-scheme="mono"] {
+  --color-surface: #ffffff;
+  --color-surface-secondary: #f3f3f3;
+  --color-surface-oat: #e3e3e3;
+  --color-surface-inverse: #111111;
+  --color-on-surface: #111111; /* 18.9:1 */
+  --color-on-surface-secondary: #555555; /* 7.5:1 */
+  --color-on-inverse: #ffffff;
+  --color-border: #e3e3e3;
+  --color-border-control: #767676; /* 4.5:1 */
+  --color-primary: #111111; /* button text 18.9:1 */
+  --color-accent: #111111;
+  --color-sale: #b42318;
+  --color-sage: #9a9a9a;
+  --color-hover: rgb(17 17 17 / 0.04);
+}
+
 html[data-scheme="midnight"] {
-  color-scheme: dark;
   --color-surface: #1e221c;
   --color-surface-secondary: #282d25;
   --color-surface-oat: #2f352b;
@@ -409,6 +526,79 @@ html[data-scheme="midnight"] {
   --color-interactive-text: #1e221c;
   --color-accent: #f2ede3;
   --color-sale: #f0a48c;
+}
+
+html[data-scheme="navy"] {
+  --color-surface: #15202b;
+  --color-surface-secondary: #1c2935;
+  --color-surface-oat: #243340;
+  --color-surface-inverse: #efe7da;
+  --color-on-surface: #efe7da; /* 13.4:1 */
+  --color-on-surface-secondary: #a9b3bc; /* 7.7:1 */
+  --color-on-inverse: #15202b;
+  --color-border: #2f404e;
+  --color-border-control: #7d8c99; /* 4.8:1 */
+  --color-primary: #efe7da; /* button text 13.4:1 */
+  --color-interactive-text: #15202b;
+  --color-accent: #efe7da;
+  --color-sale: #f2a38f;
+  --color-sage: #5f7484;
+}
+
+html[data-scheme="espresso"] {
+  --color-surface: #221a15;
+  --color-surface-secondary: #2b221c;
+  --color-surface-oat: #372c24;
+  --color-surface-inverse: #f1e6d8;
+  --color-on-surface: #f1e6d8; /* 13.9:1 */
+  --color-on-surface-secondary: #c0ae9b; /* 8.0:1 */
+  --color-on-inverse: #221a15;
+  --color-border: #46382d;
+  --color-border-control: #95816e; /* 4.6:1 */
+  --color-primary: #e7c79c; /* button text 10.6:1 */
+  --color-interactive-text: #221a15;
+  --color-accent: #f1e6d8;
+  --color-sale: #f2a38f;
+  --color-sage: #7a6250;
+}
+
+html[data-scheme="forest"] {
+  --color-surface: #13221b;
+  --color-surface-secondary: #1a2b22;
+  --color-surface-oat: #22362b;
+  --color-surface-inverse: #e9efe4;
+  --color-on-surface: #e9efe4; /* 14.1:1 */
+  --color-on-surface-secondary: #a7b6a9; /* 7.8:1 */
+  --color-on-inverse: #13221b;
+  --color-border: #2e4537;
+  --color-border-control: #7b9183; /* 4.9:1 */
+  --color-primary: #cfe2c3; /* button text 12.0:1 */
+  --color-interactive-text: #13221b;
+  --color-accent: #e9efe4;
+  --color-sale: #f2a38f;
+  --color-sage: #5b7a64;
+}
+
+html[data-scheme="noir"] {
+  --color-surface: #121212;
+  --color-surface-secondary: #1b1b1b;
+  --color-surface-oat: #262626;
+  --color-surface-inverse: #f5f5f5;
+  --color-on-surface: #f5f5f5; /* 17.2:1 */
+  --color-on-surface-secondary: #b3b3b3; /* 8.9:1 */
+  --color-on-inverse: #121212;
+  --color-border: #333333;
+  --color-border-control: #8a8a8a; /* 5.4:1 */
+  --color-primary: #f5f5f5; /* button text 17.2:1 */
+  --color-interactive-text: #121212;
+  --color-accent: #f5f5f5;
+  --color-sale: #ff9e8c;
+  --color-sage: #555555;
+}
+
+/* Shared by every dark scheme: native controls, status colours and hover tint. */
+html[data-tone="dark"] {
+  color-scheme: dark;
   --color-success: #8fd3ae;
   --color-warning: #f0b46b;
   --color-info: #9dbcf5;
@@ -450,12 +640,12 @@ html:has([data-design-settings]) {
 }
 
 /* Interface icons are dark SVGs in <img> tags (currentColor can't reach them), so
-   flip them on the dark scheme, except where they sit on a light surface. */
-html[data-scheme="midnight"] img[src^="/icons/"] {
+   flip them on the dark schemes, except where they sit on a light surface. */
+html[data-tone="dark"] img[src^="/icons/"] {
   filter: invert(1);
 }
 
-html[data-scheme="midnight"] :is(.bg-surface-inverse, .button-primary, .bg-interactive) img[src^="/icons/"] {
+html[data-tone="dark"] :is(.bg-surface-inverse, .button-primary, .bg-interactive) img[src^="/icons/"] {
   filter: none;
 }
 
