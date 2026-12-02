@@ -18,11 +18,28 @@ export default defineConfig([
     "app/components/wordmarks.generated.ts",
     "storefront-graphql-env.d.ts",
     "customer-account-graphql-env.d.ts",
+    // Copied verbatim from @shopify/hydrogen; keep it identical to upstream.
+    "app/standard-actions.d.ts",
   ]),
   js.configs.recommended,
   tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
   jsxA11y.flatConfigs.recommended,
+  {
+    rules: {
+      // `<ul role="list">` is deliberate: Safari and VoiceOver drop list semantics when
+      // `list-style: none` is set (Tailwind's reset does), and the role puts them back.
+      "jsx-a11y/no-redundant-roles": ["error", { ul: ["list"], ol: ["list"] }],
+      // `interface Env extends AppEnv {}` is how env.d.ts merges declarations.
+      "@typescript-eslint/no-empty-object-type": [
+        "error",
+        { allowInterfaces: "with-single-extends" },
+      ],
+      // Warn, not error, until the existing cases are fixed: ENGINEERING.md §12 (Known gaps).
+      "jsx-a11y/no-noninteractive-tabindex": "warn",
+      "react-hooks/set-state-in-effect": "warn",
+    },
+  },
   {
     // Node scripts. a11y-check.mjs also runs callbacks in the browser through Puppeteer.
     files: ["scripts/**/*.mjs", "*.js"],

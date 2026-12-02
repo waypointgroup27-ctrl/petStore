@@ -53,6 +53,7 @@ export const PRODUCT_CARD_FRAGMENT = gql(`
   }
 `);
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- only its type is used, below
 const PRODUCT_CARD_SHAPE_QUERY = gql(
   `query ProductCardShape { products(first: 1) { nodes { ...ProductCard } } }`,
   [PRODUCT_CARD_FRAGMENT],

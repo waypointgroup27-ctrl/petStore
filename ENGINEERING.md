@@ -422,7 +422,7 @@ and delete its line here in that PR.
   - The variant live regions in `routes/product.tsx` are never written to.
   - Sold-out swatches lose "Sold out" to an `aria-label`.
   - The header cart link's name doesn't start with its visible text.
-  - The product gallery has a focusable element with no name.
+  - The product gallery has a focusable element with no name (lint warns: `jsx-a11y/no-noninteractive-tabindex`).
   - Every cart quantity field is named just "Quantity".
 - **§5:** the newsletter and search inputs use visually hidden labels (`NewsletterForm.tsx`, `SearchDrawer.tsx`).
 - **§8 security:**
@@ -441,6 +441,8 @@ and delete its line here in that PR.
   - The `Home` and `Settings` default exports break the `<Name>Route` pattern.
   - Most files have no `//` header.
   - `BreadcrumbJsonLd` is duplicated three times.
+  - Five effects call `setState` directly (`CartDrawer.tsx`, `CollectionBrowse.tsx`, `Header.tsx`, `routes/product.tsx`,
+    `routes/settings.tsx`). Lint warns (`react-hooks/set-state-in-effect`). See react.dev's "You Might Not Need an Effect".
   - Template leftovers: "Account · CORE" in `routes/account.tsx`, US date format.
 - **§7 tests:**
   - No tests for the `api.*` actions, `lib/design.ts` or `lib/menu.ts`.

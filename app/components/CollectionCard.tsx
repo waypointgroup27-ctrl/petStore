@@ -32,6 +32,7 @@ export const COLLECTION_CARD_FRAGMENT = gql(`
   }
 `);
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- only its type is used, below
 const COLLECTION_CARD_SHAPE_QUERY = gql(
   `query CollectionCardShape { collections(first: 1) { nodes { ...CollectionCard } } }`,
   [COLLECTION_CARD_FRAGMENT],
