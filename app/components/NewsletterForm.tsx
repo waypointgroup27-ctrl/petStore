@@ -1,48 +1,124 @@
-import { useId } from "react";
-import { useFetcher } from "react-router";
+// Footer newsletter sign-up. It posts with a plain `fetch` inside try/catch, not a React Router
+// fetcher: a fetcher sends a network failure to the root error boundary, which replaces the whole
+// site and loses the typed email (docs/resilience-and-staging.md, row 9). Here a failure stays
+// next to the form, the email stays in the box, and nothing is ever resent automatically,
+// because consent must be a fresh action. Without JavaScript the form still posts natively.
+// The copy lives in `lib/newsletter.ts`; nothing here is edited in Shopify admin.
+import { useId, useRef, useState, type FormEvent } from "react";
 
+import {
+  NEWSLETTER_EMAIL_FIELD,
+  NEWSLETTER_ENDPOINT,
+  NEWSLETTER_HONEYPOT_FIELD,
+  NEWSLETTER_TIMEOUT_MS,
+  classifyNewsletterFailure,
+  newsletterFailureMessage,
+  parseNewsletterResult,
+} from "~/lib/newsletter";
 import type { NewsletterResult } from "~/routes/api.newsletter";
 
+type Outcome = NewsletterResult & { invalidEmail: boolean };
+
 export function NewsletterForm() {
-  const fetcher = useFetcher<NewsletterResult>();
+  const [pending, setPending] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  // State updates land after a render, so a ref blocks a second submit straight away.
+  const inFlight = useRef(false);
   const inputId = useId();
+  const honeypotId = useId();
+  const errorId = useId();
   const statusId = useId();
-  const submitting = fetcher.state !== "idle";
-  const result = fetcher.data;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    // The button stays focusable while pending (aria-disabled, not disabled), so guard here.
+    if (inFlight.current) return;
+    inFlight.current = true;
+    const body = new FormData(event.currentTarget);
+    setPending(true);
+    setOutcome(null);
+
+    try {
+      const response = await fetch(NEWSLETTER_ENDPOINT, {
+        method: "POST",
+        body,
+        headers: { Accept: "application/json" },
+        // Older Safari has no AbortSignal.timeout; it then waits for the browser's own timeout.
+        signal:
+          typeof AbortSignal.timeout === "function"
+            ? AbortSignal.timeout(NEWSLETTER_TIMEOUT_MS)
+            : undefined,
+      });
+      // A worker crash answers with plain text, which isn't a result.
+      const result = parseNewsletterResult(await response.json().catch(() => null));
+      setOutcome(
+        result
+          ? { ...result, invalidEmail: response.status === 400 }
+          : { ok: false, message: newsletterFailureMessage("server"), invalidEmail: false },
+      );
+    } catch (error) {
+      const failure = classifyNewsletterFailure(error, navigator.onLine);
+      setOutcome({ ok: false, message: newsletterFailureMessage(failure), invalidEmail: false });
+    } finally {
+      inFlight.current = false;
+      setPending(false);
+    }
+  }
 
   return (
-    <fetcher.Form method="post" action="/api/newsletter" className="w-full" noValidate={false}>
-      <label htmlFor={inputId} className="sr-only">
+    <form
+      method="post"
+      action={NEWSLETTER_ENDPOINT}
+      onSubmit={handleSubmit}
+      className="relative w-full"
+    >
+      <label htmlFor={inputId} className="text-on-inverse mb-2 block text-sm font-medium">
         Email address
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           id={inputId}
           type="email"
-          name="email"
+          name={NEWSLETTER_EMAIL_FIELD}
           required
           autoComplete="email"
-          placeholder="Email address"
-          aria-describedby={statusId}
-          aria-invalid={result?.ok === false ? true : undefined}
-          className="border-on-inverse/60 text-on-inverse placeholder:text-on-inverse/60 focus-visible:outline-on-inverse h-12 flex-1 !rounded-[2px] !border !bg-transparent px-4 !text-base"
+          aria-describedby={`${errorId} ${statusId}`}
+          aria-invalid={outcome?.invalidEmail || undefined}
+          className="border-on-inverse/60 text-on-inverse focus-visible:outline-on-inverse h-12 flex-1 !rounded-[2px] !border !bg-transparent px-4 !text-base"
         />
         <button
           type="submit"
-          disabled={submitting}
-          className="bg-surface text-on-surface hover:bg-surface-secondary focus-visible:outline-on-inverse h-12 shrink-0 cursor-pointer rounded-[2px] px-6 text-[0.9375rem] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 motion-safe:transition-colors"
+          aria-disabled={pending || undefined}
+          className="bg-surface text-on-surface hover:bg-surface-secondary focus-visible:outline-on-inverse h-12 shrink-0 cursor-pointer rounded-[2px] px-6 text-[0.9375rem] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-progress motion-safe:transition-[color,background-color]"
         >
-          {submitting ? "Subscribing…" : "Subscribe"}
+          {pending ? "Subscribing…" : "Subscribe"}
         </button>
       </div>
-      <p
-        id={statusId}
-        role="status"
-        aria-live="polite"
-        className={`mt-3 min-h-5 text-sm ${result?.ok === false ? "text-on-inverse" : "text-on-inverse/85"}`}
+      {/* Honeypot: off-screen, out of the tab order and hidden from assistive tech (inert, so
+          nothing inside can take focus under aria-hidden). Bots that fill every field fill it. */}
+      <div
+        aria-hidden="true"
+        inert
+        className="absolute top-0 -left-[9999px] size-px overflow-hidden"
       >
-        {result?.message ?? ""}
-      </p>
-    </fetcher.Form>
+        <label htmlFor={honeypotId}>Leave this field empty</label>
+        <input
+          id={honeypotId}
+          type="text"
+          name={NEWSLETTER_HONEYPOT_FIELD}
+          tabIndex={-1}
+          autoComplete="off"
+          defaultValue=""
+        />
+      </div>
+      <div className="mt-3 min-h-5 text-sm">
+        <p id={errorId} role="alert" className="text-on-inverse">
+          {outcome && !outcome.ok ? outcome.message : ""}
+        </p>
+        <p id={statusId} role="status" className="text-on-inverse/85">
+          {outcome?.ok ? outcome.message : ""}
+        </p>
+      </div>
+    </form>
   );
 }
