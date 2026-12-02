@@ -16,7 +16,7 @@ If a request conflicts with a rule here, say so before you start, not after.
 | Stack | Hydrogen 2026.10 (a library) + React Router 7 framework mode (SSR), React 19, TypeScript strict, Tailwind 4, gql.tada-typed GraphQL |
 | Runtime | Shopify Oxygen workers (`server.ts`). Node `^22.18 \|\| ^24` locally (the tests need 22.18+). The Checks workflow uses Node 22; the deploy job builds on the current LTS |
 | Store | `isav7f-d5.myshopify.com`, Oxygen storefront `1000186713` |
-| Repo | `waypointgroup27-ctrl/petStore`, default branch `main`. Package manager: npm (`package-lock.json`) |
+| Repo | `waypointgroup27-ctrl/petStore`, public; default branch `staging`, production branch `main`. Package manager: npm (`package-lock.json`) |
 
 **Folders**
 
