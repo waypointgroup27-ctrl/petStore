@@ -33,7 +33,9 @@ export function meta({ data, matches }: Route.MetaArgs) {
   const collection = data?.collection;
   if (!collection) return [{ title: formatPageTitle("Collection", shopName) }];
   const description =
-    collection.seo?.description || collection.description || `Shop ${collection.title} at ${shopName}.`;
+    collection.seo?.description ||
+    collection.description ||
+    `Shop ${collection.title} at ${shopName}.`;
   return [
     { title: collection.seo?.title || formatPageTitle(collection.title, shopName) },
     { name: "description", content: description.slice(0, 160) },

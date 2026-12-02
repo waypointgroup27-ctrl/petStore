@@ -196,13 +196,17 @@ function parseList(value: string | null | undefined): string[] {
   if (!value) return [];
   try {
     const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string")
+      : [];
   } catch {
     return [];
   }
 }
 
-function parseSpecifications(value: string | null | undefined): { label: string | null; value: string }[] {
+function parseSpecifications(
+  value: string | null | undefined,
+): { label: string | null; value: string }[] {
   return (value ?? "")
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -228,7 +232,9 @@ export function meta({ data, matches }: Route.MetaArgs) {
         formatPageTitle(descriptor ? `${product.title} – ${descriptor}` : product.title, shopName),
     },
     { name: "description", content: description.replace(/\s+/g, " ").slice(0, 160) },
-    ...(product.featuredImage ? [{ property: "og:image", content: product.featuredImage.url }] : []),
+    ...(product.featuredImage
+      ? [{ property: "og:image", content: product.featuredImage.url }]
+      : []),
   ];
 }
 
@@ -420,7 +426,11 @@ function ProductGallery({
                 <img
                   src={imageAtWidth(image.url, 1200)}
                   srcSet={imageSrcSet(image.url, [480, 720, 960, 1200, 1600])}
-                  sizes={images.length > 1 ? "(min-width: 48rem) 30vw, 100vw" : "(min-width: 48rem) 55vw, 100vw"}
+                  sizes={
+                    images.length > 1
+                      ? "(min-width: 48rem) 30vw, 100vw"
+                      : "(min-width: 48rem) 55vw, 100vw"
+                  }
                   alt={image.altText ?? product.title}
                   width={image.width ?? undefined}
                   height={image.height ?? undefined}
@@ -845,7 +855,13 @@ function DetailRow({
   );
 }
 
-function ProductDetailsAccordion({ product, details }: { product: ProductData; details: ProductDetails }) {
+function ProductDetailsAccordion({
+  product,
+  details,
+}: {
+  product: ProductData;
+  details: ProductDetails;
+}) {
   const rows: { key: string; title: string; content: ReactNode }[] = [];
 
   if (details.benefits.length > 0) {
@@ -856,7 +872,10 @@ function ProductDetailsAccordion({ product, details }: { product: ProductData; d
         <ul role="list" className="grid gap-2.5">
           {details.benefits.map((benefit) => (
             <li key={benefit} className="flex gap-3">
-              <span className="bg-on-surface/40 mt-[0.55em] size-2 shrink-0 rounded-full" aria-hidden="true" />
+              <span
+                className="bg-on-surface/40 mt-[0.55em] size-2 shrink-0 rounded-full"
+                aria-hidden="true"
+              />
               <span>{benefit}</span>
             </li>
           ))}
@@ -887,7 +906,10 @@ function ProductDetailsAccordion({ product, details }: { product: ProductData; d
       key: "description",
       title: "Description",
       content: product.descriptionHtml ? (
-        <div className="pw-prose !text-[0.9375rem]" dangerouslySetInnerHTML={{ __html: product.descriptionHtml }} />
+        <div
+          className="pw-prose !text-[0.9375rem]"
+          dangerouslySetInnerHTML={{ __html: product.descriptionHtml }}
+        />
       ) : (
         <p>{product.description}</p>
       ),
@@ -933,7 +955,11 @@ function ProductDetailsAccordion({ product, details }: { product: ProductData; d
     <div className="border-border border-b">
       <h2 className="sr-only">Product details</h2>
       {rows.map((row, index) => (
-        <DetailRow key={row.key} title={row.title} defaultOpen={index === 0 && row.key !== "delivery"}>
+        <DetailRow
+          key={row.key}
+          title={row.title}
+          defaultOpen={index === 0 && row.key !== "delivery"}
+        >
           {row.content}
         </DetailRow>
       ))}
@@ -965,7 +991,9 @@ function ProductInfo({
         <h1 className="font-heading text-on-surface mt-4 text-[clamp(2rem,3.4vw,2.75rem)] leading-[1.04] font-semibold tracking-[-0.025em]">
           {product.title}
         </h1>
-        {descriptor ? <p className="text-on-surface-secondary mt-1.5 text-[0.9375rem]">{descriptor}</p> : null}
+        {descriptor ? (
+          <p className="text-on-surface-secondary mt-1.5 text-[0.9375rem]">{descriptor}</p>
+        ) : null}
         <PriceBlock product={product} selectedVariant={selectedVariant} />
         <InventoryHint selectedVariant={selectedVariant} />
       </div>
@@ -973,7 +1001,9 @@ function ProductInfo({
       <span className="sr-only" aria-live="polite" id="inventory-status" />
 
       {summary ? (
-        <p className="text-on-surface max-w-[52ch] text-base leading-relaxed text-pretty">{summary}</p>
+        <p className="text-on-surface max-w-[52ch] text-base leading-relaxed text-pretty">
+          {summary}
+        </p>
       ) : null}
 
       <div data-product-form className="border-border border-t pt-6">
@@ -989,7 +1019,10 @@ function ProductInfo({
 
       <ul role="list" className="text-on-surface/85 grid gap-2 text-sm">
         {ASSURANCES.map((assurance, index) => (
-          <li key={index} className="flex items-start gap-2.5 [&_a]:underline [&_a]:underline-offset-2">
+          <li
+            key={index}
+            className="flex items-start gap-2.5 [&_a]:underline [&_a]:underline-offset-2"
+          >
             <CheckIcon className="mt-0.5 size-4 shrink-0" />
             <span>{assurance.content}</span>
           </li>
@@ -1144,7 +1177,10 @@ function RecentlyViewed({ currentHandle }: { currentHandle: string }) {
   if (products.length === 0) return null;
 
   return (
-    <section className="max-w-page px-margin mx-auto w-full pb-20" aria-labelledby="recently-viewed-heading">
+    <section
+      className="max-w-page px-margin mx-auto w-full pb-20"
+      aria-labelledby="recently-viewed-heading"
+    >
       <h2
         id="recently-viewed-heading"
         className="font-heading text-on-surface mb-8 text-[clamp(1.5rem,2.2vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"

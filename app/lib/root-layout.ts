@@ -128,7 +128,8 @@ export async function loadRootLayout(
   // Upstream error details are logged above, not exposed through the boundary.
   if (!layoutResult.data) throw new Error("Root layout data is unavailable.");
 
-  const { shop, localization, mainMenu, footerShopMenu, footerHelpMenu, design } = layoutResult.data;
+  const { shop, localization, mainMenu, footerShopMenu, footerHelpMenu, design } =
+    layoutResult.data;
   const shopHosts = [shop.primaryDomain.host.toLowerCase()];
   return {
     shopId: shop.id,

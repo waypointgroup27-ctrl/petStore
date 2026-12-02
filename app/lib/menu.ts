@@ -39,7 +39,8 @@ export function toLinkTarget(
     const parsed = new URL(url);
     const host = parsed.hostname.toLowerCase();
     const internal = host.endsWith(".myshopify.com") || shopHosts.includes(host);
-    if (internal) return { to: `${parsed.pathname}${parsed.search}${parsed.hash}`, external: false };
+    if (internal)
+      return { to: `${parsed.pathname}${parsed.search}${parsed.hash}`, external: false };
     return { to: url, external: true };
   } catch {
     return { to: "/", external: false };

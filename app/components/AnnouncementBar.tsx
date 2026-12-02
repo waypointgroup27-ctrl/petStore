@@ -22,7 +22,11 @@ function DesignPreviewNotice() {
   const location = useLocation();
 
   return (
-    <div role="region" aria-label="Design preview" className="bg-surface-inverse px-margin py-1.5 text-center">
+    <div
+      role="region"
+      aria-label="Design preview"
+      className="bg-surface-inverse px-margin py-1.5 text-center"
+    >
       <form
         method="post"
         action="/settings"
@@ -33,7 +37,8 @@ function DesignPreviewNotice() {
         }}
       >
         <p>
-          Design preview<span className="max-sm:hidden">: only this browser sees these settings</span>
+          Design preview
+          <span className="max-sm:hidden">: only this browser sees these settings</span>
           <span className="sm:hidden">, only you see it</span>
         </p>
         <span className="flex items-center gap-4">

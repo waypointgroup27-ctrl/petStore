@@ -157,11 +157,18 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         ) : null}
         {hoverImage ? (
           <div className="pointer-events-none absolute inset-0 opacity-0 motion-safe:transition-opacity motion-safe:duration-300 motion-safe:group-hover:opacity-100">
-            <img src={hoverImage.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+            <img
+              src={hoverImage.url}
+              alt=""
+              className="h-full w-full object-cover"
+              loading="lazy"
+            />
           </div>
         ) : null}
         {badge ? (
-          <span className={`${badgeClass} absolute start-2.5 top-2.5 inline-flex items-center font-medium`}>
+          <span
+            className={`${badgeClass} absolute start-2.5 top-2.5 inline-flex items-center font-medium`}
+          >
             {badge}
           </span>
         ) : null}

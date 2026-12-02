@@ -14,7 +14,10 @@ const steps = [
   ["Build", () => run("npm run build")],
   [
     "GraphQL queries",
-    () => (process.platform === "win32" ? checkGraphQLOnWindows() : run("npx hydrogen gql check --fail-on-warn")),
+    () =>
+      process.platform === "win32"
+        ? checkGraphQLOnWindows()
+        : run("npx hydrogen gql check --fail-on-warn"),
   ],
 ];
 
@@ -28,15 +31,27 @@ function run(command) {
 // This writes the same config with relative paths and runs gql.tada directly.
 // Keep it in step with createGraphQLPluginConfig in @shopify/hydrogen/dist/cli/index.mjs.
 function checkGraphQLOnWindows() {
-  const hydrogenRoot = resolve(dirname(fileURLToPath(import.meta.resolve("@shopify/hydrogen"))), "../..");
+  const hydrogenRoot = resolve(
+    dirname(fileURLToPath(import.meta.resolve("@shopify/hydrogen"))),
+    "../..",
+  );
   const requireFromHydrogen = createRequire(join(hydrogenRoot, "package.json"));
-  const gqlTadaCli = join(dirname(requireFromHydrogen.resolve("gql.tada/package.json")), "bin", "cli.js");
-  const schema = (file) => `./${relative(process.cwd(), join(hydrogenRoot, "dist", file)).replaceAll("\\", "/")}`;
+  const gqlTadaCli = join(
+    dirname(requireFromHydrogen.resolve("gql.tada/package.json")),
+    "bin",
+    "cli.js",
+  );
+  const schema = (file) =>
+    `./${relative(process.cwd(), join(hydrogenRoot, "dist", file)).replaceAll("\\", "/")}`;
   const tsconfig = `.hydrogen-gql-check-${process.pid}.json`; // gitignored (.hydrogen-gql-*.json)
   const plugin = {
     name: "gql.tada/ts-plugin",
     schemas: [
-      { name: "storefront", schema: schema("storefront.schema.json"), tadaOutputLocation: "storefront-graphql-env.d.ts" },
+      {
+        name: "storefront",
+        schema: schema("storefront.schema.json"),
+        tadaOutputLocation: "storefront-graphql-env.d.ts",
+      },
       {
         name: "customer-account",
         schema: schema("customer-account.schema.json"),
@@ -45,7 +60,10 @@ function checkGraphQLOnWindows() {
     ],
     trackFieldUsage: false,
   };
-  writeFileSync(tsconfig, JSON.stringify({ extends: "./tsconfig.json", compilerOptions: { plugins: [plugin] } }));
+  writeFileSync(
+    tsconfig,
+    JSON.stringify({ extends: "./tsconfig.json", compilerOptions: { plugins: [plugin] } }),
+  );
   try {
     return run(`node "${gqlTadaCli}" check --tsconfig ${tsconfig} --level info --fail-on-warn`);
   } finally {

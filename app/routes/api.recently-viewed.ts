@@ -39,6 +39,8 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     },
   });
 
-  const byHandle = new Map((data?.products.nodes ?? []).map((product) => [product.handle, product]));
+  const byHandle = new Map(
+    (data?.products.nodes ?? []).map((product) => [product.handle, product]),
+  );
   return { products: handles.flatMap((handle) => byHandle.get(handle) ?? []) };
 }

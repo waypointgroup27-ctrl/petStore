@@ -117,7 +117,8 @@ function mediaImage(field: ReferenceField): Image | null {
 
 function collectionPath(field: ReferenceField, fallback: string): string {
   const reference = field?.reference;
-  if (!reference || !("handle" in reference) || typeof reference.handle !== "string") return fallback;
+  if (!reference || !("handle" in reference) || typeof reference.handle !== "string")
+    return fallback;
   return `/collections/${reference.handle}`;
 }
 
@@ -223,7 +224,15 @@ const BUTTON_CLASS =
   "rounded-button focus-visible:outline-accent inline-flex h-12 items-center justify-center px-7 text-[0.9375rem] font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 max-sm:w-full";
 
 /** The hero photo. It is the page's largest image, so it loads first. */
-function HeroPhoto({ image, sizes, className }: { image: Image; sizes: string; className: string }) {
+function HeroPhoto({
+  image,
+  sizes,
+  className,
+}: {
+  image: Image;
+  sizes: string;
+  className: string;
+}) {
   return (
     <img
       src={imageAtWidth(image.url, 1200)}
@@ -278,11 +287,16 @@ function HeroActions({ hero, onPhoto = false }: { hero: HeroData; onPhoto?: bool
 function HeroCopy({ hero, onPhoto = false }: { hero: HeroData; onPhoto?: boolean }) {
   return (
     <div className="flex flex-col items-start gap-6 md:gap-8">
-      <h1 id="hero-heading" className={`${HEADING_CLASS} ${onPhoto ? "text-white" : "text-on-surface"}`}>
+      <h1
+        id="hero-heading"
+        className={`${HEADING_CLASS} ${onPhoto ? "text-white" : "text-on-surface"}`}
+      >
         {hero.heading}
       </h1>
       {hero.text ? (
-        <p className={`${TEXT_CLASS} ${onPhoto ? "text-white/90" : "text-on-surface/80"}`}>{hero.text}</p>
+        <p className={`${TEXT_CLASS} ${onPhoto ? "text-white/90" : "text-on-surface/80"}`}>
+          {hero.text}
+        </p>
       ) : null}
       <HeroActions hero={hero} onPhoto={onPhoto} />
     </div>
@@ -409,7 +423,15 @@ function FullBleedHero({ hero }: { hero: HeroData }) {
   );
 }
 
-function PanelLink({ panel, sizes, large = false }: { panel: Panel; sizes: string; large?: boolean }) {
+function PanelLink({
+  panel,
+  sizes,
+  large = false,
+}: {
+  panel: Panel;
+  sizes: string;
+  large?: boolean;
+}) {
   return (
     <Link
       to={panel.to}
@@ -487,7 +509,17 @@ function Hero({ hero }: { hero: HeroData }) {
   }
 }
 
-function SectionHeader({ id, heading, to, linkLabel }: { id: string; heading: string; to?: string; linkLabel?: string }) {
+function SectionHeader({
+  id,
+  heading,
+  to,
+  linkLabel,
+}: {
+  id: string;
+  heading: string;
+  to?: string;
+  linkLabel?: string;
+}) {
   return (
     <div className="mb-6 flex items-end justify-between gap-6 md:mb-9">
       <h2
@@ -509,8 +541,16 @@ function ProductGridSection({ section }: { section: ProductSection }) {
   if (section.products.length === 0) return null;
 
   return (
-    <section aria-labelledby="edit-heading" className="max-w-page px-margin mx-auto w-full pt-16 md:pt-24">
-      <SectionHeader id="edit-heading" heading={section.heading} to={section.to} linkLabel="Shop the edit" />
+    <section
+      aria-labelledby="edit-heading"
+      className="max-w-page px-margin mx-auto w-full pt-16 md:pt-24"
+    >
+      <SectionHeader
+        id="edit-heading"
+        heading={section.heading}
+        to={section.to}
+        linkLabel="Shop the edit"
+      />
       <ul role="list" className="grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
         {section.products.map((product) => (
           <li key={product.handle}>
@@ -558,7 +598,11 @@ function CollectionTiles({ explore }: { explore: LoaderData["explore"] }) {
                 <img
                   src={imageAtWidth(tile.image.url, 960)}
                   srcSet={imageSrcSet(tile.image.url, [360, 540, 720, 960, 1200])}
-                  sizes={index === 0 || index === 3 ? "(min-width: 64rem) 50vw, 100vw" : "(min-width: 64rem) 25vw, 50vw"}
+                  sizes={
+                    index === 0 || index === 3
+                      ? "(min-width: 64rem) 50vw, 100vw"
+                      : "(min-width: 64rem) 25vw, 50vw"
+                  }
                   alt=""
                   loading="lazy"
                   className="absolute inset-0 size-full object-cover object-[center_62%]"
@@ -649,7 +693,10 @@ function ProductRail({ section }: { section: ProductSection }) {
     const track = trackRef.current;
     if (!track) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    track.scrollBy({ left: direction * track.clientWidth * 0.8, behavior: reduceMotion ? "auto" : "smooth" });
+    track.scrollBy({
+      left: direction * track.clientWidth * 0.8,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
   };
 
   const arrowButton =
@@ -670,11 +717,31 @@ function ProductRail({ section }: { section: ProductSection }) {
               View all <ArrowIcon />
             </Link>
             <div className="hidden gap-2 md:flex">
-              <button type="button" className={arrowButton} onClick={() => scroll(-1)} aria-label="Scroll products left">
-                <img src="/icons/icon-chevron-left.svg" alt="" className="size-4" aria-hidden="true" />
+              <button
+                type="button"
+                className={arrowButton}
+                onClick={() => scroll(-1)}
+                aria-label="Scroll products left"
+              >
+                <img
+                  src="/icons/icon-chevron-left.svg"
+                  alt=""
+                  className="size-4"
+                  aria-hidden="true"
+                />
               </button>
-              <button type="button" className={arrowButton} onClick={() => scroll(1)} aria-label="Scroll products right">
-                <img src="/icons/icon-chevron-right.svg" alt="" className="size-4" aria-hidden="true" />
+              <button
+                type="button"
+                className={arrowButton}
+                onClick={() => scroll(1)}
+                aria-label="Scroll products right"
+              >
+                <img
+                  src="/icons/icon-chevron-right.svg"
+                  alt=""
+                  className="size-4"
+                  aria-hidden="true"
+                />
               </button>
             </div>
           </div>
