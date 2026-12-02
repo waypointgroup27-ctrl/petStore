@@ -1,5 +1,11 @@
 name: Storefront 1000186713
-on: [push]
+# Deploys only the two long-lived branches: main -> production, staging -> the
+# Oxygen environment bound to the staging branch (a preview until one is set up
+# in Shopify admin). Feature branches don't deploy; test them locally.
+on:
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
 
 permissions:
   contents: read

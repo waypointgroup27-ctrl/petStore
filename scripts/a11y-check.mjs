@@ -62,7 +62,12 @@ try {
   stop(`Nothing is answering at ${BASE}. Start the app with \`npm run dev\` first, or set A11Y_BASE_URL.`);
 }
 
-const browser = await puppeteer.launch({ executablePath: findChrome(), headless: true });
+// CI runners (Ubuntu 24.04) block Chrome's sandbox; it's only needed for untrusted sites anyway.
+const browser = await puppeteer.launch({
+  executablePath: findChrome(),
+  headless: true,
+  args: process.env.CI ? ["--no-sandbox"] : [],
+});
 
 async function open(path, width, { dark = false } = {}) {
   const page = await browser.newPage();
