@@ -1,19 +1,21 @@
-# Runs `npm run check` (route types, tsc, tests, production build, GraphQL
-# validation) on every pull request and every push to main. Separate from the
-# Oxygen deploy workflow, which deploys every push and does not wait for this.
+# Pull request checks. Work flows feature branch -> staging -> main:
+# - every PR runs "Typecheck, test, build" (npm run check);
+# - PRs into main must come from staging, and also run the accessibility check
+#   against a dev server, which needs the Storefront API secrets.
+# Separate from the Oxygen deploy workflow.
 name: Checks
 
 on:
   pull_request:
-  push:
-    branches: [main]
+    branches: [staging, main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -34,3 +36,74 @@ jobs:
 
       - name: Run every check
         run: npm run check
+
+  source-branch:
+    name: Main accepts staging only
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the pull request's source branch
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+        run: |
+          if [ "$BASE" = "main" ] && [ "$HEAD" != "staging" ]; then
+            echo "::error::Pull requests into main must come from staging (this one is from '$HEAD'). Open it against staging instead."
+            exit 1
+          fi
+          echo "OK: $HEAD -> ${BASE:-n/a}"
+
+  accessibility:
+    name: Accessibility
+    if: github.base_ref == 'main' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Write the dev server's .env
+        env:
+          PUBLIC_STORE_DOMAIN: ${{ vars.PUBLIC_STORE_DOMAIN }}
+          PUBLIC_STOREFRONT_ID: ${{ vars.PUBLIC_STOREFRONT_ID }}
+          PUBLIC_STOREFRONT_API_TOKEN: ${{ secrets.PUBLIC_STOREFRONT_API_TOKEN }}
+          PRIVATE_STOREFRONT_API_TOKEN: ${{ secrets.PRIVATE_STOREFRONT_API_TOKEN }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+        run: |
+          if [ -z "$PRIVATE_STOREFRONT_API_TOKEN" ]; then
+            echo "::error::Storefront API secrets aren't available to this run (they're withheld from forks)."
+            exit 1
+          fi
+          {
+            echo "PUBLIC_STORE_DOMAIN=$PUBLIC_STORE_DOMAIN"
+            echo "PUBLIC_STOREFRONT_ID=$PUBLIC_STOREFRONT_ID"
+            echo "PUBLIC_STOREFRONT_API_TOKEN=$PUBLIC_STOREFRONT_API_TOKEN"
+            echo "PRIVATE_STOREFRONT_API_TOKEN=$PRIVATE_STOREFRONT_API_TOKEN"
+            echo "SESSION_SECRET=$SESSION_SECRET"
+          } > .env
+
+      - name: Start the dev server
+        run: |
+          nohup npx vite dev --port 5173 > dev-server.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS -o /dev/null http://localhost:5173/ && echo "Dev server is up" && exit 0
+            sleep 3
+          done
+          echo "::error::The dev server didn't answer within 3 minutes"
+          tail -50 dev-server.log
+          exit 1
+
+      - name: Run the accessibility check
+        run: npm run a11y
+
+      - name: Dev server log
+        if: failure()
+        run: tail -100 dev-server.log

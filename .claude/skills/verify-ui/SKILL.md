@@ -21,8 +21,8 @@ Work through it in order and keep notes as you go, because the last step turns t
 Run `npm run a11y` in a second terminal. It covers 13 page views (light and dark, desktop and mobile) plus 320px reflow.
 
 - Every `FAIL` must be fixed before you push. A failure on a page you didn't touch still counts.
-  To see whether it's already on `main`, check out `main` in a separate worktree
-  (`git worktree add ../petstore-main main`). Copy `.env` into it (it's gitignored, so never commit it) and run `npm ci`.
+  To see whether it's already on `staging`, check out `staging` in a separate worktree
+  (`git worktree add ../petstore-staging staging`). Copy `.env` into it (it's gitignored, so never commit it) and run `npm ci`.
   Start its dev server on another port (`npx vite dev --port 5174` from there), then run
   `A11Y_BASE_URL=http://localhost:5174 npm run a11y` from this repo.
   If it fails there too, list it in the PR as pre-existing rather than ignoring it. Remove the worktree afterwards.

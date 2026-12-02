@@ -53,11 +53,27 @@ fails with "fetch failed" (an upstream path bug), so use `npm run check` there. 
 
 **What deploys where**
 
-- `.github/workflows/oxygen-deployment-1000186713.yml` deploys **every push**:
-  `main` → production, any other branch → a private Oxygen preview.
-- It does **not** run checks. `.github/workflows/checks.yml` runs `npm run check` on every PR
-  and every push to `main`. A red check does not stop a deploy, so run `npm run check` before you push.
-- Never edit the deploy workflow or Oxygen settings without the owner's explicit approval.
+Work flows **feature branch → `staging` → `main`**. `staging` is the default branch.
+
+| Branch | Deploys to | How code gets in |
+| --- | --- | --- |
+| `main` | Production | Only a PR from `staging` (one batched release), with every check green |
+| `staging` | The Oxygen environment bound to `staging` (a private preview until a "Staging" environment exists in Shopify admin) | PRs from feature branches, with "Typecheck, test, build" green |
+| feature branches | Nothing (test locally with `npm run dev`) | Your commits |
+
+- `.github/workflows/oxygen-deployment-1000186713.yml` deploys pushes to `main` and `staging` only.
+- `.github/workflows/checks.yml` runs on PRs:
+  - "Typecheck, test, build" (`npm run check`) on every PR.
+  - On PRs into `main`, it also runs "Main accepts staging only" and "Accessibility". The Accessibility job runs `npm run a11y` against a dev server, using the Storefront API secrets stored in GitHub.
+  - The accessibility job runs only on the release PR to keep CI time down. Run `npm run a11y` locally before you open a UI PR into `staging`.
+- **Branch protection:**
+  - Both branches require a PR and green checks.
+  - Neither can be force-pushed or deleted.
+  - The rules apply to admins too.
+  - Merged feature branches are deleted automatically.
+- Staging reads the **same Shopify store** as production; there is no separate database.
+  Don't place real orders or sign up real emails from staging. See `docs/resilience-and-staging.md` once it lands.
+- Never edit the deploy workflow, branch protection or Oxygen settings without the owner's explicit approval.
 
 ---
 
@@ -109,9 +125,11 @@ Never write "tested" for something you didn't run.
 
 ## 3. Pull requests and merging
 
-- **Branch:** `<type>/<short-kebab-description>`, where type is one of `feat`, `fix`, `a11y`, `perf`, `chore` or `docs`.
-  Never commit straight to `main`, because it deploys to production. The one exception: the owner explicitly asks
-  for an immediate deploy. Even then, run `npm run check` first.
+- **Branch:** `<type>/<short-kebab-description>` off `staging`, where type is one of `feat`, `fix`, `a11y`, `perf`, `chore`, `ci`, `deps` or `docs`.
+  Open the PR into `staging`. Branch protection blocks direct pushes to `staging` and `main`.
+- **Releases:** when `staging` has been checked on its deployment, open one PR from `staging` into `main`
+  titled "Release: <short summary>". Merge it with a **merge commit**, never squash, so `staging` and `main` keep the same history.
+  Feature PRs into `staging` are **squash-merged**.
 - **Commits** (match `git log`):
   - Subject: imperative, sentence case, no prefix, about 60 characters
     ("Add design settings page and five homepage hero styles").
@@ -126,19 +144,22 @@ Never write "tested" for something you didn't run.
   - the accessibility checks you did
   - risks and rollback
   - anything not verified
-- **Before opening:** self-review the full diff (`git diff main...`). Then run the review skills in §10:
+- **Before opening:** self-review the full diff (`git diff staging...`). Then run the review skills in §10:
   - always the `code-review` skill
   - `security-review` when the change touches actions, API routes, cookies, redirects, env or customer data
   - the `accessibility` skill and `npm run a11y` for UI changes
-- **Before merging:**
-  - Checks are green.
-  - The Oxygen preview for the branch has been opened and the change works there.
-  - Every review comment is resolved.
-  - The owner approves. Agents never merge their own PR unless the owner asks.
-- **After merging:**
+- **Before merging into `staging`:** checks are green, every review comment is resolved,
+  and the change worked locally. Agents merge into `staging` only when the owner has asked them to.
+- **Before releasing to `main`:**
+  - Open the staging deployment and use every change in the release there.
+  - Two independent reviews of the release diff (`git diff main...staging`) have been done and their findings resolved.
+  - All checks are green, including Accessibility.
+  - The owner approves. Agents never merge a release unless the owner asks.
+- **After a release:**
   - Watch the "Deploy to Oxygen" run on `main` to success.
-  - Open the production page you changed.
-  - If it's broken, `git revert` the merge commit and push. That redeploys the previous state.
+  - Open the production pages that changed.
+  - If something's broken, revert the release merge commit in a PR from `staging` (`git revert -m 1 <merge-sha>`).
+    That redeploys the previous state.
 
 ---
 
@@ -423,6 +444,4 @@ and delete its line here in that PR.
   - No tests for the `api.*` actions, `lib/design.ts` or `lib/menu.ts`.
   - `__test__` isn't in `tsconfig.json`'s `include`, so fixtures aren't type-checked.
 - **Delivery:**
-  - The deploy workflow deploys every push without waiting for the Checks workflow.
-  - `main` has no branch protection requiring Checks.
   - There's no ESLint or Prettier config; the code isn't Prettier-formatted, so a format check can't be added without reformatting it first.
