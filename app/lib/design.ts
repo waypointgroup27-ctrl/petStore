@@ -267,10 +267,10 @@ const DESIGN_FIELDS = Object.keys(DESIGN_OPTIONS) as DesignField[];
 
 /** Used when the admin entry is missing or a field is blank. */
 export const FALLBACK_DESIGN: DesignSettings = {
-  scheme: "warm-natural",
-  logoFont: "manrope",
-  headingFont: "epilogue",
-  bodyFont: "dm-sans",
+  scheme: "clay",
+  logoFont: "plus-jakarta-sans",
+  headingFont: "dm-sans",
+  bodyFont: "figtree",
   hero: "split",
 };
 
