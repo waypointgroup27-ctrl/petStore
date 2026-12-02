@@ -17,7 +17,10 @@ import { createRequire } from "node:module";
 import puppeteer from "puppeteer-core";
 
 const BASE = (process.env.A11Y_BASE_URL ?? "http://localhost:5173").replace(/\/$/, "");
-const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+const axeSource = fs.readFileSync(
+  createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
+  "utf8",
+);
 const DESIGN_COOKIE = "pawven_design";
 const DARK_PREVIEW = "scheme%3Dmidnight"; // a dark colour scheme, as /settings would save it
 const MAX_TAB_STOPS = 250;
@@ -26,7 +29,8 @@ const MAX_TAB_STOPS = 250;
 const KNOWN_NO_FOCUS_RING = [
   {
     selector: "#shopify-pc__banner__btn-manage-prefs",
-    reason: "Shopify's cookie banner 'Manage preferences' button. Fix: add a focus ring rule for it in app/app.css",
+    reason:
+      "Shopify's cookie banner 'Manage preferences' button. Fix: add a focus ring rule for it in app/app.css",
   },
 ];
 
@@ -42,7 +46,12 @@ const CHROME_CANDIDATES = {
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
     "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
   ],
-  linux: ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"],
+  linux: [
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ],
 };
 
 function stop(message) {
@@ -51,7 +60,9 @@ function stop(message) {
 }
 
 function findChrome() {
-  const found = process.env.CHROME_PATH ?? (CHROME_CANDIDATES[process.platform] ?? []).find((p) => fs.existsSync(p));
+  const found =
+    process.env.CHROME_PATH ??
+    (CHROME_CANDIDATES[process.platform] ?? []).find((p) => fs.existsSync(p));
   if (!found) stop("No Chrome, Chromium or Edge found. Set CHROME_PATH to the browser binary.");
   return found;
 }
@@ -59,7 +70,9 @@ function findChrome() {
 try {
   await fetch(BASE, { signal: AbortSignal.timeout(30_000) });
 } catch {
-  stop(`Nothing is answering at ${BASE}. Start the app with \`npm run dev\` first, or set A11Y_BASE_URL.`);
+  stop(
+    `Nothing is answering at ${BASE}. Start the app with \`npm run dev\` first, or set A11Y_BASE_URL.`,
+  );
 }
 
 // CI runners (Ubuntu 24.04) block Chrome's sandbox; it's only needed for untrusted sites anyway.
@@ -85,7 +98,9 @@ async function axe(page) {
   await page.evaluate(axeSource);
   return page.evaluate(async () => {
     const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
-    const { violations } = await window.axe.run(document, { runOnly: { type: "tag", values: tags } });
+    const { violations } = await window.axe.run(document, {
+      runOnly: { type: "tag", values: tags },
+    });
     return violations.map((v) => ({
       id: v.id,
       impact: v.impact,
@@ -107,7 +122,8 @@ function structure(page) {
     const h1s = levels.filter((l) => l === 1).length;
     if (h1s !== 1) problems.push(`${h1s} h1 elements (need exactly 1)`);
     for (let i = 1; i < levels.length; i++) {
-      if (levels[i] > levels[i - 1] + 1) problems.push(`heading level skips h${levels[i - 1]} → h${levels[i]}`);
+      if (levels[i] > levels[i - 1] + 1)
+        problems.push(`heading level skips h${levels[i - 1]} → h${levels[i]}`);
     }
     const mains = document.querySelectorAll("main").length;
     if (mains !== 1) problems.push(`${mains} <main> elements (need exactly 1)`);
@@ -116,8 +132,11 @@ function structure(page) {
     const noAlt = document.querySelectorAll("img:not([alt])").length;
     if (noAlt) problems.push(`${noAlt} <img> without an alt attribute`);
     const navs = [...document.querySelectorAll("nav")];
-    const unnamed = navs.filter((n) => !n.hasAttribute("aria-label") && !n.hasAttribute("aria-labelledby")).length;
-    if (navs.length > 1 && unnamed) problems.push(`${unnamed} of ${navs.length} <nav> elements have no accessible name`);
+    const unnamed = navs.filter(
+      (n) => !n.hasAttribute("aria-label") && !n.hasAttribute("aria-labelledby"),
+    ).length;
+    if (navs.length > 1 && unnamed)
+      problems.push(`${unnamed} of ${navs.length} <nav> elements have no accessible name`);
     return [...new Set(problems)];
   });
 }
@@ -136,15 +155,33 @@ function inspectTabStop(knownSelectors) {
       ? `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor} ${cs.outlineOffset}`
       : "none";
     const borders = ["Top", "Right", "Bottom", "Left"].map((side) => {
-      const [style, width, color] = [cs[`border${side}Style`], cs[`border${side}Width`], cs[`border${side}Color`]];
+      const [style, width, color] = [
+        cs[`border${side}Style`],
+        cs[`border${side}Width`],
+        cs[`border${side}Color`],
+      ];
       return painted(style, width, color) ? `${style} ${width} ${color}` : "none";
     });
-    return [outline, cs.boxShadow, ...borders, cs.backgroundColor, cs.color, cs.textDecorationLine].join("|");
+    return [
+      outline,
+      cs.boxShadow,
+      ...borders,
+      cs.backgroundColor,
+      cs.color,
+      cs.textDecorationLine,
+    ].join("|");
   };
   const shown = (el) => {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
-    return r.width > 1 && r.height > 1 && cs.visibility !== "hidden" && Number(cs.opacity) > 0 && cs.clipPath === "none" && cs.clip === "auto";
+    return (
+      r.width > 1 &&
+      r.height > 1 &&
+      cs.visibility !== "hidden" &&
+      Number(cs.opacity) > 0 &&
+      cs.clipPath === "none" &&
+      cs.clip === "auto"
+    );
   };
   for (const animation of document.getAnimations()) {
     try {
@@ -157,7 +194,10 @@ function inspectTabStop(knownSelectors) {
   let previousRing = null; // null: couldn't tell (the element left the page)
   if (state.pending) {
     const live = state.pending.filter(([el]) => el.isConnected);
-    if (live.length) previousRing = live.some(([el, focusedLook, wasShown]) => wasShown && look(el) !== focusedLook);
+    if (live.length)
+      previousRing = live.some(
+        ([el, focusedLook, wasShown]) => wasShown && look(el) !== focusedLook,
+      );
     state.pending = null;
   }
 
@@ -170,17 +210,27 @@ function inspectTabStop(knownSelectors) {
 
   // The indicator may be drawn on the element, inside its shadow root, on its label (custom
   // checkboxes, swatches, /settings cards) or on a wrapper (focus-within).
-  const label = (host.id && document.querySelector(`label[for="${CSS.escape(host.id)}"]`)) || host.closest("label, li");
+  const label =
+    (host.id && document.querySelector(`label[for="${CSS.escape(host.id)}"]`)) ||
+    host.closest("label, li");
   const around = new Set([host, inner, host.parentElement, host.parentElement?.parentElement]);
-  if (label) for (const el of [label, ...[...label.querySelectorAll("*")].slice(0, 40)]) around.add(el);
+  if (label)
+    for (const el of [label, ...[...label.querySelectorAll("*")].slice(0, 40)]) around.add(el);
   state.pending = [...around].filter(Boolean).map((el) => [el, look(el), shown(el)]);
 
   const r = host.getBoundingClientRect();
   const labelledBy = (host.getAttribute("aria-labelledby") ?? "")
     .split(/\s+/)
-    .map((id) => (id ? document.getElementById(id)?.textContent ?? "" : ""))
+    .map((id) => (id ? (document.getElementById(id)?.textContent ?? "") : ""))
     .join(" ");
-  const name = (host.getAttribute("aria-label") || labelledBy.trim() || host.labels?.[0]?.textContent || host.textContent || host.getAttribute("placeholder") || "")
+  const name = (
+    host.getAttribute("aria-label") ||
+    labelledBy.trim() ||
+    host.labels?.[0]?.textContent ||
+    host.textContent ||
+    host.getAttribute("placeholder") ||
+    ""
+  )
     .trim()
     .replace(/\s+/g, " ")
     .slice(0, 50);
@@ -212,23 +262,34 @@ async function keyboardSweep(page) {
     await page.keyboard.press("Tab");
     const { previousRing, stop: tabStop } = await page.evaluate(inspectTabStop, knownSelectors);
     if (pending) {
-      if (previousRing === null) result.warnings.push(`couldn't confirm a focus indicator on ${pending.desc} (it left the page)`);
+      if (previousRing === null)
+        result.warnings.push(
+          `couldn't confirm a focus indicator on ${pending.desc} (it left the page)`,
+        );
       else if (!previousRing && pending.known) {
         usedKnownSelectors.add(pending.known);
         result.warnings.push(`known issue, not failing: no focus indicator on ${pending.desc}`);
-      } else if (!previousRing) result.failures.push(`no visible focus indicator on ${pending.desc}`);
+      } else if (!previousRing)
+        result.failures.push(`no visible focus indicator on ${pending.desc}`);
       pending = null;
     }
     if (!tabStop) continue;
     if (tabStop.cycled) cycled = true;
     else {
       result.stops++;
-      if (tabStop.hidden) result.failures.push(`focus lands on a hidden or aria-hidden element ${tabStop.desc}`);
-      if (tabStop.small) result.warnings.push(`target under 24×24px (allowed only if spaced or inline): ${tabStop.desc} ${tabStop.size}`);
+      if (tabStop.hidden)
+        result.failures.push(`focus lands on a hidden or aria-hidden element ${tabStop.desc}`);
+      if (tabStop.small)
+        result.warnings.push(
+          `target under 24×24px (allowed only if spaced or inline): ${tabStop.desc} ${tabStop.size}`,
+        );
       pending = tabStop;
     }
   }
-  if (!cycled) result.warnings.push(`stopped after ${MAX_TAB_STOPS} tab stops without wrapping round; later stops weren't checked`);
+  if (!cycled)
+    result.warnings.push(
+      `stopped after ${MAX_TAB_STOPS} tab stops without wrapping round; later stops weren't checked`,
+    );
   if (result.stops === 0) result.failures.push("no keyboard tab stops at all");
   return result;
 }
@@ -243,7 +304,9 @@ async function reflowAt320(path) {
 let failed = 0;
 function report(label, failures, warnings) {
   failed += failures.length;
-  const note = warnings.length ? ` (${warnings.length} warning${warnings.length > 1 ? "s" : ""})` : "";
+  const note = warnings.length
+    ? ` (${warnings.length} warning${warnings.length > 1 ? "s" : ""})`
+    : "";
   console.log(`${failures.length ? "✖" : "✔"} ${label}${note}`);
   for (const f of failures) console.log(`    FAIL ${f}`);
   for (const w of warnings) console.log(`    warn ${w}`);
@@ -253,9 +316,16 @@ console.log(`Accessibility check against ${BASE}\n`);
 
 // Find a real product so the check survives catalogue changes.
 const probe = await open("/collections/all", 1440);
-const productPath = await probe.evaluate(() => document.querySelector("main a[href*='/products/']")?.getAttribute("href")?.split("?")[0]);
+const productPath = await probe.evaluate(
+  () => document.querySelector("main a[href*='/products/']")?.getAttribute("href")?.split("?")[0],
+);
 await probe.close();
-if (!productPath) report("Find a product to test", ["no product link on /collections/all, so product pages can't be checked"], []);
+if (!productPath)
+  report(
+    "Find a product to test",
+    ["no product link on /collections/all, so product pages can't be checked"],
+    [],
+  );
 
 const product = (entries) => (productPath ? entries : []);
 const pages = [
@@ -263,7 +333,10 @@ const pages = [
   ["Home (mobile)", "/", 390],
   ["Collection", "/collections/all", 1440],
   ["Collection (mobile)", "/collections/all", 390],
-  ...product([["Product", productPath, 1440], ["Product (mobile)", productPath, 390]]),
+  ...product([
+    ["Product", productPath, 1440],
+    ["Product (mobile)", productPath, 390],
+  ]),
   ["Search", "/search?q=bed", 1440],
   ["Cart", "/cart", 1440],
   ["About", "/pages/about", 1440],
@@ -279,7 +352,9 @@ for (const [label, path, width, options] of pages) {
   const structural = await structure(page);
   const keys = await keyboardSweep(page);
   await page.close();
-  const failing = violations.filter((v) => v.wcag && (v.impact === "serious" || v.impact === "critical"));
+  const failing = violations.filter(
+    (v) => v.wcag && (v.impact === "serious" || v.impact === "critical"),
+  );
   const describe = (v) => `axe ${v.impact} ${v.id}: ${v.help} → ${v.targets.join(", ")}`;
   report(
     `${label} ${path}: ${keys.stops} tab stops`,
@@ -294,7 +369,10 @@ await browser.close();
 
 for (const known of KNOWN_NO_FOCUS_RING) {
   if (usedKnownSelectors.has(known.selector)) console.log(`\nKnown issue allowed: ${known.reason}`);
-  else console.log(`\nwarn: KNOWN_NO_FOCUS_RING entry ${known.selector} matched nothing. If it's fixed, remove it from scripts/a11y-check.mjs`);
+  else
+    console.log(
+      `\nwarn: KNOWN_NO_FOCUS_RING entry ${known.selector} matched nothing. If it's fixed, remove it from scripts/a11y-check.mjs`,
+    );
 }
 console.log(
   failed

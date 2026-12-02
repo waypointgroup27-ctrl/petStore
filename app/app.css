@@ -125,7 +125,6 @@ body:has(.drawer-left[open]) {
   overflow: hidden;
 }
 
-
 /* ─── PAWVEN brand layer ─────────────────────────────────────────────────────
    Overrides the core tokens with the PAWVEN design system (see DESIGN.md in the
    Horizon theme and brand/pawven in the WaypointGroup repo). Every component
@@ -349,7 +348,6 @@ body:has(.drawer-left[open]) {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-
 
 /* ─── Design settings ──────────────────────────────────────────────────────────
    The root layout sets data-scheme and data-tone on <html>, plus --font-heading and
@@ -645,10 +643,11 @@ html[data-tone="dark"] img[src^="/icons/"] {
   filter: invert(1);
 }
 
-html[data-tone="dark"] :is(.bg-surface-inverse, .button-primary, .bg-interactive) img[src^="/icons/"] {
+html[data-tone="dark"]
+  :is(.bg-surface-inverse, .button-primary, .bg-interactive)
+  img[src^="/icons/"] {
   filter: none;
 }
-
 
 /* ─── Accessibility layer (WCAG 2.2 AA) ───────────────────────────────────── */
 
@@ -672,7 +671,15 @@ html {
 @layer base {
   /* Every focusable element gets a visible ring by default (2.4.7). Component utilities
      can restyle it, but nothing removes it. Zero specificity so utilities win. */
-  :where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  :where(
+    a[href],
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }

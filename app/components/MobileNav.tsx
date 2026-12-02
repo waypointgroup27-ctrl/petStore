@@ -12,7 +12,12 @@ const topLinkClass =
 function MobileNavLink({ item, className }: { item: NavItem; className: string }) {
   if (item.external) {
     return (
-      <a href={item.to} className={className} rel="noreferrer" onClick={() => closeMobileNavDrawer()}>
+      <a
+        href={item.to}
+        className={className}
+        rel="noreferrer"
+        onClick={() => closeMobileNavDrawer()}
+      >
         {item.title}
       </a>
     );

@@ -45,18 +45,23 @@ async function adminGraphql<T>(
   query: string,
   variables: Record<string, unknown>,
 ): Promise<AdminResponse<T>> {
-  const response = await fetch(`https://${shopDomain}/admin/api/${ADMIN_API_VERSION}/graphql.json`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Shopify-Access-Token": token },
-    body: JSON.stringify({ query, variables }),
-  });
+  const response = await fetch(
+    `https://${shopDomain}/admin/api/${ADMIN_API_VERSION}/graphql.json`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Shopify-Access-Token": token },
+      body: JSON.stringify({ query, variables }),
+    },
+  );
   if (!response.ok) throw new Error(`Admin API responded ${response.status}`);
   return (await response.json()) as AdminResponse<T>;
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
   const form = await request.formData();
-  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const email = String(form.get("email") ?? "")
+    .trim()
+    .toLowerCase();
 
   if (!EMAIL_PATTERN.test(email)) {
     return data<NewsletterResult>(

@@ -56,7 +56,10 @@ function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelle
     >
       <div className="max-w-page px-margin mx-auto grid w-full grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-12 py-10">
         <div className="flex flex-col items-start gap-4">
-          <p className="font-heading text-on-surface text-3xl font-semibold tracking-tight" aria-hidden="true">
+          <p
+            className="font-heading text-on-surface text-3xl font-semibold tracking-tight"
+            aria-hidden="true"
+          >
             {item.title}
           </p>
           <Link to={item.to} className="pw-link-arrow text-on-surface" prefetch="intent">
@@ -159,7 +162,11 @@ function DesktopNav({ menu }: { menu: readonly NavItem[] }) {
   if (menu.length === 0) return null;
 
   return (
-    <nav aria-label="Main navigation" className="hidden h-full justify-center lg:flex" data-desktop-nav>
+    <nav
+      aria-label="Main navigation"
+      className="hidden h-full justify-center lg:flex"
+      data-desktop-nav
+    >
       <ul role="list" className="flex h-full items-stretch">
         {menu.map((item) =>
           item.items.length > 0 ? (

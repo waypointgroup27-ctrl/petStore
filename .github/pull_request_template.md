@@ -28,7 +28,7 @@
 
 ## Definition of done (ENGINEERING.md §11)
 
-- [ ] `npm run check` passes locally (CI also runs GraphQL validation)
+- [ ] `npm run check` passes locally (formatting, lint, types, tests, build, GraphQL)
 - [ ] New logic has tests; every bug fix has a regression test (or the PR says why not)
 - [ ] I ran the app and used the change for real, on desktop and at 390px
 - [ ] UI: `npm run a11y` passes against `npm run dev`
