@@ -21,7 +21,12 @@ Work through it in order and keep notes as you go, because the last step turns t
 Run `npm run a11y` in a second terminal. It covers 13 page views (light and dark, desktop and mobile) plus 320px reflow.
 
 - Every `FAIL` must be fixed before you push. A failure on a page you didn't touch still counts.
-  Check it isn't already on `main` (`git stash`, re-run). If it is, list it in the PR as pre-existing rather than ignoring it.
+  To see whether it's already on `main`, check out `main` in a separate worktree
+  (`git worktree add ../petstore-main main`). Copy `.env` into it (it's gitignored, so never commit it) and run `npm ci`.
+  Start its dev server on another port (`npx vite dev --port 5174` from there), then run
+  `A11Y_BASE_URL=http://localhost:5174 npm run a11y` from this repo.
+  If it fails there too, list it in the PR as pre-existing rather than ignoring it. Remove the worktree afterwards.
+  Also check ENGINEERING.md §12 (Known gaps).
 - Read the `warn` lines too. A new warning on the page you changed usually means a real problem, such as a small target or a moderate axe rule.
 - If your change adds a new page or state that the script doesn't visit (a new route, a dialog, a form state),
   either add it to the `pages` list in `scripts/a11y-check.mjs` or check it by hand in step 3. Say which in the PR.

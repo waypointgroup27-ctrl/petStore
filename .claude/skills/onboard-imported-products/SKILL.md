@@ -20,8 +20,12 @@ Search for products tagged `Shopify Collective` and keep those with none of our 
 
 ```graphql
 { products(first: 100, query: "tag:'Shopify Collective'") {
-    nodes { id title vendor productType tags status description(truncateAt: 300) } } }
+    nodes { id title vendor productType tags status description(truncateAt: 300)
+      publishedOnPublication(publicationId: "gid://shopify/Publication/379121500497") }
+    pageInfo { hasNextPage endCursor } } }
 ```
+
+If `hasNextPage` is true, page on with `after: endCursor` until you have them all.
 
 ## 2. Read the live tag rules
 
@@ -62,9 +66,9 @@ Never remove the supplier's tags.
 ## 4. Check the products are on the storefront
 
 The Hydrogen site only shows products published to the PetStore channel, `gid://shopify/Publication/379121500497`.
-For each product, read `publishedOnPublication(publicationId: "gid://shopify/Publication/379121500497")`.
-If it's false and the product is ACTIVE, publish it with `publishablePublish`. That changes what customers see,
-so tell the owner which products you published.
+The query in step 1 already reads `publishedOnPublication` for it. If an ACTIVE product isn't published, list those
+products and ask the owner before publishing them with `publishablePublish`, because publishing puts them in
+front of customers. A product may be held back on purpose, for example while its delivery times are being checked.
 
 ## 5. Verify
 

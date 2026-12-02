@@ -14,7 +14,7 @@ If a request conflicts with a rule here, say so before you start, not after.
 | --- | --- |
 | What | PAWVEN, a premium dogs and cats lifestyle shop. Catalogue is Shopify Collective imports only |
 | Stack | Hydrogen 2026.10 (a library) + React Router 7 framework mode (SSR), React 19, TypeScript strict, Tailwind 4, gql.tada-typed GraphQL |
-| Runtime | Shopify Oxygen workers (`server.ts`). Node `^22.12 \|\| ^24` locally and in CI |
+| Runtime | Shopify Oxygen workers (`server.ts`). Node `^22.18 \|\| ^24` locally (the tests need 22.18+). The Checks workflow uses Node 22; the deploy job builds on the current LTS |
 | Store | `isav7f-d5.myshopify.com`, Oxygen storefront `1000186713` |
 | Repo | `waypointgroup27-ctrl/petStore`, default branch `main`. Package manager: npm (`package-lock.json`) |
 
@@ -47,8 +47,9 @@ See the "Where content lives" table in `README.md`. Collections are driven by pr
 | `npm run a11y` | Automated accessibility check against a running app (start `npm run dev` first) |
 | `npm run build` / `npm run preview` | Production build / build and serve it locally |
 
-On Windows, `npm run check` skips the GraphQL validation step (Hydrogen's `gql check` fails
-there with "fetch failed"); CI runs it on Linux. Every other step must pass locally.
+`npm run check` validates every GraphQL query against the Storefront and Customer Account schemas;
+`tsc` does not catch an unknown field. On Windows, `npm run typecheck`'s last step (`hydrogen gql check`)
+fails with "fetch failed" (an upstream path bug), so use `npm run check` there. It runs the same validation a different way.
 
 **What deploys where**
 
@@ -230,14 +231,14 @@ Never write "tested" for something you didn't run.
 - Respect `prefers-reduced-motion`: animate with `motion-safe:` classes. The global fallback is in `app/app.css`.
 
 **Testing.** Automated checks are the floor, not proof.
-1. `npm run a11y` (with `npm run dev` running). It runs:
-   - axe WCAG 2.2 A/AA (fails on serious or critical)
-   - structure: one h1, heading order, landmarks, alt attributes, lang, title
-   - a keyboard sweep that needs a visible focus indicator on every tab stop
+1. `npm run a11y` (with `npm run dev` running) covers 13 page views (light and dark, desktop and mobile). It runs:
+   - axe WCAG 2.2 A/AA: serious or critical violations fail; best-practice rules only warn
+   - structure: one h1, heading order, one `<main>`, named navs, alt attributes, lang, title
+   - a keyboard sweep: every tab stop must look visibly different focused than unfocused
    - a 320px reflow check
 
-   It covers 13 page views (light and dark, desktop and mobile).
-   `KNOWN_FOCUS_ISSUES` in the script lists allowed exceptions with a reason. Add one only for third-party markup you can't fix.
+   `KNOWN_NO_FOCUS_RING` in the script lists temporary exceptions, each with a reason and a fix.
+   Never add one to get a pass. Fix the issue instead, and remove the entry when it's fixed (the script warns about unused entries).
 2. Manual keyboard pass on the page you changed. Unplug the mouse mindset: reach and use every control,
    watch the focus ring, open and close every dialog with the keyboard, and confirm focus returns.
 3. Screen reader, before a release and for any change to forms, dialogs, the cart, variant pickers or navigation.
@@ -323,7 +324,7 @@ Never write "tested" for something you didn't run.
 - **Budgets** (gzip; the build prints sizes, so compare before and after when you add a dependency):
   - JS shared by all pages: 155 KB or less (now 149).
   - JS per storefront page: 170 KB or less (now 155–163). `/settings` is exempt while it's a noindex testing page.
-  - Render-blocking CSS: 25 KB or less (now 20.5).
+  - Render-blocking CSS: 25 KB or less (now about 21).
   - Server bundle: 2 MB raw or less (now 1.5).
 - **Core Web Vitals (p75):** LCP 2.5 s or less, CLS 0.1 or less, INP 200 ms or less.
 - No new third-party scripts without the owner's approval and a CSP review.
@@ -332,7 +333,8 @@ Never write "tested" for something you didn't run.
 
 ## 10. Skills and agents
 
-These are Claude Code skills available in this environment. Other agents should follow the same steps by hand.
+Only `verify-ui` and `onboard-imported-products` ship with this repo (`.claude/skills/`). The rest are Claude Code
+skills installed on the owner's machine. If one isn't available to you, follow the same steps by hand and say so in the PR.
 
 | When you are… | Invoke |
 | --- | --- |
@@ -374,3 +376,53 @@ Same checklist as `.github/pull_request_template.md`:
 - [ ] No secrets, tokens or personal data in code, logs, fixtures or screenshots
 - [ ] `README.md` / `ENGINEERING.md` updated if behaviour or workflow changed
 - [ ] I re-read the whole diff as a hostile reviewer and fixed what I found
+
+---
+
+## 12. Known gaps
+
+The code doesn't meet every rule above yet. Don't copy these patterns. Fix each one in its own PR,
+and delete its line here in that PR.
+
+- **§9 caching:** no `storefrontClient.graphql()` call passes `cache:` yet (e.g. `lib/root-layout.ts`, every route loader).
+- **§9 images:** raw `image.url` in `src` in these places:
+  - `CartDrawer.tsx`, `CollectionCard.tsx`, `ProductCard.tsx` (hover image), `SearchDrawer.tsx`
+  - the collection hero in `routes/collection.tsx`
+
+  Also, `CollectionCard.tsx` counts products with `first: 100`, and several pages mark more than one image `fetchPriority="high"`.
+- **§6 keyboard:**
+  - Add to cart (`routes/product.tsx`), `ProductCard.tsx` and `NewsletterForm.tsx` disable the button while it has focus.
+  - Tailwind's `transition-colors` animates focus rings in about 10 places.
+  - Load more (`CollectionBrowse.tsx`) doesn't move focus or announce new products.
+  - Shopify's cookie banner button has no focus ring (`KNOWN_NO_FOCUS_RING` in `scripts/a11y-check.mjs`).
+- **§6 screen readers:**
+  - The variant live regions in `routes/product.tsx` are never written to.
+  - Sold-out swatches lose "Sold out" to an `aria-label`.
+  - The header cart link's name doesn't start with its visible text.
+  - The product gallery has a focusable element with no name.
+  - Every cart quantity field is named just "Quantity".
+- **§5:** the newsletter and search inputs use visually hidden labels (`NewsletterForm.tsx`, `SearchDrawer.tsx`).
+- **§8 security:**
+  - The `redirectTo` check in `routes/settings.tsx` can be bypassed (`/\t/evil.com`). Resolve it with `new URL` and compare origins.
+  - `api.newsletter.ts`:
+    - no Origin check or bot/rate protection
+    - re-subscribes customers who unsubscribed
+    - doesn't escape or confirm the email in its customer search
+  - `react-router` 7.15.1 has high-severity advisories; update to 7.18.7 or later.
+  - The design cookie isn't `HttpOnly`.
+  - `/settings` and its footer link are public. Remove the link before launch (`Footer.tsx`).
+  - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
+- **§4 code:**
+  - `as` casts on external data (`CollectionBrowse.tsx`, `api.newsletter.ts`).
+  - Six page routes don't re-export `ErrorBoundary`.
+  - The `Home` and `Settings` default exports break the `<Name>Route` pattern.
+  - Most files have no `//` header.
+  - `BreadcrumbJsonLd` is duplicated three times.
+  - Template leftovers: "Account · CORE" in `routes/account.tsx`, US date format.
+- **§7 tests:**
+  - No tests for the `api.*` actions, `lib/design.ts` or `lib/menu.ts`.
+  - `__test__` isn't in `tsconfig.json`'s `include`, so fixtures aren't type-checked.
+- **Delivery:**
+  - The deploy workflow deploys every push without waiting for the Checks workflow.
+  - `main` has no branch protection requiring Checks.
+  - There's no ESLint or Prettier config; the code isn't Prettier-formatted, so a format check can't be added without reformatting it first.
