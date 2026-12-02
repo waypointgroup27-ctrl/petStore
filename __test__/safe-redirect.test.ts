@@ -56,6 +56,10 @@ test("refuses absolute URLs, even ones on this site", () => {
   assertRefused("https://shop.example/account");
 });
 
+test("refuses values the URL parser can't read", () => {
+  assertRefused("//[");
+});
+
 test("refuses script and data URLs", () => {
   for (const value of [
     "javascript:alert(1)",

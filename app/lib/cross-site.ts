@@ -11,8 +11,8 @@
  * without JavaScript.
  */
 export function isCrossSiteRequest(request: Request): boolean {
-  const site = request.headers.get("Sec-Fetch-Site");
-  if (site !== null && site !== "same-origin" && site !== "none") return true;
+  const fetchSite = request.headers.get("Sec-Fetch-Site");
+  if (fetchSite !== null && fetchSite !== "same-origin" && fetchSite !== "none") return true;
 
   const origin = request.headers.get("Origin");
   return origin !== null && origin !== new URL(request.url).origin;
