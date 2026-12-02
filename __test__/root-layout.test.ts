@@ -20,6 +20,7 @@ const MOCK_SHOP_LAYOUT = {
     id: "gid://shopify/Shop/68817551382",
     name: "Mock Shop",
     brand: null,
+    primaryDomain: { host: "mock.shop" },
     paymentSettings: { acceptedCardBrands: [], supportedDigitalWallets: [] },
   },
   localization: { country: { currency: { isoCode: "CAD" } } },

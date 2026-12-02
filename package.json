@@ -9,7 +9,10 @@
     "dev": "hydrogen skills check --mode=warn && vite dev",
     "dev:https": "hydrogen skills check --mode=warn && vite dev",
     "preview": "react-router build && vite preview",
-    "typecheck": "react-router typegen && tsc && hydrogen gql check --fail-on-warn"
+    "typecheck": "react-router typegen && tsc && hydrogen gql check --fail-on-warn",
+    "test": "node --test \"__test__/*.test.ts\"",
+    "check": "node scripts/check.mjs",
+    "a11y": "node scripts/a11y-check.mjs"
   },
   "dependencies": {
     "@fontsource-variable/albert-sans": "^5.3.0",
@@ -66,13 +69,15 @@
     "@types/node": "^22",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "axe-core": "^4.14.1",
     "gql.tada": "^1.9.2",
     "graphql": "^16.13.2",
+    "puppeteer-core": "^26.0.0",
     "tailwindcss": "^4.2.2",
     "typescript": "^5.9.3",
     "vite": "^8.0.3"
   },
   "engines": {
-    "node": "^22.12 || ^24"
+    "node": "^22.18 || ^24"
   }
 }

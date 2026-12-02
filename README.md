@@ -4,11 +4,15 @@ The PAWVEN storefront: a modern pet lifestyle shop for dogs, cats and the homes 
 Hydrogen 2026-10 + React Router 7, deployed to Shopify Oxygen.
 Shopify store: isav7f-d5.myshopify.com · Oxygen storefront ID 1000186713.
 
+**Before changing anything, read [ENGINEERING.md](ENGINEERING.md)**: the workflow, code standard and checks every change must pass.
+
 ## Quick start
 
 ```bash
 npm install
 npm run dev          # http://localhost:5173 (uses .env from `npx shopify hydrogen env pull`)
+npm run check        # everything CI runs: route types, tsc, tests, build, GraphQL validation
+npm run a11y         # automated accessibility check (needs `npm run dev` running)
 ```
 
 To use a demo catalog instead of the real store, set `MOCK_SHOP=1` in `.env`.
@@ -44,7 +48,7 @@ To add an option: add it to the list in `app/lib/design.ts` (the `id` must be th
 
 ## Accessibility
 
-Target: WCAG 2.2 AA. Every focusable element gets a visible 2px ring (charcoal on light surfaces, cream on dark) from the base layer in `app/app.css`; control borders use `--color-border-control` (3.7:1). The desktop mega menu follows the WAI-ARIA disclosure pattern (link + `aria-expanded` button, Escape closes). 404s render inside the layout. Re-audit with axe-core and a keyboard tab-through after UI changes.
+Target: WCAG 2.2 AA. Every focusable element gets a visible 2px ring (charcoal on light surfaces, cream on dark) from the base layer in `app/app.css`; control borders use `--color-border-control` (3.7:1). The desktop mega menu follows the WAI-ARIA disclosure pattern (link + `aria-expanded` button, Escape closes). 404s render inside the layout. After UI changes, run `npm run a11y` and the manual keyboard and screen-reader checks in [ENGINEERING.md](ENGINEERING.md) §6.
 
 ## Environment
 
