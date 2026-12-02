@@ -14,6 +14,8 @@ export default defineConfig([
     "dist/",
     ".react-router/",
     ".shopify/",
+    // Agent worktrees (other branches' checkouts) live here; they're not this checkout's code.
+    ".claude/worktrees/",
     // Generated files: regenerate them, don't edit them.
     "app/components/wordmarks.generated.ts",
     "storefront-graphql-env.d.ts",
