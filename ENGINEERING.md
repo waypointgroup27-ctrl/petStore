@@ -53,6 +53,9 @@ See the "Where content lives" table in `README.md`. Collections are driven by pr
 `tsc` does not catch an unknown field. On Windows, `npm run typecheck`'s last step (`hydrogen gql check`)
 fails with "fetch failed" (an upstream path bug), so use `npm run check` there. It runs the same validation a different way.
 
+After cloning, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` so `git blame` skips the bulk Prettier
+reformat. Add any future reformat-only commit to that file, using its SHA as merged on `staging`.
+
 **What deploys where**
 
 Work flows **feature branch → `staging` → `main`**. `staging` is the default branch.
