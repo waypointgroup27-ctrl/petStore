@@ -6,6 +6,8 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const steps = [
+  ["Formatting", () => run("npm run format:check")],
+  ["Lint", () => run("npm run lint")],
   ["Route types", () => run("npx react-router typegen")],
   ["TypeScript", () => run("npx tsc")],
   ["Tests", () => run("npm test")],

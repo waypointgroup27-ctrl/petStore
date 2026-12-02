@@ -11,6 +11,9 @@
     "preview": "react-router build && vite preview",
     "typecheck": "react-router typegen && tsc && hydrogen gql check --fail-on-warn",
     "test": "node --test \"__test__/*.test.ts\"",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "check": "node scripts/check.mjs",
     "a11y": "node scripts/a11y-check.mjs"
   },
@@ -61,6 +64,7 @@
     "react-router": "7.15.1"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@react-router/dev": "7.15.1",
     "@shopify/cli": "4.8.1",
     "@shopify/mini-oxygen": "^4.3.0",
@@ -70,14 +74,26 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "axe-core": "^4.14.1",
+    "eslint": "10.14.0",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
     "gql.tada": "^1.9.2",
     "graphql": "^16.13.2",
+    "prettier": "3.9.10",
     "puppeteer-core": "^26.0.0",
     "tailwindcss": "^4.2.2",
     "typescript": "^5.9.3",
+    "typescript-eslint": "8.72.1",
     "vite": "^8.0.3"
   },
   "engines": {
     "node": "^22.18 || ^24"
+  },
+  "overrides": {
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    }
   }
 }

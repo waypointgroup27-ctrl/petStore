@@ -11,7 +11,8 @@ Shopify store: isav7f-d5.myshopify.com · Oxygen storefront ID 1000186713.
 ```bash
 npm install
 npm run dev          # http://localhost:5173 (uses .env from `npx shopify hydrogen env pull`)
-npm run check        # everything CI runs: route types, tsc, tests, build, GraphQL validation
+npm run check        # everything CI runs: formatting, lint, route types, tsc, tests, build, GraphQL validation
+npm run format       # format every file with Prettier
 npm run a11y         # automated accessibility check (needs `npm run dev` running)
 ```
 

@@ -43,7 +43,9 @@ See the "Where content lives" table in `README.md`. Collections are driven by pr
 | `npx shopify hydrogen env pull` | Pull the store's env into `.env` (gitignored). Never commit or print it |
 | `npm run dev` | Dev server at http://localhost:5173 against the real store |
 | `npm test` | All tests. One file: `node --test __test__/<name>.test.ts` |
-| `npm run check` | Route types, `tsc`, tests, production build, GraphQL validation. **Run before every push** |
+| `npm run check` | Formatting, lint, route types, `tsc`, tests, production build, GraphQL validation. **Run before every push** |
+| `npm run format` | Format every file with Prettier (`prettier.config.js`). `npm run format:check` only checks |
+| `npm run lint` | ESLint (`eslint.config.js`): JavaScript, TypeScript, React hooks and jsx-a11y accessibility rules |
 | `npm run a11y` | Automated accessibility check against a running app (start `npm run dev` first) |
 | `npm run build` / `npm run preview` | Production build / build and serve it locally |
 
@@ -111,7 +113,7 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
 - What did I assume without checking? Check it now.
 
 **Verify**
-- `npm run check` passes.
+- `npm run check` passes: formatting, lint, types, tests, build and GraphQL. If formatting fails, run `npm run format`.
 - Run the app and use the change for real, on desktop and at 390px.
 - UI changes: `npm run a11y` passes, plus the manual keyboard and screen-reader checks in §6.
   Check one light scheme and one dark scheme. Preview any scheme from `/settings`.
@@ -387,7 +389,7 @@ Never run two agents that edit the same files, or two dev servers on port 5173.
 
 Same checklist as `.github/pull_request_template.md`:
 
-- [ ] `npm run check` passes locally (CI also runs GraphQL validation)
+- [ ] `npm run check` passes locally (formatting, lint, types, tests, build, GraphQL)
 - [ ] New logic has tests; every bug fix has a regression test (or the PR says why not)
 - [ ] I ran the app and used the change for real, on desktop and at 390px
 - [ ] UI: `npm run a11y` passes against `npm run dev`
@@ -443,5 +445,3 @@ and delete its line here in that PR.
 - **§7 tests:**
   - No tests for the `api.*` actions, `lib/design.ts` or `lib/menu.ts`.
   - `__test__` isn't in `tsconfig.json`'s `include`, so fixtures aren't type-checked.
-- **Delivery:**
-  - There's no ESLint or Prettier config; the code isn't Prettier-formatted, so a format check can't be added without reformatting it first.

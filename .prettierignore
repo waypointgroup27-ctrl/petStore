@@ -1,0 +1,13 @@
+# Prettier also skips everything in .gitignore (build output, .react-router, env files).
+
+# Generated files: regenerate them, don't reformat them.
+app/components/wordmarks.generated.ts
+storefront-graphql-env.d.ts
+customer-account-graphql-env.d.ts
+package-lock.json
+
+# The deploy workflow changes only with the owner's approval (ENGINEERING.md §1).
+.github/workflows/oxygen-deployment-1000186713.yml
+
+# Prose: leave Markdown as written.
+*.md
