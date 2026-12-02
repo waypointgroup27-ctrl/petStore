@@ -146,7 +146,7 @@ export function Layout({ children }: { children: ReactNode }) {
           />
         ) : null}
         <Meta />
-        <Links />
+        <Links nonce={nonce} />
       </head>
       <body className="bg-surface text-on-surface font-body flex min-h-svh flex-col antialiased">
         <a

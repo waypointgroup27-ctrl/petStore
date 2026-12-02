@@ -1,0 +1,45 @@
+# Weekly dependency updates under the version policy in ENGINEERING.md §8.
+# Version updates wait 30 days after a release (`cooldown`) and target `staging`.
+# Security updates skip the cooldown and also land on `staging`, the default branch,
+# but only once Dependabot alerts and security updates are on in the repo settings.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    target-branch: staging
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/London
+    cooldown:
+      default-days: 30
+    ignore:
+      # Stay on the Node major that the Checks workflow runs (Node 22).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # react-router and @react-router/dev must move to the same version together,
+      # or npm can't resolve their peer dependencies.
+      react-router:
+        patterns: ["react-router", "@react-router/*"]
+      # Every other minor and patch update in one PR. Majors get a PR each.
+      # Hydrogen stays out: with calendar versions (2027.1 to 2027.4) a quarterly
+      # release can look like a minor, and each one needs a deliberate upgrade.
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+        exclude-patterns: ["@shopify/hydrogen"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: staging
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/London
+    cooldown:
+      default-days: 30
+    groups:
+      github-actions:
+        update-types: ["minor", "patch"]

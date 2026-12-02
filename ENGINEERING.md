@@ -322,7 +322,20 @@ Never write "tested" for something you didn't run.
   - No emails, names or addresses in logs, analytics, test fixtures or screenshots.
   - Newsletter sign-ups need explicit consent (UK GDPR and PECR). Never re-subscribe someone who unsubscribed.
 - **Abuse:** public write endpoints (`api.newsletter.ts`) need an Origin check and bot or rate protection.
-- **Dependencies:** run `npm audit --omit=dev` before each release and fix highs and criticals. GitHub Actions stay pinned to a commit SHA.
+- **Dependencies:**
+  - Never take a release just because it's new. Pick the newest stable version (no alpha, beta, rc, canary or next)
+    published 1 to 3 months ago. If nothing falls in that window, leave the package alone.
+  - Security exception: if `npm audit` reports a high or critical advisory, upgrade to the earliest version that fixes it,
+    however new, and say so in the PR. When a parent package pins the vulnerable version, add an `overrides` entry in
+    `package.json` as a `^` floor, and remove it once the parent ships the fix. Current overrides: `cross-spawn`
+    (Hydrogen, Shopify CLI), `body-parser` (mini-oxygen), `sharp`, `undici` and `ws` (miniflare).
+  - Each major upgrade gets its own PR. `react-router` and `@react-router/dev` always move together to the same version.
+    Hydrogen only takes patches of its calendar release (2026.10.x) until we upgrade it on purpose.
+  - Framework packages are pinned to exact versions: `@shopify/hydrogen`, `@shopify/cli`, `react-router`, `@react-router/dev`.
+  - Dependabot (`.github/dependabot.yml`) runs this weekly: PRs into `staging`, a 30-day cooldown, minor and patch updates
+    grouped into one PR. Security updates skip the cooldown. It can't enforce the 3-month limit,
+    so check the release date of anything it proposes.
+  - Before each release, `npm audit --omit=dev` shows no high or critical advisories. GitHub Actions stay pinned to a commit SHA.
 - **Claims:** never publish fake reviews, policies, stock levels or delivery promises. Delivery times must match the supplier's real times.
 
 ---
@@ -434,7 +447,8 @@ and delete its line here in that PR.
     - no Origin check or bot/rate protection
     - re-subscribes customers who unsubscribed
     - doesn't escape or confirm the email in its customer search
-  - `react-router` 7.15.1 has high-severity advisories; update to 7.18.7 or later.
+  - Dependabot alerts and security updates are off in the repo settings, so Dependabot opens no security PRs yet.
+    Turn both on in Settings › Code security.
   - The design cookie isn't `HttpOnly`.
   - `/settings` and its footer link are public. Remove the link before launch (`Footer.tsx`).
   - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
