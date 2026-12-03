@@ -246,6 +246,9 @@ Never write "tested" for something you didn't run.
 
 ## 6. Accessibility: WCAG 2.2 AA minimum
 
+WCAG 2.2 AA plus three AAA house rules: 2.5.5 Target Size (Enhanced), 2.4.13 Focus Appearance, 2.3.3 Animation from Interactions.
+Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
+
 **Keyboard**
 - Everything works with Tab, Shift+Tab, Enter, Space, Escape and the arrow keys (mega menu). Tab order follows the visual order. No traps.
 - Focus is always visible. The base rule in `app/app.css` gives every focusable element a 2px ring that flips colour on dark
@@ -277,7 +280,12 @@ Never write "tested" for something you didn't run.
   scheme's targets (7:1 body text, 4.5:1 secondary, 3:1 borders). A new scheme must meet them in light and dark.
 - Never use colour alone to show state (sale, sold out, selected).
 - Pages work at 200% zoom and at 320px with no horizontal scroll.
-- Touch targets are at least 24×24px, unless they're inline text or spaced well apart.
+- Targets are at least 44×44 CSS px on every breakpoint (2.5.5, a house rule above AA); icon-only buttons are 48×48 with a 24px glyph.
+  Grow the hit area with padding or `::after`, never by scaling the icon. Only links inside a sentence are exempt, and even they meet 2.5.8 (24×24).
+- Units: `rem` for font sizes, spacing, component and target sizes; `em` for values that follow the text (icon beside text, letter-spacing);
+  unitless line-height. `px` only for hairline borders, outlines, shadows, radius and image sizes. No px or bare viewport-unit font sizes.
+- Pages work with the browser default font size at 24px (390px wide) and 32px (768px and wider), and with the WCAG 1.4.12 text-spacing overrides.
+- **The detailed standard, with the reasons, code patterns and test recipes, is [docs/accessibility.md](docs/accessibility.md).**
 - Respect `prefers-reduced-motion`: animate with `motion-safe:` classes. The global fallback is in `app/app.css`.
 
 **Testing.** Automated checks are the floor, not proof.
@@ -476,6 +484,7 @@ Same checklist as `.github/pull_request_template.md`:
 - [ ] UI: `npm run a11y` passes against `npm run dev`
 - [ ] UI: keyboard pass done (reach everything, visible focus, Escape closes, focus returns)
 - [ ] UI: checked in one light and one dark colour scheme
+- [ ] UI: every target is 44×44px or larger (48×48 for icon buttons); large default font, 320px and text-spacing checks pass (docs/accessibility.md §2.4)
 - [ ] UI: screen-reader check done, or listed under "Not verified"
 - [ ] No secrets, tokens or personal data in code, logs, fixtures or screenshots
 - [ ] `README.md` / `ENGINEERING.md` updated if behaviour or workflow changed

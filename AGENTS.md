@@ -2,6 +2,8 @@
 >
 > It is this project's workflow and code standard: commands, the check-before-push rule (`npm run check`, `npm run a11y`), PR and commit conventions, semantic HTML, WCAG 2.2 AA accessibility, testing, security, performance budgets, and which skills to use.
 
+> **Before any change to UI, CSS, markup, copy, images, forms, dialogs or menus, and before any accessibility review or test change, read [docs/accessibility.md](docs/accessibility.md).** It is the detailed accessibility standard: WCAG 2.2 AA plus our house rules (44px targets, 48px icon buttons, rem/em units, large-text and text-spacing tests).
+
 @ENGINEERING.md
 
 # Shopify Hydrogen development

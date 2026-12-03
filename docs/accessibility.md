@@ -1,0 +1,473 @@
+# Accessibility standard
+
+This is the storefront's accessibility standard. ENGINEERING.md §6 is the short version; this file is the detail behind it. Everything here comes from the W3C pages listed under [Sources](#sources), fetched on 3 December 2026, except where it says it's our own rule or reasoning.
+
+## Contents
+
+1. [When to read this](#1-when-to-read-this)
+2. [Our standard (house rules)](#2-our-standard-house-rules)
+3. [WCAG 2.2 in brief](#3-wcag-22-in-brief)
+4. [Every WCAG 2.2 success criterion](#4-every-wcag-22-success-criterion)
+5. [Deep dives](#5-deep-dives)
+6. [How to test](#6-how-to-test)
+7. [Sources](#sources)
+
+## 1. When to read this
+
+Read this file before you:
+
+- change UI, CSS, markup, copy, images, icons, forms, dialogs, drawers or menus;
+- add a component or page;
+- review a pull request that touches any of those; or
+- change `scripts/a11y-check.mjs` or any other accessibility test.
+
+## 2. Our standard (house rules)
+
+### 2.1 Conformance target
+
+- **WCAG 2.2 Level AA** on every page, at every screen size. WCAG says a "full page" includes each variation the page automatically shows at different screen sizes, so the mobile layout must conform as well as the desktop one (WCAG 2.2 §5.2.2).
+- **Plus three AAA criteria as house rules:**
+
+  | Criterion | Level | Why we adopt it |
+  | --- | --- | --- |
+  | 2.5.5 Target Size (Enhanced) | AAA | Most of our shoppers are on phones. 24px (the AA minimum) is too small to tap reliably. |
+  | 2.4.13 Focus Appearance | AAA | We already draw a 2px ring with an offset. Holding it to the AAA measure keeps it that way. |
+  | 2.3.3 Animation from Interactions | AAA | All motion is already gated behind `prefers-reduced-motion`. |
+
+- WCAG advises against requiring AAA for a whole site as a general policy, because not all AAA criteria can be met for all content (§5.2.1, note 2). So we adopt these three, not AAA as a whole.
+- Checkout, customer accounts and the cookie banner are Shopify's. WCAG's "complete processes" rule (§5.2.3) means a shop only conforms if every step through to checkout does. Report problems in Shopify's parts; don't hide them.
+
+### 2.2 Pointer and touch targets (2.5.5 AAA, house rule)
+
+1. **Every target is at least 44 × 44 CSS px**, on every breakpoint, for mouse as well as touch. "At least 44 × 44" means a 44px square fits entirely inside the clickable box. That's how the Understanding document measures the 24px minimum, and we measure 44 the same way.
+2. **Icon-only buttons are 48 × 48 with a 24px glyph.** That covers the header (menu, search, account, cart), drawer close buttons, quantity steppers, carousel and gallery arrows, and quick add. The icon should look its size too. A 20px glyph in a 44px box reads as small, and people aim at what they see.
+3. **Targets never overlap.**
+4. **Grow the hit area, not the glyph.** Use padding, `min-h-*`/`min-w-*`, or a positioned `::after`. A product card's title link stretches over the whole card this way.
+5. **A label is part of its control's target.** Clicking a `<label>` activates its checkbox or radio, so measure the label and input together.
+6. **Exceptions are only the ones 2.5.5 allows:**
+   - links inside a sentence or block of text;
+   - unstyled browser controls;
+   - a control with an equivalent 44px control on the same page;
+   - essential presentation.
+   Even then, the target must meet **2.5.8 (AA)**: at least 24 × 24, or spaced so that 24px circles centred on each undersized target don't overlap another target or its circle.
+7. **Lists of links are not "inline".** Footer menus, breadcrumbs, policy links and "Shop all →" links are separate targets and need the full 44px.
+
+### 2.3 Units: rem and em, not px (1.4.4, 1.4.10, 1.4.12)
+
+People enlarge text in two ways:
+
+- **Zoom**, which scales everything.
+- **The browser's default font size setting**, which only scales things sized in `rem` or `em`.
+
+W3C's techniques for 1.4.4 are relative units:
+
+- C12: percent font sizes.
+- C14: em font sizes.
+- C28: text containers sized in em, so the box grows with the text.
+
+The failures are what happens without them:
+
+- F69: text clipped or truncated when it's enlarged.
+- F80: form fields that don't grow with the text.
+- F94: viewport units on text, which "cannot be resized by zooming or adjusting text-size".
+
+**Use:**
+
+| Unit | Use it for |
+| --- | --- |
+| `rem` | Font sizes, spacing, component sizes (including target sizes), max widths, layout. Tailwind's spacing scale (`p-4`, `h-11`, `gap-2`) and breakpoints are already rem, so prefer them to arbitrary `[..px]` values. |
+| `em` | Values that should follow the element's own font size: an icon beside text (`size-[1em]`), `letter-spacing`, `text-underline-offset`, the gap between an icon and its label. |
+| unitless | `line-height` (`leading-tight`, `leading-[1.05]`). |
+| `ch` | Measure (line length) of prose, e.g. `max-w-[52ch]`. |
+| `px` | Only for hairline borders (≤ 2px), outline width and offset, `box-shadow`, border radius, and the intrinsic size of images and SVGs. Also as the **floor** inside `clamp()`/`max()` for a target size, where the floor is the finger-size minimum (see 5.1). |
+
+**Never:**
+
+- a `px` font size;
+- a viewport-unit (`vw`, `svh`) font size without a rem floor;
+- a fixed `height` on a box that holds text. Use `min-height`.
+
+For fluid type, write `clamp(<rem min>, <rem + vw>, <rem max>)` and keep the max at most 2.5 times the min (see 5.2 for why).
+
+### 2.4 Robustness tests every UI change must pass
+
+These are our own test points, chosen to cover 1.4.4, 1.4.10 and 1.4.12.
+
+| Test | How | Pass means |
+| --- | --- | --- |
+| Reflow (1.4.10) | 320 CSS px wide at the default font size. That's what 400% zoom does to a 1280px window. | No horizontal scroll, except parts that need two dimensions (WCAG lists data tables, maps, video). No clipped or overlapping text. Nothing lost. |
+| Large text (1.4.4) | The browser's **default font size** at 24px (Chrome "Very large") at 390px wide, and at 32px (200%) at 768px and 1440px wide. | The same as above. Text really is larger: nothing stays at its px size. |
+| Zoom (1.4.4) | 200% browser zoom at 1440px. | The same as above. |
+| Text spacing (1.4.12) | Apply the CSS in 6.2 at 390px and 1440px. | No text clipped, overlapping or cut off. |
+
+`html { font-size: 200% }` is **not** a faithful stand-in for the browser setting. Media queries in `rem`/`em` ignore the root element's font size, so the desktop layout stays active with doubled text and overflows when it wouldn't for a real user. Use the real setting (6.2 shows how in Chrome and Puppeteer).
+
+### 2.5 Focus (2.4.7, 2.4.11, 2.4.13)
+
+- **Every focusable element shows a 2px solid ring with a 2px offset** (base rule in `app/app.css`). The ring contrasts at least 3:1 with what's behind it. On dark surfaces it flips to cream.
+- **Never remove the ring.** Never animate `outline-color` either: no `transition-colors`, no bare `transition`.
+- **Focus is never hidden behind the sticky header or the mobile add-to-cart bar.** `scroll-padding-top` and `scroll-padding-bottom` on `html` handle normal scrolling. Anything new that sticks to the top or bottom needs the same.
+
+## 3. WCAG 2.2 in brief
+
+- **What it is.** WCAG 2.2 is a W3C Recommendation; the edition fetched is dated 12 December 2024. It has 4 principles (perceivable, operable, understandable, robust), 13 guidelines and 86 success criteria: 31 at Level A, 24 at AA and 31 at AAA. 4.1.1 Parsing is now "obsolete and removed".
+- **What changed from 2.1.** WCAG 2.2 adds 9 success criteria:
+  - 2.4.11 Focus Not Obscured (Minimum, AA);
+  - 2.4.12 Focus Not Obscured (Enhanced, AAA);
+  - 2.4.13 Focus Appearance (AAA);
+  - 2.5.7 Dragging Movements (AA);
+  - 2.5.8 Target Size (Minimum, AA);
+  - 3.2.6 Consistent Help (A);
+  - 3.3.7 Redundant Entry (A);
+  - 3.3.8 Accessible Authentication (Minimum, AA);
+  - 3.3.9 Accessible Authentication (Enhanced, AAA).
+
+  Apart from removing 4.1.1, the 2.0 and 2.1 criteria are "essentially the same".
+- **Conformance requirements (§5.2)**, all of which must hold:
+  1. **Conformance level:** every criterion at the claimed level and below is met.
+  2. **Full pages:** no part of a page is excluded, and every responsive variation counts.
+  3. **Complete processes:** every page in a process conforms. WCAG's own example is a shop, where every page "from start to finish (checkout)" must conform.
+  4. **Only accessibility-supported ways of using technologies.**
+  5. **Non-interference:** anything that doesn't conform must not block the rest. For example, it must not trap focus or flash.
+- **WCAG 3.0** is a W3C Working Draft (10 September 2026). It isn't a standard, so don't build to it. Build to 2.2.
+- **Platform guidance (context only).** Apple's Human Interface Guidelines give 44 × 44 pt as the default control size on iOS and iPadOS, with a 28 × 28 pt minimum. That agrees with our 44px rule.
+- **Legal context (not legal advice).**
+  - In the UK, the Equality Act 2010 says a service provider "must not discriminate against a person requiring the service by not providing the person with the service" (s.29). It also places a duty to make reasonable adjustments (s.20). WCAG AA is the usual benchmark for showing a website meets those duties.
+  - The European Commission lists e-commerce among the services the European Accessibility Act covers. That matters if the shop sells to EU consumers.
+  - Get legal advice for anything beyond this.
+
+## 4. Every WCAG 2.2 success criterion
+
+N/A means it doesn't apply to anything on the site today. Re-check when that changes (for example, adding product video brings in 1.2.x). "Shopify's" means the part is rendered by Shopify, not this repo.
+
+| SC | Name | Level | What it asks for | What it means here |
+| --- | --- | --- | --- | --- |
+| [1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html) | Non-text Content | A | Every image, icon and control has a text alternative that does the same job. | Product and collection images take descriptive `alt`; decorative ones `alt=""`. Icon buttons are named on the button, icon hidden (`Icons.tsx`). |
+| [1.2.1](https://www.w3.org/WAI/WCAG22/Understanding/audio-only-and-video-only-prerecorded.html) | Audio-only and Video-only (Prerecorded) | A | Audio-only and video-only recordings have an alternative. | N/A: no audio or video today. Applies if a product video is added. |
+| [1.2.2](https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html) | Captions (Prerecorded) | A | Recorded video with sound has captions. | N/A today. Any product video needs captions. |
+| [1.2.3](https://www.w3.org/WAI/WCAG22/Understanding/audio-description-or-media-alternative-prerecorded.html) | Audio Description or Media Alternative (Prerecorded) | A | Recorded video has audio description or a text alternative. | N/A today. |
+| [1.2.4](https://www.w3.org/WAI/WCAG22/Understanding/captions-live.html) | Captions (Live) | AA | Live video has captions. | N/A: no live media. |
+| [1.2.5](https://www.w3.org/WAI/WCAG22/Understanding/audio-description-prerecorded.html) | Audio Description (Prerecorded) | AA | Recorded video has audio description. | N/A today. |
+| [1.2.6](https://www.w3.org/WAI/WCAG22/Understanding/sign-language-prerecorded.html) | Sign Language (Prerecorded) | AAA | Sign language for recorded audio. | N/A today (AAA). |
+| [1.2.7](https://www.w3.org/WAI/WCAG22/Understanding/extended-audio-description-prerecorded.html) | Extended Audio Description (Prerecorded) | AAA | Extended audio description. | N/A today (AAA). |
+| [1.2.8](https://www.w3.org/WAI/WCAG22/Understanding/media-alternative-prerecorded.html) | Media Alternative (Prerecorded) | AAA | Full text alternative for recorded media. | N/A today (AAA). |
+| [1.2.9](https://www.w3.org/WAI/WCAG22/Understanding/audio-only-live.html) | Audio-only (Live) | AAA | Alternative for live audio. | N/A (AAA). |
+| [1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html) | Info and Relationships | A | Structure shown visually is in the markup too. | Real headings, lists, `<nav>`, `<main>`, `<label>`, `<fieldset>`/`<legend>` for variant options and filters. No div soup (ENGINEERING.md §5). |
+| [1.3.2](https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html) | Meaningful Sequence | A | Reading order in the code makes sense. | DOM order matches visual order; no CSS `order` that reorders meaning. |
+| [1.3.3](https://www.w3.org/WAI/WCAG22/Understanding/sensory-characteristics.html) | Sensory Characteristics | A | Instructions don't rely only on shape, position, size or sound. | Never "tap the icon on the right"; name the control. |
+| [1.3.4](https://www.w3.org/WAI/WCAG22/Understanding/orientation.html) | Orientation | AA | Works in portrait and landscape. | Never lock orientation. |
+| [1.3.5](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html) | Identify Input Purpose | AA | Fields about the user say what they are (`autocomplete`). | Newsletter email has `autocomplete="email"` and `type="email"`. |
+| [1.3.6](https://www.w3.org/WAI/WCAG22/Understanding/identify-purpose.html) | Identify Purpose | AAA | The purpose of icons and regions can be determined. | AAA. Landmarks and named icon buttons cover most of it. |
+| [1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) | Use of Color | A | Colour isn't the only way to show something. | Sale, sold out and selected states also use text, borders or icons. |
+| [1.4.2](https://www.w3.org/WAI/WCAG22/Understanding/audio-control.html) | Audio Control | A | Audio that plays by itself can be stopped. | N/A: no autoplay audio. |
+| [1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) | Contrast (Minimum) | AA | Text contrast 4.5:1 (3:1 for large text). | Every colour scheme meets it; app.css documents each scheme's targets. |
+| [1.4.4](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html) | Resize Text | AA | Text can be resized to 200% without losing content or function. | Font sizes in rem; see the units deep dive and the large-text test. |
+| [1.4.5](https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html) | Images of Text | AA | Use real text, not pictures of text. | Logos are allowed. Banners and tiles use live text over images. |
+| [1.4.6](https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html) | Contrast (Enhanced) | AAA | Text contrast 7:1 (4.5:1 large). | AAA. Our schemes aim for 7:1 body text but we don't claim it. |
+| [1.4.7](https://www.w3.org/WAI/WCAG22/Understanding/low-or-no-background-audio.html) | Low or No Background Audio | AAA | Speech recordings have little background noise. | N/A (AAA). |
+| [1.4.8](https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html) | Visual Presentation | AAA | User can choose colours, line length ≤ 80 characters, etc. | AAA. We cap prose at about 52–62ch. |
+| [1.4.9](https://www.w3.org/WAI/WCAG22/Understanding/images-of-text-no-exception.html) | Images of Text (No Exception) | AAA | No images of text at all. | AAA. Logo excepted. |
+| [1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) | Reflow | AA | No two-way scrolling at 320 CSS px wide (400% zoom). | Every page works at 320px; `npm run a11y` checks it. |
+| [1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) | Non-text Contrast | AA | Control boundaries, states and meaningful graphics have 3:1 contrast. | Input borders use `--color-border-control`; focus rings 3:1; selected swatch/pill states 3:1. |
+| [1.4.12](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html) | Text Spacing | AA | Nothing breaks when users increase line, paragraph, letter and word spacing. | No fixed heights on text boxes; test with the text-spacing CSS below. |
+| [1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html) | Content on Hover or Focus | AA | Content shown on hover or focus can be dismissed, hovered and stays put. | Desktop mega menu: Escape closes it, the pointer can move into it, it stays until you leave. |
+| [2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html) | Keyboard | A | Everything works with a keyboard. | Menus, drawers, gallery, variant picker, stepper, filters, sort, Load more. |
+| [2.1.2](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html) | No Keyboard Trap | A | Focus never gets stuck. | Drawers trap focus only while open and release it on close. |
+| [2.1.3](https://www.w3.org/WAI/WCAG22/Understanding/keyboard-no-exception.html) | Keyboard (No Exception) | AAA | Everything works with a keyboard, no exceptions. | AAA. We meet it today; keep it that way. |
+| [2.1.4](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html) | Character Key Shortcuts | A | Single-key shortcuts can be turned off or remapped. | N/A: we add none. Don't add any. |
+| [2.2.1](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html) | Timing Adjustable | A | Time limits can be turned off, adjusted or extended. | No time limits. Shopify's checkout is outside this repo. |
+| [2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html) | Pause, Stop, Hide | A | Moving, blinking or auto-updating content can be paused. | Announcement bar and any carousel must not auto-rotate without a pause control. |
+| [2.2.3](https://www.w3.org/WAI/WCAG22/Understanding/no-timing.html) | No Timing | AAA | No time limits at all. | AAA. Met today. |
+| [2.2.4](https://www.w3.org/WAI/WCAG22/Understanding/interruptions.html) | Interruptions | AAA | Interruptions can be postponed. | AAA. The cookie banner is Shopify's. |
+| [2.2.5](https://www.w3.org/WAI/WCAG22/Understanding/re-authenticating.html) | Re-authenticating | AAA | Re-logging in doesn't lose data. | AAA. Customer accounts are Shopify's. |
+| [2.2.6](https://www.w3.org/WAI/WCAG22/Understanding/timeouts.html) | Timeouts | AAA | Warn about data loss from inactivity. | AAA. N/A. |
+| [2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html) | Three Flashes or Below Threshold | A | Nothing flashes more than three times a second. | No flashing content. |
+| [2.3.2](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes.html) | Three Flashes | AAA | Nothing flashes at all. | AAA. Met. |
+| [2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html) | Animation from Interactions | AAA | Motion triggered by interaction can be turned off. | **House rule**. All motion uses `motion-safe:`; app.css has a reduced-motion safety net. |
+| [2.4.1](https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html) | Bypass Blocks | A | A way to skip repeated blocks. | "Skip to content" link before the header. |
+| [2.4.2](https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html) | Page Titled | A | Pages have descriptive titles. | Each route's `meta` sets a title ending in the shop name. |
+| [2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) | Focus Order | A | Focus order keeps meaning. | Focus goes into drawers when they open and back to the trigger when they close. |
+| [2.4.4](https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html) | Link Purpose (In Context) | A | Link text (with its context) says where it goes. | No "click here". Card links include the product name. |
+| [2.4.5](https://www.w3.org/WAI/WCAG22/Understanding/multiple-ways.html) | Multiple Ways | AA | More than one way to find a page. | Menu, search and collection pages. |
+| [2.4.6](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html) | Headings and Labels | AA | Headings and labels describe their topic or purpose. | One h1 per page; labelled form fields. |
+| [2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) | Focus Visible | AA | Keyboard focus is visible. | 2px ring on everything (app.css); `npm run a11y` checks every tab stop. |
+| [2.4.8](https://www.w3.org/WAI/WCAG22/Understanding/location.html) | Location | AAA | Users can tell where they are. | AAA. Breadcrumbs and `aria-current` in nav. |
+| [2.4.9](https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-link-only.html) | Link Purpose (Link Only) | AAA | Link text alone says where it goes. | AAA. Aim for it. |
+| [2.4.10](https://www.w3.org/WAI/WCAG22/Understanding/section-headings.html) | Section Headings | AAA | Sections have headings. | AAA. Met on main pages. |
+| [2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) | Focus Not Obscured (Minimum) | AA | A focused element is never completely hidden by our own content. | Sticky header and mobile add-to-cart bar: `scroll-padding` in app.css keeps focus clear. |
+| [2.4.12](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-enhanced.html) | Focus Not Obscured (Enhanced) | AAA | No part of the focused element is hidden. | AAA. Aim for it. |
+| [2.4.13](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html) | Focus Appearance | AAA | The focus indicator is big enough and contrasts 3:1 with its unfocused state. | **House rule**. Our 2px solid ring with 2px offset meets the area; keep it 3:1 on every surface. |
+| [2.5.1](https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures.html) | Pointer Gestures | A | Multi-point or path gestures have a single-pointer alternative. | Gallery swipe also has buttons/thumbnails. |
+| [2.5.2](https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html) | Pointer Cancellation | A | Actions fire on release, and can be cancelled. | Use native `click`, not `pointerdown`/`touchstart`. |
+| [2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html) | Label in Name | A | A control's accessible name contains its visible text. | e.g. the logo link's name must contain the brand shown; the cart link's name starts with the visible count. |
+| [2.5.4](https://www.w3.org/WAI/WCAG22/Understanding/motion-actuation.html) | Motion Actuation | A | Shake or tilt actions have alternatives and can be off. | N/A: none. |
+| [2.5.5](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html) | Target Size (Enhanced) | AAA | Pointer targets at least 44 × 44 CSS px (with exceptions). | **House rule**: every target, every breakpoint. See the target-size deep dive. |
+| [2.5.6](https://www.w3.org/WAI/WCAG22/Understanding/concurrent-input-mechanisms.html) | Concurrent Input Mechanisms | AAA | Don't block mouse, touch, keyboard or pen. | AAA. Never disable an input type. |
+| [2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) | Dragging Movements | AA | Anything done by dragging can also be done without dragging. | Carousels and scroll rows have buttons; the price filter uses number fields. |
+| [2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) | Target Size (Minimum) | AA | Pointer targets at least 24 × 24 CSS px, or spaced so 24px circles don't overlap. | The legal floor. Our 44px house rule is stricter. |
+| [3.1.1](https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html) | Language of Page | A | The page language is set. | `<html lang>` from the storefront locale. |
+| [3.1.2](https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html) | Language of Parts | AA | Passages in another language are marked. | Mark any non-English copy with `lang`. |
+| [3.1.3](https://www.w3.org/WAI/WCAG22/Understanding/unusual-words.html) | Unusual Words | AAA | Unusual words are explained. | AAA. |
+| [3.1.4](https://www.w3.org/WAI/WCAG22/Understanding/abbreviations.html) | Abbreviations | AAA | Abbreviations are expanded. | AAA. |
+| [3.1.5](https://www.w3.org/WAI/WCAG22/Understanding/reading-level.html) | Reading Level | AAA | Text readable at lower-secondary level, or a simpler version exists. | AAA. Write plainly. |
+| [3.1.6](https://www.w3.org/WAI/WCAG22/Understanding/pronunciation.html) | Pronunciation | AAA | Pronunciation is available where meaning depends on it. | AAA. N/A. |
+| [3.2.1](https://www.w3.org/WAI/WCAG22/Understanding/on-focus.html) | On Focus | A | Focusing something doesn't change context. | Focus never opens a drawer or navigates. |
+| [3.2.2](https://www.w3.org/WAI/WCAG22/Understanding/on-input.html) | On Input | A | Changing a setting doesn't change context unexpectedly. | Sort and filters update results in place and announce it; no surprise navigation away. |
+| [3.2.3](https://www.w3.org/WAI/WCAG22/Understanding/consistent-navigation.html) | Consistent Navigation | AA | Repeated navigation stays in the same order. | Header, footer and menus are shared components. |
+| [3.2.4](https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification.html) | Consistent Identification | AA | Things that do the same job are named the same. | "Add to cart" everywhere; same icon names everywhere. |
+| [3.2.5](https://www.w3.org/WAI/WCAG22/Understanding/change-on-request.html) | Change on Request | AAA | Context changes happen only on request. | AAA. |
+| [3.2.6](https://www.w3.org/WAI/WCAG22/Understanding/consistent-help.html) | Consistent Help | A | Help (contact details, help pages) appears in the same relative order on every page. | Contact and delivery/returns links live in the shared footer. |
+| [3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html) | Error Identification | A | Input errors are identified and described in text. | Newsletter and cart errors in text, `role="alert"`. |
+| [3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html) | Labels or Instructions | A | Inputs have labels or instructions. | Visible labels (or a visible heading plus `aria-label`) on every field. |
+| [3.3.3](https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html) | Error Suggestion | AA | Errors come with a suggestion for fixing them. | e.g. "Enter an email address like name@example.com". |
+| [3.3.4](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html) | Error Prevention (Legal, Financial, Data) | AA | Legal/financial submissions can be reversed, checked or confirmed. | Checkout is Shopify's; the cart lets people review and change lines. |
+| [3.3.5](https://www.w3.org/WAI/WCAG22/Understanding/help.html) | Help | AAA | Context-sensitive help is available. | AAA. |
+| [3.3.6](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-all.html) | Error Prevention (All) | AAA | All submissions can be reversed, checked or confirmed. | AAA. |
+| [3.3.7](https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html) | Redundant Entry | A | Don't make people re-enter what they've already given in the same process. | We don't collect multi-step data; checkout is Shopify's. |
+| [3.3.8](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html) | Accessible Authentication (Minimum) | AA | Logging in doesn't need a memory or puzzle test, unless helped. | Customer accounts use Shopify's one-time-code login. |
+| [3.3.9](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-enhanced.html) | Accessible Authentication (Enhanced) | AAA | Like 3.3.8, with fewer exceptions. | AAA. Shopify's login. |
+| [4.1.1](https://www.w3.org/TR/WCAG22/#parsing) | Parsing | removed | Obsolete and removed in WCAG 2.2. | Nothing to do; still write valid HTML. |
+| [4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html) | Name, Role, Value | A | Every control exposes its name, role, state and value. | Native elements first; `aria-expanded`, `aria-controls`, `aria-current`, `aria-pressed` where needed. |
+| [4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) | Status Messages | AA | Status messages are announced without moving focus. | Cart updates, search counts, Load more and form results use `role="status"` (errors `role="alert"`). |
+
+## 5. Deep dives
+
+### 5.1 Target size
+
+**Do:**
+
+```tsx
+// Icon-only button: 48px box, 24px glyph, name on the button.
+<button type="button" aria-label="Close menu" className="inline-flex size-12 items-center justify-center">
+  <img src="/icons/icon-x.svg" alt="" aria-hidden="true" className="size-6" />
+</button>
+
+// Text links in a list: the row is the target, not the words.
+<Link to={to} className="inline-flex min-h-11 items-center">{title}</Link>
+
+// A small visual chip with a big hit area: pad the box, or extend it with ::after.
+<a className="relative inline-flex min-h-11 items-center after:absolute after:-inset-y-2 after:inset-x-0">…</a>
+```
+
+**Rows of icon buttons that must fit a phone.** The header holds four 48px icons and a logo in about 360px. If the icons are `3rem`, a 24px default font makes them 72px and the row no longer fits. Size them so they grow with the text only while there's room, and never drop below the finger minimum:
+
+```css
+/* 48px minimum; grows up to 3rem with the user's font size while the viewport has space. */
+--spacing-icon-target: clamp(48px, 12.5vw, 3rem);
+```
+
+**Don't:**
+
+- `size-5` icon in `h-8` button;
+- footer links with `min-h-8`;
+- a "Shop all →" text link 25px tall;
+- a disclosure chevron button `w-6`.
+
+Every one of those was on this site before December 2026.
+
+### 5.2 Text resize and units
+
+1.4.4 says text can be resized to 200% "without assistive technology", meaning with at least one of the browser's mechanisms: zoom, or the text-size setting.
+
+- **Font sizes:** `rem` or Tailwind's `text-*` scale.
+- **Fluid headings:** `clamp(2.25rem, 1.5rem + 2.5vw, 4.5rem)`. Two parts matter:
+  - The **rem part of the middle value** makes the heading respond to the text-size setting. A pure `6vw` middle value doesn't.
+  - The **max ≤ 2.5 × min** rule is our reasoning, not WCAG text. At Chrome's 500% zoom the viewport is so narrow that `clamp` falls to its minimum, which then shows at 5 × min. That's at least twice the largest size the heading could have had at 100% (the max) only when max ≤ 2.5 × min. So zoom can always reach 200%.
+- **Text inputs** grow with the text (F80). Size them with rem padding and `min-h`, never a fixed px height.
+- **Boxes around text** use `min-height`, not `height` (C28, F69). Clipped text is a failure even when it's "only" a label.
+
+### 5.3 Reflow (1.4.10)
+
+- At 320 CSS px wide, nothing scrolls sideways except content that needs two dimensions (data tables, maps, video) and deliberate horizontal scrollers (product rows) whose items are each reachable by keyboard and buttons.
+- Long product names wrap: `break-words`, `min-w-0` on flex and grid children.
+- A full page includes each responsive variation, so check the mobile layout as carefully as the desktop one.
+
+### 5.4 Text spacing (1.4.12)
+
+Users may set line height 1.5, paragraph spacing 2em, letter spacing 0.12em and word spacing 0.16em, and nothing may be lost. In practice:
+
+- no fixed heights on text containers;
+- no `overflow: hidden` on boxes whose text could grow;
+- `line-clamp` only where the full text is available elsewhere (a card title that links to the product page is fine);
+- truncated text (`truncate`) only where the full text is on the same page. The sticky add-to-cart bar repeats the h1, for example.
+
+### 5.5 Focus
+
+- **Visible (2.4.7).** The base ring applies to every focusable element; components can restyle it, not remove it.
+- **Not obscured (2.4.11).** The element can't be entirely hidden by our content.
+  - Sticky bars need `scroll-padding`.
+  - The skip link sits above the header (higher `z-index`) when focused.
+  - Content the user opened (a drawer) may cover the page; that's allowed.
+- **Appearance (2.4.13, house rule).** The ring must be at least as big as a 2 CSS px perimeter of the component, and contrast 3:1 between focused and unfocused pixels. A 2px solid outline around the whole component meets the area. A 1px ring, an underline-only change or a soft glow doesn't.
+
+### 5.6 Contrast
+
+- **Text:** 4.5:1, or 3:1 for large text (1.4.3). Logos and brand names are exempt; decorative and disabled text too.
+- **Non-text (1.4.11):** 3:1 for the parts that identify a control and its state against adjacent colours. That covers input borders, checkbox and radio outlines, the selected swatch or pill, focus rings and the quantity stepper's border.
+- **Every colour scheme**, light and dark, meets these. The scheme block in `app/app.css` records each scheme's targets.
+
+### 5.7 Content on hover or focus (1.4.13)
+
+The desktop mega menu opens on hover and on focus within. It must be:
+
+- **dismissible:** Escape closes it without moving the pointer or focus;
+- **hoverable:** the pointer can move from the trigger into the panel;
+- **persistent:** it stays until the pointer or focus leaves, or Escape.
+
+The browser's own `title` tooltips are exempt, but don't rely on them for information.
+
+### 5.8 Forms and errors (1.3.5, 3.3.1–3.3.3, 4.1.3)
+
+- Every field has a visible label, or a visible heading plus `aria-label` for a single obvious field.
+- Use `type` and `autocomplete` (`email`).
+- Errors are text, near the field, tied with `aria-describedby`, announced with `role="alert"`, and say how to fix them.
+- Success is `role="status"`.
+- Never disable a focused button. Use `aria-disabled` and guard the handler (ENGINEERING.md §6).
+
+### 5.9 Dialogs and drawers (WAI-ARIA APG: Dialog (Modal))
+
+- **Use `<dialog>` with `showModal()`.** It gives the focus trap and `inert` background for free.
+- **On open,** focus moves into the dialog: the heading (with `tabIndex={-1}`) or the first control.
+- **Tab and Shift+Tab** wrap inside the dialog. **Escape** closes it.
+- **On close,** focus returns to the trigger.
+- **Name** the dialog with `aria-labelledby` pointing at its visible heading.
+- **The close button** is a 48px icon button named "Close …".
+
+### 5.10 Navigation menus (WAI-ARIA APG: Disclosure)
+
+- **Top-level desktop items** are a link plus a separate disclosure `<button>` with `aria-expanded` and `aria-controls`. Enter and Space toggle it.
+- **Don't use `role="menu"`** for site navigation. The disclosure pattern is the one the APG uses for a navigation menu.
+- **The mobile menu** is a modal drawer whose sections are `<details>`/`<summary>`. Each `summary` is a 44px+ target.
+
+### 5.11 Carousels and horizontal rows (APG: Carousel; 2.2.2, 2.5.7)
+
+- **Nothing auto-rotates without a pause control.** Rotation stops when anything inside receives focus.
+- **Previous and next are buttons** (48px). They don't move focus, so they can be pressed repeatedly.
+- **Swipe and drag always have a button alternative** (2.5.7).
+
+### 5.12 Predictive search (APG: Combobox)
+
+The search field is a combobox if it shows suggestions:
+
+- Down Arrow moves into the suggestions;
+- Escape closes them;
+- Enter accepts the highlighted one.
+
+If suggestions are a plain list of links below the field, keep them in the Tab order and announce the result count with `role="status"`.
+
+### 5.13 Live announcements (4.1.3)
+
+- Cart changes, search result counts, Load more, sort and filter changes, and form results are announced with `role="status"`. Errors use `role="alert"`.
+- The region must exist before its text changes.
+- Clear it, then set the new text on the next frame, so a repeat is announced again.
+
+### 5.14 Motion (2.3.3, house rule)
+
+- Animate with Tailwind's `motion-safe:` variants.
+- `app/app.css` has a `prefers-reduced-motion` safety net that shortens any remaining animation.
+- Nothing essential depends on motion.
+
+## 6. How to test
+
+### 6.1 Automated: `npm run a11y`
+
+Start the dev server first. `npm run a11y` runs `scripts/a11y-check.mjs`, which covers 15 page views: light and dark schemes, on desktop and mobile. It checks:
+
+- axe-core for WCAG 2.2 A/AA. Serious or critical violations fail; best-practice rules only warn.
+- Page structure: one h1, heading order, one `<main>`, named navs, alt attributes, `lang` and title.
+- A keyboard sweep: every tab stop must look different when focused.
+- No horizontal scroll at 320px.
+
+Passing is the floor, not proof. axe can't judge target sizes against our 44px rule, whether alt text is meaningful, or whether announcements make sense.
+
+### 6.2 Manual recipes
+
+**Large default font (1.4.4).**
+
+- In Chrome, go to Settings › Appearance › Font size › Very large (24px), or open `chrome://settings/fonts` and set the size to 32.
+- In Puppeteer, launch with a `userDataDir` whose `Default/Preferences` file contains:
+
+  ```json
+  { "webkit": { "webprefs": { "default_font_size": 32 } } }
+  ```
+
+- Check the pages at the widths in 2.4.
+
+**Zoom.**
+
+- Set Chrome's zoom to 200% at a 1440px window.
+- Then try 400% at 1280px, which gives the 320px layout.
+
+**Text spacing (1.4.12).** Inject this stylesheet, then look for clipped or overlapping text:
+
+```css
+* {
+  line-height: 1.5 !important;
+  letter-spacing: 0.12em !important;
+  word-spacing: 0.16em !important;
+}
+p {
+  margin-bottom: 2em !important;
+}
+```
+
+**Target size.** In DevTools, inspect each control's box, or run this in the console and look at anything listed. Inline links in sentences and the visually hidden skip link are exempt.
+
+```js
+[...document.querySelectorAll("a[href],button,input,select,summary,label:has(input)")]
+  .map((e) => [e, e.getBoundingClientRect()])
+  .filter(([, r]) => r.width && r.height && (r.width < 44 || r.height < 44))
+  .map(([e, r]) => [Math.round(r.width), Math.round(r.height), e]);
+```
+
+**Keyboard.**
+
+- Tab through the page you changed: every control is reachable, focus is always visible and never hidden.
+- Escape closes every dialog and menu, and focus returns to the trigger.
+
+**Mobile.** On a real phone, tap every control with your thumb at arm's length. If you ever miss, the target's too small.
+
+**Screen readers.** VoiceOver (macOS and iOS) and NVDA: follow ENGINEERING.md §6, "Testing", step 3.
+
+## Sources
+
+All fetched with `curl` on 3 December 2026.
+
+- **WCAG 2.2:** [Web Content Accessibility Guidelines (WCAG) 2.2](https://www.w3.org/TR/WCAG22/), W3C Recommendation, 12 December 2024. Every success criterion, §5 Conformance.
+- **What's new:** [What's New in WCAG 2.2](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/).
+- **Understanding documents:**
+  - [Target Size (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)
+  - [Target Size (Enhanced)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html)
+  - [Resize Text](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html)
+  - [Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)
+  - [Text Spacing](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html)
+  - [Focus Appearance](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html)
+  - [Focus Not Obscured (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html)
+  - [Non-text Contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+  - [Content on Hover or Focus](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)
+  - [Dragging Movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
+  - [Label in Name](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html)
+- **Techniques:**
+  - [C12](https://www.w3.org/WAI/WCAG22/Techniques/css/C12): percent for font sizes
+  - [C13](https://www.w3.org/WAI/WCAG22/Techniques/css/C13): named font sizes
+  - [C14](https://www.w3.org/WAI/WCAG22/Techniques/css/C14): em units for font sizes
+  - [C28](https://www.w3.org/WAI/WCAG22/Techniques/css/C28): text containers in em
+  - [C36](https://www.w3.org/WAI/WCAG22/Techniques/css/C36): allowing for text spacing override
+  - [C37](https://www.w3.org/WAI/WCAG22/Techniques/css/C37): CSS max-width and height to fit images
+  - [C38](https://www.w3.org/WAI/WCAG22/Techniques/css/C38): CSS width, max-width and flexbox to fit labels and inputs
+  - [C42](https://www.w3.org/WAI/WCAG22/Techniques/css/C42): min-height and min-width on target containers to ensure target spacing
+- **Failures:**
+  - [F69](https://www.w3.org/WAI/WCAG22/Techniques/failures/F69): clipped or truncated text when resized
+  - [F80](https://www.w3.org/WAI/WCAG22/Techniques/failures/F80): form controls that don't resize
+  - [F94](https://www.w3.org/WAI/WCAG22/Techniques/failures/F94): viewport units on text
+  - [F102](https://www.w3.org/WAI/WCAG22/Techniques/failures/F102): content disappearing after reflow
+  - [F104](https://www.w3.org/WAI/WCAG22/Techniques/failures/F104): clipped or overlapped content when text spacing is adjusted
+- **WAI-ARIA Authoring Practices:**
+  - [Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/), including [the disclosure navigation menu example](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/)
+  - [Dialog (Modal)](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+  - [Carousel](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)
+  - [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)
+- **WCAG 3.0:** [W3C Accessibility Guidelines (WCAG) 3.0](https://www.w3.org/TR/wcag-3.0/), Working Draft, 10 September 2026.
+- **Apple:** [Human Interface Guidelines: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), control sizes table.
+- **UK law:** [Equality Act 2010, section 20](https://www.legislation.gov.uk/ukpga/2010/15/section/20) and [section 29](https://www.legislation.gov.uk/ukpga/2010/15/section/29).
+- **EU:** [European Commission: European Accessibility Act](https://commission.europa.eu/strategy-and-policy/policies/justice-and-fundamental-rights/disability/union-equality-strategy-rights-persons-disabilities-2021-2030/european-accessibility-act_en).
