@@ -1,3 +1,9 @@
+// /robots.txt. Staging (APP_ENV=staging) turns every crawler away; see lib/staging.ts.
+import { envContext, isStaging } from "~/lib/env";
+import { STAGING_ROBOTS_TXT } from "~/lib/staging";
+
+import type { Route } from "./+types/robots";
+
 const ROBOTS_TXT = `User-agent: *
 Disallow: /admin
 Disallow: /cart
@@ -18,8 +24,9 @@ Disallow: /checkout
 Disallow: /search
 `;
 
-export function loader() {
-  return new Response(ROBOTS_TXT, {
+export function loader({ context }: Route.LoaderArgs) {
+  const staging = isStaging(context.get(envContext));
+  return new Response(staging ? STAGING_ROBOTS_TXT : ROBOTS_TXT, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": `public, max-age=${60 * 60 * 24}`,

@@ -1,7 +1,9 @@
-import { gql, type StorefrontApi, type StorefrontClient } from "@shopify/hydrogen";
+import { gql, type StorefrontApi } from "@shopify/hydrogen";
 
 import { FALLBACK_DESIGN, mergeDesign, type DesignSettings } from "~/lib/design";
 import { normalizeMenu, type NavItem } from "~/lib/menu";
+import type { CachedStorefrontClient } from "~/lib/storefront";
+import { CONTENT_CACHE, SHOP_CACHE } from "~/lib/storefront-cache";
 import { normalizeStorefrontShop, type StorefrontShop } from "~/lib/storefront-shop";
 
 export const ROOT_LAYOUT_QUERY = gql(`
@@ -73,7 +75,20 @@ export const ROOT_LAYOUT_QUERY = gql(`
         ...NavMenuItem
       }
     }
-    # Store-wide design defaults: Content › Metaobjects › PAWVEN design settings.
+  }
+
+  fragment NavMenuItem on MenuItem {
+    id
+    title
+    url
+  }
+`);
+
+// Store-wide design defaults: Content › Metaobjects › PAWVEN design settings. A query
+// of its own so it can have a shorter cache than the layout: a design change in admin
+// reaches shoppers within a minute, while shop settings and menus stay cached for an hour.
+export const DESIGN_DEFAULTS_QUERY = gql(`
+  query DesignDefaults {
     design: metaobject(handle: { type: "pawven_design", handle: "default" }) {
       id
       scheme: field(key: "colour_scheme") { value }
@@ -82,12 +97,6 @@ export const ROOT_LAYOUT_QUERY = gql(`
       bodyFont: field(key: "body_font") { value }
       hero: field(key: "hero_style") { value }
     }
-  }
-
-  fragment NavMenuItem on MenuItem {
-    id
-    title
-    url
   }
 `);
 
@@ -114,10 +123,14 @@ type RootLayoutLoaderData = {
   designEntryId: string | null;
 };
 
+/** Loads the shared layout (shop, menus, policies) and the store's design defaults. */
 export async function loadRootLayout(
-  storefrontClient: Pick<StorefrontClient, "graphql">,
+  storefrontClient: CachedStorefrontClient,
 ): Promise<RootLayoutLoaderData> {
-  const layoutResult = await storefrontClient.graphql(ROOT_LAYOUT_QUERY);
+  const [layoutResult, designResult] = await Promise.all([
+    storefrontClient.graphql(ROOT_LAYOUT_QUERY, { cache: SHOP_CACHE }),
+    storefrontClient.graphql(DESIGN_DEFAULTS_QUERY, { cache: CONTENT_CACHE }),
+  ]);
 
   if (layoutResult.errors) {
     console.error(
@@ -128,7 +141,15 @@ export async function loadRootLayout(
   // Upstream error details are logged above, not exposed through the boundary.
   if (!layoutResult.data) throw new Error("Root layout data is unavailable.");
 
-  const { shop, localization, mainMenu, footerShopMenu, footerHelpMenu, design } = layoutResult.data;
+  // Without design defaults the site still renders, in the fallback design.
+  if (designResult.errors) {
+    console.error(
+      `Design defaults query failed: ${designResult.errors.map(({ message }) => message).join("\n")}`,
+    );
+  }
+
+  const { shop, localization, mainMenu, footerShopMenu, footerHelpMenu } = layoutResult.data;
+  const design = designResult.data?.design;
   const shopHosts = [shop.primaryDomain.host.toLowerCase()];
   return {
     shopId: shop.id,

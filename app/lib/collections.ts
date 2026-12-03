@@ -1,13 +1,15 @@
 import { gql, type StorefrontApi } from "@shopify/hydrogen";
-import type { StorefrontClient } from "@shopify/hydrogen";
 
 import { COLLECTION_CARD_FRAGMENT } from "~/components/CollectionCard";
+import { COLLECTION_PRODUCT_COUNT_LIMIT, countProbedProducts } from "~/lib/collection-count";
+import type { CachedStorefrontClient } from "~/lib/storefront";
+import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 
 export const COLLECTIONS_PAGE_SIZE = 12;
 
 export const COLLECTIONS_QUERY = gql(
   `
-    query CollectionsList($first: Int!, $after: String) {
+    query CollectionsList($first: Int!, $after: String, $countLimit: Int!) {
       collections(first: $first, after: $after) {
         pageInfo {
           hasNextPage
@@ -15,6 +17,15 @@ export const COLLECTIONS_QUERY = gql(
         }
         nodes {
           ...CollectionCard
+          # Only to count products: the loader turns these ids into a number.
+          productCountProbe: products(first: $countLimit) {
+            nodes {
+              id
+            }
+            pageInfo {
+              hasNextPage
+            }
+          }
         }
       }
     }
@@ -28,21 +39,31 @@ export async function loadCollectionsPage({
   storefrontClient,
   request,
 }: {
-  storefrontClient: StorefrontClient;
+  storefrontClient: CachedStorefrontClient;
   request: Request;
 }) {
   const url = new URL(request.url);
   const variables: CollectionsQueryVariables = {
     first: COLLECTIONS_PAGE_SIZE,
     after: url.searchParams.get("after") || null,
+    countLimit: COLLECTION_PRODUCT_COUNT_LIMIT,
   };
 
-  const { data } = await storefrontClient.graphql(COLLECTIONS_QUERY, { variables });
+  const { data } = await storefrontClient.graphql(COLLECTIONS_QUERY, {
+    variables,
+    cache: CATALOGUE_CACHE,
+  });
+
+  // Up to 100 product ids per collection stay here; each card gets just its count.
+  const nodes = (data?.collections.nodes ?? []).map(({ productCountProbe, ...collection }) => ({
+    ...collection,
+    productCount: countProbedProducts(productCountProbe),
+  }));
 
   return {
-    collections: data?.collections ?? {
-      nodes: [],
-      pageInfo: { hasNextPage: false, endCursor: null },
+    collections: {
+      nodes,
+      pageInfo: data?.collections.pageInfo ?? { hasNextPage: false, endCursor: null },
     },
     origin: url.origin,
   };

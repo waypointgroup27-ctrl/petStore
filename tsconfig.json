@@ -7,6 +7,7 @@
     "*.ts",
     "*.tsx",
     "*.d.ts",
+    "__test__/**/*.ts",
     ".react-router/types/**/*"
   ],
   "exclude": ["node_modules", "dist", "build", "packages/**/dist/**/*"],
@@ -21,6 +22,7 @@
     "esModuleInterop": true,
     "jsx": "react-jsx",
     "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "module": "ES2022",
     "target": "ES2022",

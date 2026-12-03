@@ -3,6 +3,7 @@ import { Link, useNavigation } from "react-router";
 
 import { customerAccountContext } from "~/lib/customer-account";
 import { formatPrice } from "~/lib/money";
+import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/account";
 
@@ -46,13 +47,13 @@ const ACCOUNT_QUERY = gql(`
   }
 `);
 
-const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
 const buttonClass =
   "rounded-button focus-visible:outline-accent inline-flex h-11 items-center justify-center px-5 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]";
 
-export function meta({}: Route.MetaArgs) {
-  return [{ title: "Account · CORE" }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: formatPageTitle("Account", getShopNameFromRootMatch(matches[0])) }];
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {

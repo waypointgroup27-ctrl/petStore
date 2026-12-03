@@ -10,6 +10,7 @@ import { useRef } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { SEARCH_DRAWER_ID, closeSearchDrawer } from "~/lib/cart-drawer";
+import { fixedWidthImage } from "~/lib/image";
 import { formatPrice } from "~/lib/money";
 import { describeSuggestions } from "~/lib/predictive-search";
 import { routeTemplates } from "~/lib/route-templates";
@@ -112,21 +113,25 @@ function SearchSuggestions() {
   const { status, result, term } = state;
 
   return (
-    <div id={RESULTS_ID} className="flex-1 overflow-y-auto p-4" aria-busy={status === "loading"}>
+    <>
+      {/* Kept outside the aria-busy container: screen readers may hold back live-region
+          updates inside a busy subtree (WAI-ARIA aria-busy). */}
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {describeSuggestions(state)}
       </p>
-      <SuggestionsBody status={status} result={result} />
-      {term.length > 0 ? (
-        <Link
-          to={getSearchResultUrl({ baseUrl: SEARCH_PAGE_PATH, term })}
-          className="text-on-surface focus-visible:outline-accent mt-4 inline-flex min-h-11 items-center text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-          onClick={() => closeSearchDrawer()}
-        >
-          View all results for “{term}”
-        </Link>
-      ) : null}
-    </div>
+      <div id={RESULTS_ID} className="flex-1 overflow-y-auto p-4" aria-busy={status === "loading"}>
+        <SuggestionsBody status={status} result={result} />
+        {term.length > 0 ? (
+          <Link
+            to={getSearchResultUrl({ baseUrl: SEARCH_PAGE_PATH, term })}
+            className="text-on-surface focus-visible:outline-accent mt-4 inline-flex min-h-11 items-center text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={() => closeSearchDrawer()}
+          >
+            View all results for “{term}”
+          </Link>
+        ) : null}
+      </div>
+    </>
   );
 }
 
@@ -180,12 +185,12 @@ function SuggestionLink({ product, term }: { product: PredictiveSearchProductIte
   return (
     <Link
       to={getPredictiveSearchItemUrl(product, { routes: routeTemplates, term })}
-      className="hover:bg-surface-secondary focus-visible:outline-accent flex items-center gap-3 rounded p-2 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
+      className="hover:bg-surface-secondary focus-visible:outline-accent flex items-center gap-3 rounded p-2 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]"
       onClick={() => closeSearchDrawer()}
     >
       {image !== null ? (
         <img
-          src={image.url}
+          {...fixedWidthImage(image.url, 48, 1)}
           alt={image.altText ?? ""}
           width={48}
           height={48}

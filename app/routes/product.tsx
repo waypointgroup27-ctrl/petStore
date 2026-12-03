@@ -17,11 +17,13 @@ import {
   productDescriptor,
   type ProductCardData,
 } from "~/components/ProductCard";
+import { variantSelectedMessage } from "~/lib/announcements";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import { formatPrice, salePercent } from "~/lib/money";
 import { ProductProvider, useProductForm } from "~/lib/product";
 import { storefrontClientContext } from "~/lib/storefront";
+import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/product";
@@ -31,7 +33,10 @@ const PRODUCT_VARIANT_FRAGMENT = gql(`
     id
     title
     availableForSale
-    quantityAvailable
+    # Off until the storefront's token has the unauthenticated_read_product_inventory scope.
+    # Without it the field fails with ACCESS_DENIED, and Hydrogen never caches a result
+    # with errors, so no product page could be cached.
+    quantityAvailable @include(if: false)
     selectedOptions {
       name
       value
@@ -101,7 +106,9 @@ const PRODUCT_QUERY = gql(
             }
           }
         }
-        collections(first: 25) {
+        # Only for the breadcrumb (BREADCRUMB_COLLECTIONS). The API lists a product's collections
+        # in the order they were created, and those three came first, so 10 covers them.
+        collections(first: 10) {
           nodes {
             handle
             title
@@ -196,13 +203,17 @@ function parseList(value: string | null | undefined): string[] {
   if (!value) return [];
   try {
     const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string")
+      : [];
   } catch {
     return [];
   }
 }
 
-function parseSpecifications(value: string | null | undefined): { label: string | null; value: string }[] {
+function parseSpecifications(
+  value: string | null | undefined,
+): { label: string | null; value: string }[] {
   return (value ?? "")
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -228,7 +239,9 @@ export function meta({ data, matches }: Route.MetaArgs) {
         formatPageTitle(descriptor ? `${product.title} – ${descriptor}` : product.title, shopName),
     },
     { name: "description", content: description.replace(/\s+/g, " ").slice(0, 160) },
-    ...(product.featuredImage ? [{ property: "og:image", content: product.featuredImage.url }] : []),
+    ...(product.featuredImage
+      ? [{ property: "og:image", content: product.featuredImage.url }]
+      : []),
   ];
 }
 
@@ -242,14 +255,16 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   });
   const { data } = await storefrontClient.graphql(PRODUCT_QUERY, {
     variables: { handle, selectedOptions },
+    cache: CATALOGUE_CACHE,
   });
 
   if (!data?.product) throw new Response("Not Found", { status: 404 });
 
-  const product = data.product;
+  // The page needs only the breadcrumb collection, so the list stays on the server.
+  const { collections, ...product } = data.product;
   const breadcrumbCollection =
     BREADCRUMB_COLLECTIONS.map((wanted) =>
-      product.collections.nodes.find((collection) => collection.handle === wanted),
+      collections.nodes.find((collection) => collection.handle === wanted),
     ).find(Boolean) ?? null;
 
   return {
@@ -385,22 +400,37 @@ function ProductGallery({
   const images = useGalleryImages(product, selectedVariant);
   const primaryImageUrl = images[0]?.url;
   const [activeIndex, setActiveIndex] = useState(0);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [scrollable, setScrollable] = useState(false);
 
   useEffect(() => setActiveIndex(0), [primaryImageUrl]);
 
+  // The track is a tab stop only while it scrolls (phones, more than one image), so keyboard
+  // users can scroll it with the arrow keys. On desktop the images sit in a grid, where a tab
+  // stop would lead nowhere.
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const observer = new ResizeObserver(() => setScrollable(track.scrollWidth > track.clientWidth));
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [images.length]);
+
   return (
     <div data-testid="product-gallery">
-      <div
-        role="region"
-        aria-roledescription="carousel"
-        aria-label={product.title}
-        className="relative grid"
-      >
+      <div className="relative grid">
         <div
+          ref={trackRef}
           data-product-gallery-track
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Product images"
           className={`flex snap-x snap-mandatory gap-2 overflow-x-auto md:grid md:overflow-visible ${images.length > 1 ? "md:grid-cols-2" : "md:grid-cols-1"}`}
           style={{ scrollbarWidth: "none" }}
-          tabIndex={0}
+          // A scroll container is the documented exception to this rule: without a tab stop,
+          // keyboard users in Safari and Firefox can't scroll it.
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={scrollable ? 0 : undefined}
           onScroll={(event) => {
             const track = event.currentTarget;
             if (track.clientWidth > 0) {
@@ -420,7 +450,11 @@ function ProductGallery({
                 <img
                   src={imageAtWidth(image.url, 1200)}
                   srcSet={imageSrcSet(image.url, [480, 720, 960, 1200, 1600])}
-                  sizes={images.length > 1 ? "(min-width: 48rem) 30vw, 100vw" : "(min-width: 48rem) 55vw, 100vw"}
+                  sizes={
+                    images.length > 1
+                      ? "(min-width: 48rem) 30vw, 100vw"
+                      : "(min-width: 48rem) 55vw, 100vw"
+                  }
                   alt={image.altText ?? product.title}
                   width={image.width ?? undefined}
                   height={image.height ?? undefined}
@@ -437,8 +471,7 @@ function ProductGallery({
           <div className="absolute inset-x-0 bottom-4 z-10 flex items-center justify-center gap-3 md:hidden">
             <div
               data-slideshow-dots
-              role="group"
-              aria-label="Slideshow pagination"
+              aria-hidden="true"
               className="flex items-center justify-center gap-2"
             >
               {images.map((image, index) => (
@@ -476,8 +509,9 @@ function PriceBlock({
               <span className="sr-only">Regular price: </span>
               {formatPrice(compareAt)}
             </s>
-            <span className="text-sale text-sm font-medium" aria-label={`Save ${percent}%`}>
-              (-{percent}%)
+            <span className="text-sale text-sm font-medium">
+              <span aria-hidden="true">(-{percent}%)</span>
+              <span className="sr-only">Save {percent}%</span>
             </span>
           </>
         ) : (
@@ -537,7 +571,41 @@ function isPlainActivation(event: MouseEvent<HTMLAnchorElement>) {
   );
 }
 
-function VariantOptions({ product }: { product: ProductData }) {
+type OptionChoice = { name: string; value: string; productHandle: string };
+
+/**
+ * The status message for the option value the shopper last chose. It waits until the page
+ * has resolved that choice to a variant (straight away, or after a cross-product navigation),
+ * so it reads out the price the page now shows.
+ */
+function useVariantAnnouncement(product: ProductData, selectedVariant: ProductVariant | null) {
+  const [choice, setChoice] = useState<OptionChoice | null>(null);
+  const [message, setMessage] = useState("");
+
+  // Adjusted during render rather than in an effect, so the message and the new price land
+  // in the same commit (react.dev, "You Might Not Need an Effect").
+  if (
+    choice &&
+    selectedVariant &&
+    product.handle === choice.productHandle &&
+    selectedVariant.selectedOptions.some(
+      (option) => option.name === choice.name && option.value === choice.value,
+    )
+  ) {
+    setChoice(null);
+    setMessage(variantSelectedMessage(choice, selectedVariant));
+  }
+
+  return { message, onChoose: setChoice };
+}
+
+function VariantOptions({
+  product,
+  onChoose,
+}: {
+  product: ProductData;
+  onChoose: (choice: OptionChoice) => void;
+}) {
   const { options, register } = useProductForm();
   const swatches = useMemo(() => buildSwatchLookup(product), [product]);
   const location = useLocation();
@@ -556,7 +624,7 @@ function VariantOptions({ product }: { product: ProductData }) {
               {option.name}
               {selectedValue ? `: ${selectedValue}` : ""}
             </legend>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={option.name}>
+            <div className="flex flex-wrap gap-2">
               {option.values.map((variantOption) => {
                 const valueName = variantOption.name;
                 const registered = register("optionValue", {
@@ -618,8 +686,7 @@ function VariantOptions({ product }: { product: ProductData }) {
                       type="button"
                       disabled
                       className={className}
-                      aria-label={renderSwatches ? valueName : undefined}
-                      aria-pressed={variantOption.selected}
+                      aria-current={variantOption.selected ? "true" : undefined}
                       data-testid={testId}
                     >
                       {content}
@@ -638,21 +705,22 @@ function VariantOptions({ product }: { product: ProductData }) {
                     replace={!isCrossProduct}
                     preventScrollReset
                     className={className}
-                    aria-label={renderSwatches ? valueName : undefined}
                     aria-current={variantOption.selected ? "true" : undefined}
                     data-testid={testId}
-                    onClick={
-                      isCrossProduct
-                        ? undefined
-                        : (event) => {
-                            if (!isPlainActivation(event)) return;
-                            registered.onClick();
-                            // onSelect has already navigated with the provider's replace
-                            // and revalidation settings. Letting Link navigate too would
-                            // refetch the loader that a resolved selection just skipped.
-                            event.preventDefault();
-                          }
-                    }
+                    onClick={(event) => {
+                      if (!isPlainActivation(event)) return;
+                      onChoose({
+                        name: option.name,
+                        value: valueName,
+                        productHandle: variantOption.handle,
+                      });
+                      if (isCrossProduct) return;
+                      registered.onClick();
+                      // onSelect has already navigated with the provider's replace
+                      // and revalidation settings. Letting Link navigate too would
+                      // refetch the loader that a resolved selection just skipped.
+                      event.preventDefault();
+                    }}
                   >
                     {content}
                   </Link>
@@ -734,19 +802,34 @@ function AddToCart({
 }) {
   const { options, register, formProps, errors, pending } = useProductForm();
   const addable = canAddToCart(product, options);
+  // aria-disabled, never `disabled`: disabling the focused button drops focus to <body>, and
+  // the cart drawer then hands focus back to <body> when it closes. A sold-out button also
+  // stays in the tab order, so screen-reader users find it and hear why they can't add.
+  const unavailable = !addable || pending;
   const buttonText = addable ? "Add to cart" : selectedVariant ? "Sold out" : "Select options";
 
   return (
     <>
-      <form {...formProps({ afterSubmit: openCartDrawer })} id="product-form">
+      <form
+        {...formProps({
+          beforeSubmit: (event) => {
+            if (unavailable) event.preventDefault();
+          },
+          afterSubmit: openCartDrawer,
+        })}
+        id="product-form"
+      >
         <input type="hidden" {...register("merchandiseId", {})} />
         <div className="mt-6 flex items-stretch gap-3">
           <QuantitySelector quantity={quantity} setQuantity={setQuantity} />
           <button
             {...register("addToCart", {})}
+            // Only a submit button when it can add: before JavaScript loads, nothing else
+            // stops the form posting a sold-out variant.
+            type={addable ? "submit" : "button"}
             id="product-add-to-cart"
-            className="rounded-button button-primary focus-visible:outline-accent inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 px-4 text-[0.9375rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.98]"
-            disabled={!addable || pending}
+            className="rounded-button button-primary focus-visible:outline-accent inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 px-4 text-[0.9375rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.98] aria-disabled:active:scale-100"
+            aria-disabled={unavailable || undefined}
             data-testid="add-to-cart"
           >
             {buttonText}
@@ -845,7 +928,13 @@ function DetailRow({
   );
 }
 
-function ProductDetailsAccordion({ product, details }: { product: ProductData; details: ProductDetails }) {
+function ProductDetailsAccordion({
+  product,
+  details,
+}: {
+  product: ProductData;
+  details: ProductDetails;
+}) {
   const rows: { key: string; title: string; content: ReactNode }[] = [];
 
   if (details.benefits.length > 0) {
@@ -856,7 +945,10 @@ function ProductDetailsAccordion({ product, details }: { product: ProductData; d
         <ul role="list" className="grid gap-2.5">
           {details.benefits.map((benefit) => (
             <li key={benefit} className="flex gap-3">
-              <span className="bg-on-surface/40 mt-[0.55em] size-2 shrink-0 rounded-full" aria-hidden="true" />
+              <span
+                className="bg-on-surface/40 mt-[0.55em] size-2 shrink-0 rounded-full"
+                aria-hidden="true"
+              />
               <span>{benefit}</span>
             </li>
           ))}
@@ -887,7 +979,10 @@ function ProductDetailsAccordion({ product, details }: { product: ProductData; d
       key: "description",
       title: "Description",
       content: product.descriptionHtml ? (
-        <div className="pw-prose !text-[0.9375rem]" dangerouslySetInnerHTML={{ __html: product.descriptionHtml }} />
+        <div
+          className="pw-prose !text-[0.9375rem]"
+          dangerouslySetInnerHTML={{ __html: product.descriptionHtml }}
+        />
       ) : (
         <p>{product.description}</p>
       ),
@@ -933,7 +1028,11 @@ function ProductDetailsAccordion({ product, details }: { product: ProductData; d
     <div className="border-border border-b">
       <h2 className="sr-only">Product details</h2>
       {rows.map((row, index) => (
-        <DetailRow key={row.key} title={row.title} defaultOpen={index === 0 && row.key !== "delivery"}>
+        <DetailRow
+          key={row.key}
+          title={row.title}
+          defaultOpen={index === 0 && row.key !== "delivery"}
+        >
           {row.content}
         </DetailRow>
       ))}
@@ -953,6 +1052,7 @@ function ProductInfo({
   breadcrumbCollection: BreadcrumbCollection;
 }) {
   const [quantity, setQuantity] = useState(1);
+  const variantAnnouncement = useVariantAnnouncement(product, selectedVariant);
   const descriptor = productDescriptor(product);
   const summary =
     product.summary?.value?.trim() ||
@@ -965,20 +1065,24 @@ function ProductInfo({
         <h1 className="font-heading text-on-surface mt-4 text-[clamp(2rem,3.4vw,2.75rem)] leading-[1.04] font-semibold tracking-[-0.025em]">
           {product.title}
         </h1>
-        {descriptor ? <p className="text-on-surface-secondary mt-1.5 text-[0.9375rem]">{descriptor}</p> : null}
+        {descriptor ? (
+          <p className="text-on-surface-secondary mt-1.5 text-[0.9375rem]">{descriptor}</p>
+        ) : null}
         <PriceBlock product={product} selectedVariant={selectedVariant} />
         <InventoryHint selectedVariant={selectedVariant} />
       </div>
 
-      <span className="sr-only" aria-live="polite" id="inventory-status" />
-
       {summary ? (
-        <p className="text-on-surface max-w-[52ch] text-base leading-relaxed text-pretty">{summary}</p>
+        <p className="text-on-surface max-w-[52ch] text-base leading-relaxed text-pretty">
+          {summary}
+        </p>
       ) : null}
 
       <div data-product-form className="border-border border-t pt-6">
-        <span className="sr-only" aria-live="polite" data-add-to-cart-status />
-        <VariantOptions product={product} />
+        <div role="status" className="sr-only">
+          {variantAnnouncement.message}
+        </div>
+        <VariantOptions product={product} onChoose={variantAnnouncement.onChoose} />
         <AddToCart
           product={product}
           quantity={quantity}
@@ -989,7 +1093,10 @@ function ProductInfo({
 
       <ul role="list" className="text-on-surface/85 grid gap-2 text-sm">
         {ASSURANCES.map((assurance, index) => (
-          <li key={index} className="flex items-start gap-2.5 [&_a]:underline [&_a]:underline-offset-2">
+          <li
+            key={index}
+            className="flex items-start gap-2.5 [&_a]:underline [&_a]:underline-offset-2"
+          >
             <CheckIcon className="mt-0.5 size-4 shrink-0" />
             <span>{assurance.content}</span>
           </li>
@@ -1144,7 +1251,10 @@ function RecentlyViewed({ currentHandle }: { currentHandle: string }) {
   if (products.length === 0) return null;
 
   return (
-    <section className="max-w-page px-margin mx-auto w-full pb-20" aria-labelledby="recently-viewed-heading">
+    <section
+      className="max-w-page px-margin mx-auto w-full pb-20"
+      aria-labelledby="recently-viewed-heading"
+    >
       <h2
         id="recently-viewed-heading"
         className="font-heading text-on-surface mb-8 text-[clamp(1.5rem,2.2vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"

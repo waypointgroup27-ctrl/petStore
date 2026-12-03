@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 
-import { CollectionCard } from "~/components/CollectionCard";
+import { CollectionCard, collectionCardImage } from "~/components/CollectionCard";
 import { loadCollectionsPage } from "~/lib/collections";
 import { storefrontClientContext } from "~/lib/storefront";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -55,7 +55,7 @@ function Breadcrumb() {
         <li>
           <Link
             to="/"
-            className="hover:text-on-surface rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-colors"
+            className="hover:text-on-surface rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-[color,background-color]"
           >
             Home
           </Link>
@@ -83,6 +83,9 @@ function CollectionsGrid({ collections }: { collections: readonly CollectionNode
     );
   }
 
+  // The first card with a picture is the largest image above the fold, so it alone loads first.
+  const priorityIndex = collections.findIndex((collection) => collectionCardImage(collection));
+
   return (
     <>
       <h2 className="sr-only">Browse collections</h2>
@@ -90,7 +93,11 @@ function CollectionsGrid({ collections }: { collections: readonly CollectionNode
         <ul role="list" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {collections.map((collection, index) => (
             <li key={collection.handle}>
-              <CollectionCard collection={collection} priority={index === 0} />
+              <CollectionCard
+                collection={collection}
+                productCount={collection.productCount}
+                priority={index === priorityIndex}
+              />
             </li>
           ))}
         </ul>

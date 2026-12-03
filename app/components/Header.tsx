@@ -10,10 +10,6 @@ import { ArrowIcon } from "./Icons";
 import { Wordmark } from "./Logo";
 import { MobileNav, MobileNavTrigger } from "./MobileNav";
 
-function cartCountLabel(count: number) {
-  return count === 1 ? "Cart (1 item)" : `Cart (${count} items)`;
-}
-
 function liveCartCountLabel(count: number) {
   return count === 1 ? "1 item in cart" : `${count} items in cart`;
 }
@@ -56,7 +52,10 @@ function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelle
     >
       <div className="max-w-page px-margin mx-auto grid w-full grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-12 py-10">
         <div className="flex flex-col items-start gap-4">
-          <p className="font-heading text-on-surface text-3xl font-semibold tracking-tight" aria-hidden="true">
+          <p
+            className="font-heading text-on-surface text-3xl font-semibold tracking-tight"
+            aria-hidden="true"
+          >
             {item.title}
           </p>
           <Link to={item.to} className="pw-link-arrow text-on-surface" prefetch="intent">
@@ -69,7 +68,7 @@ function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelle
               <Link
                 to={child.to}
                 prefetch="intent"
-                className="text-on-surface hover:text-on-surface-secondary focus-visible:outline-accent flex min-h-11 items-center text-base no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
+                className="text-on-surface hover:text-on-surface-secondary focus-visible:outline-accent flex min-h-11 items-center text-base no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]"
               >
                 {child.title}
               </Link>
@@ -159,7 +158,11 @@ function DesktopNav({ menu }: { menu: readonly NavItem[] }) {
   if (menu.length === 0) return null;
 
   return (
-    <nav aria-label="Main navigation" className="hidden h-full justify-center lg:flex" data-desktop-nav>
+    <nav
+      aria-label="Main navigation"
+      className="hidden h-full justify-center lg:flex"
+      data-desktop-nav
+    >
       <ul role="list" className="flex h-full items-stretch">
         {menu.map((item) =>
           item.items.length > 0 ? (
@@ -234,25 +237,28 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
           <Link to="/account" className={iconButtonClass} aria-label="Account">
             <img src="/icons/icon-user.svg" alt="" className="size-5" aria-hidden="true" />
           </Link>
+          {/* No aria-label: the name is the visible count plus hidden words ("2 items in
+              cart"), so it starts with the text people see (WCAG 2.5.3). */}
           <Link
             to="/cart"
             className={`${iconButtonClass} -me-2.5 cursor-pointer`}
-            aria-label={cartCountLabel(totalQuantity)}
             aria-controls={CART_DRAWER_ID}
             aria-haspopup="dialog"
             data-testid="cart-trigger"
             onClick={(event) => openDialogFromLinkClick(event, CART_DRAWER_ID)}
           >
-            <span
-              className="relative inline-flex size-5 shrink-0 items-center justify-center"
-              aria-hidden="true"
-            >
-              <img src="/icons/icon-cart.svg" alt="" className="size-5" />
+            <span className="relative inline-flex size-5 shrink-0 items-center justify-center">
+              <img src="/icons/icon-cart.svg" alt="" className="size-5" aria-hidden="true" />
               {totalQuantity > 0 ? (
                 <span className="bg-interactive text-interactive-text absolute end-0 top-0 flex h-[1.125rem] min-w-[1.125rem] translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1 text-[0.6875rem] font-semibold">
                   {displayCount(totalQuantity)}
                 </span>
               ) : null}
+            </span>
+            <span className="sr-only">
+              {totalQuantity === 0
+                ? "Cart, empty"
+                : ` ${totalQuantity === 1 ? "item" : "items"} in cart`}
             </span>
           </Link>
           <span aria-live="polite" aria-atomic="true" className="sr-only">

@@ -3,6 +3,7 @@ import { data, Link, redirect, useLocation, useRouteLoaderData } from "react-rou
 
 import { Wordmark, type WordmarkHandle } from "~/components/Logo";
 import { WORDMARK_OUTLINES } from "~/components/wordmarks.generated";
+import { isCrossSiteRequest } from "~/lib/cross-site";
 import {
   BODY_FONTS,
   clearDesignCookie,
@@ -24,6 +25,7 @@ import {
   type HeroStyleId,
 } from "~/lib/design";
 import { envContext } from "~/lib/env";
+import { safeRedirect } from "~/lib/safe-redirect";
 import { storefrontConfig } from "~/lib/shop";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
@@ -42,21 +44,23 @@ export function meta({ matches }: Route.MetaArgs) {
 
 export async function loader({ context }: Route.LoaderArgs) {
   const domain = context.get(envContext).PUBLIC_STORE_DOMAIN || storefrontConfig.storeDomain;
-  const storeHandle = domain.endsWith(".myshopify.com") ? domain.slice(0, -".myshopify.com".length) : null;
+  const storeHandle = domain.endsWith(".myshopify.com")
+    ? domain.slice(0, -".myshopify.com".length)
+    : null;
   return { storeHandle };
-}
-
-/** Only same-site paths, so the no-JavaScript fallback can't redirect off the store. */
-function safeRedirect(value: FormDataEntryValue | null) {
-  // "//host" and "/\host" are both read by browsers as another site.
-  return typeof value === "string" && /^\/(?![/\\])/.test(value) ? value : "/settings";
 }
 
 /**
  * Saves a preview to this browser's cookie, or clears it ("Reset"). Nothing here
  * changes what other visitors see: store-wide defaults are edited in Shopify admin.
+ * Posts from other sites are refused, so they can't change a visitor's preview or
+ * use the redirect below.
  */
 export async function action({ request }: Route.ActionArgs) {
+  if (isCrossSiteRequest(request)) {
+    throw new Response("Forbidden", { status: 403, statusText: "Forbidden" });
+  }
+
   const form = await request.formData();
   const secure = new URL(request.url).protocol === "https:";
   const headers = new Headers();
@@ -64,13 +68,14 @@ export async function action({ request }: Route.ActionArgs) {
   if (form.get("intent") === "reset") {
     headers.append("Set-Cookie", clearDesignCookie(secure));
   } else {
-    const base = designFromCookie(request.headers.get("Cookie"), FALLBACK_DESIGN) ?? FALLBACK_DESIGN;
+    const base =
+      designFromCookie(request.headers.get("Cookie"), FALLBACK_DESIGN) ?? FALLBACK_DESIGN;
     headers.append("Set-Cookie", serializeDesignCookie(designFromForm(form, base), secure));
   }
 
   // Script-driven saves stay on the page; plain form posts go back where they came from.
   if (form.get("live") === "1") return data({ ok: true }, { headers });
-  return redirect(safeRedirect(form.get("redirectTo")), { headers });
+  return redirect(safeRedirect(form.get("redirectTo"), request.url, "/settings"), { headers });
 }
 
 function useHydrated() {
@@ -128,7 +133,10 @@ function OptionCard({
         </label>
       </div>
       {description ? (
-        <p id={`${id}-description`} className="text-on-surface-secondary -mt-1 text-[0.8125rem] leading-snug">
+        <p
+          id={`${id}-description`}
+          className="text-on-surface-secondary -mt-1 text-[0.8125rem] leading-snug"
+        >
           {description}
         </p>
       ) : null}
@@ -182,9 +190,16 @@ function OptionList({
 }) {
   const id = useId();
   return (
-    <div role={label ? "group" : undefined} aria-labelledby={label ? id : undefined} className="flex flex-col gap-3">
+    <div
+      role={label ? "group" : undefined}
+      aria-labelledby={label ? id : undefined}
+      className="flex flex-col gap-3"
+    >
       {label ? (
-        <h3 id={id} className="text-on-surface-secondary text-xs font-medium tracking-[0.12em] uppercase">
+        <h3
+          id={id}
+          className="text-on-surface-secondary text-xs font-medium tracking-[0.12em] uppercase"
+        >
           {label}
         </h3>
       ) : null}
@@ -204,7 +219,9 @@ function SchemePreview({ swatches }: { swatches: (typeof COLOUR_SCHEMES)[number]
       className="flex aspect-[16/10] flex-col justify-between overflow-hidden rounded-[2px] p-3 ring-1 ring-black/10"
       style={{ background: swatches.surface, color: swatches.ink }}
     >
-      <span className="font-heading text-2xl leading-none font-semibold tracking-[-0.02em]">Aa</span>
+      <span className="font-heading text-2xl leading-none font-semibold tracking-[-0.02em]">
+        Aa
+      </span>
       <span className="flex items-end justify-between gap-2">
         <span
           className="shrink-0 rounded-[2px] px-2 py-1.5 text-[0.6875rem] font-semibold whitespace-nowrap"
@@ -324,13 +341,16 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
     <main id="main-content" tabIndex={-1} className="flex-1" data-design-settings>
       <div className="max-w-page px-margin mx-auto w-full pt-10 pb-20 md:pt-16 md:pb-28">
         <header className="flex max-w-[62ch] flex-col gap-4">
-          <p className="text-on-surface-secondary text-sm font-medium tracking-[0.08em] uppercase">Store design</p>
+          <p className="text-on-surface-secondary text-sm font-medium tracking-[0.08em] uppercase">
+            Store design
+          </p>
           <h1 className="font-heading text-on-surface text-[clamp(2.25rem,4.4vw,3.5rem)] leading-[1.02] font-semibold tracking-[-0.03em]">
             Design settings
           </h1>
           <p className="text-on-surface/80 text-[1.0625rem] leading-relaxed">
-            Try colour schemes, logo styles, fonts and homepage heroes. Each change shows across the whole
-            site straight away, but only in this browser, so customers keep seeing the store defaults.
+            Try colour schemes, logo styles, fonts and homepage heroes. Each change shows across the
+            whole site straight away, but only in this browser, so customers keep seeing the store
+            defaults.
           </p>
         </header>
 
@@ -340,19 +360,25 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
           className="mt-10 flex flex-col gap-12 md:mt-12 md:gap-16"
           onSubmit={(event) => {
             event.preventDefault();
-            const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+            const submitter = (event.nativeEvent as SubmitEvent)
+              .submitter as HTMLButtonElement | null;
             submit(event.currentTarget, submitter?.value === "reset" ? "reset" : undefined);
           }}
         >
           <input type="hidden" name="redirectTo" value={location.pathname} />
 
           <div className="bg-surface-secondary sticky top-[4.5rem] z-10 -mx-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[2px] px-3 py-3 md:top-[5rem]">
-            <p role="status" className="text-on-surface flex items-center gap-2.5 text-sm font-medium">
+            <p
+              role="status"
+              className="text-on-surface flex items-center gap-2.5 text-sm font-medium"
+            >
               <span
                 aria-hidden="true"
                 className={`size-2 shrink-0 rounded-full ${previewing ? "bg-sale" : "bg-on-surface/40"}`}
               />
-              {previewing ? "Previewing your choices in this browser only" : "Showing the store defaults"}
+              {previewing
+                ? "Previewing your choices in this browser only"
+                : "Showing the store defaults"}
             </p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <Link to="/" className="pw-link-arrow text-on-surface">
@@ -384,7 +410,11 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
             intro="Every scheme keeps text, buttons and focus outlines at WCAG AA contrast or better."
           >
             {SCHEME_TONES.map((tone) => (
-              <OptionList key={tone.id} label={tone.label} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+              <OptionList
+                key={tone.id}
+                label={tone.label}
+                columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
+              >
                 {COLOUR_SCHEMES.filter((scheme) => scheme.tone === tone.id).map((scheme) => (
                   <OptionCard
                     key={scheme.id}
@@ -405,7 +435,11 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
             intro="The PAWVEN wordmark in capitals, set in each typeface. It updates in the header, menu and footer."
           >
             {FONT_GROUPS.map((group) => (
-              <OptionList key={group.id} label={group.label} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
+              <OptionList
+                key={group.id}
+                label={group.label}
+                columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-6"
+              >
                 {LOGO_FONTS.filter((font) => font.group === group.id).map((font) => (
                   <OptionCard
                     key={font.id}
@@ -429,7 +463,12 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
             intro="Used for page titles, section headings and product names."
           >
             {FONT_GROUPS.map((group) => (
-              <OptionList key={group.id} label={group.label} columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" deferred>
+              <OptionList
+                key={group.id}
+                label={group.label}
+                columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+                deferred
+              >
                 {HEADING_FONTS.filter((font) => font.group === group.id).map((font) => (
                   <OptionCard
                     key={font.id}
@@ -470,7 +509,10 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
                     label={font.label}
                     checked={current.bodyFont === font.id}
                     preview={
-                      <span className={`${sampleBox} min-h-28 flex-col gap-2`} style={{ fontFamily: font.family }}>
+                      <span
+                        className={`${sampleBox} min-h-28 flex-col gap-2`}
+                        style={{ fontFamily: font.family }}
+                      >
                         <span className="text-[0.9375rem] leading-relaxed">
                           Thoughtfully chosen essentials for dogs, cats and the homes they share.
                         </span>
@@ -508,7 +550,10 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
           </OptionGroup>
         </form>
 
-        <section aria-labelledby="store-defaults-heading" className="border-border mt-16 border-t pt-10 md:mt-20">
+        <section
+          aria-labelledby="store-defaults-heading"
+          className="border-border mt-16 border-t pt-10 md:mt-20"
+        >
           <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
             <div className="flex flex-col items-start gap-4">
               <h2
@@ -519,8 +564,8 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
               </h2>
               <p className="text-on-surface/80 max-w-[52ch] leading-relaxed">
                 Customers always see the store defaults. To give everyone your current choices, open
-                “PAWVEN design settings” in Shopify admin, pick the same names from each list and save.
-                Then reset this preview.
+                “PAWVEN design settings” in Shopify admin, pick the same names from each list and
+                save. Then reset this preview.
               </p>
               {adminUrl ? (
                 <a
@@ -577,7 +622,9 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
                           </span>
                         ) : null}
                       </td>
-                      <td className="text-on-surface-secondary py-3">{optionLabel(field, storeDefaults[field])}</td>
+                      <td className="text-on-surface-secondary py-3">
+                        {optionLabel(field, storeDefaults[field])}
+                      </td>
                     </tr>
                   );
                 })}

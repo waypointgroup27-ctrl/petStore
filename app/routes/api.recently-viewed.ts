@@ -4,6 +4,7 @@ import { gql } from "@shopify/hydrogen";
 
 import { PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
 import { storefrontClientContext } from "~/lib/storefront";
+import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 
 import type { Route } from "./+types/api.recently-viewed";
 
@@ -37,8 +38,11 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       first: handles.length,
       query: handles.map((handle) => `handle:${handle}`).join(" OR "),
     },
+    cache: CATALOGUE_CACHE,
   });
 
-  const byHandle = new Map((data?.products.nodes ?? []).map((product) => [product.handle, product]));
+  const byHandle = new Map(
+    (data?.products.nodes ?? []).map((product) => [product.handle, product]),
+  );
   return { products: handles.flatMap((handle) => byHandle.get(handle) ?? []) };
 }

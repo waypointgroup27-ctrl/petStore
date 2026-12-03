@@ -11,3 +11,6 @@ customer-account-graphql-env.d.ts
 .shopify
 *.tsbuildinfo
 .hydrogen-gql-*.json
+
+# Claude Code agent worktrees: other branches checked out inside the repo
+.claude/worktrees/

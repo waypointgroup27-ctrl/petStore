@@ -43,14 +43,22 @@ export function Wordmark({ className, title = "PAWVEN", decorative = false, font
   // Only when the root loader failed (error page): fall back to live text.
   if (!outline) {
     return (
-      <span className={`font-heading inline-flex items-center font-extrabold tracking-[0.22em] ${className ?? ""}`} {...a11y}>
+      <span
+        className={`font-heading inline-flex items-center font-extrabold tracking-[0.22em] ${className ?? ""}`}
+        {...a11y}
+      >
         PAWVEN
       </span>
     );
   }
 
   return (
-    <svg viewBox={outline.viewBox} className={className} xmlns="http://www.w3.org/2000/svg" {...a11y}>
+    <svg
+      viewBox={outline.viewBox}
+      className={className}
+      xmlns="http://www.w3.org/2000/svg"
+      {...a11y}
+    >
       <path fill="currentColor" d={outline.d} />
     </svg>
   );

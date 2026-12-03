@@ -1,8 +1,9 @@
 import { gql, parseCollectionParams, type StorefrontApi } from "@shopify/hydrogen";
-import type { StorefrontClient } from "@shopify/hydrogen";
 import type { ProductFilter as StorefrontApiProductFilter } from "@shopify/hydrogen/storefront-api-types";
 
 import { PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
+import type { CachedStorefrontClient } from "~/lib/storefront";
+import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 
 export const COLLECTION_PAGE_SIZE = 24;
 
@@ -85,7 +86,7 @@ export async function loadCollectionPage({
   handle,
   request,
 }: {
-  storefrontClient: StorefrontClient;
+  storefrontClient: CachedStorefrontClient;
   handle: string;
   request: Request;
 }) {
@@ -103,7 +104,10 @@ export async function loadCollectionPage({
     reverse: browse.reverse || undefined,
   };
 
-  const { data } = await storefrontClient.graphql(COLLECTION_QUERY, { variables });
+  const { data } = await storefrontClient.graphql(COLLECTION_QUERY, {
+    variables,
+    cache: CATALOGUE_CACHE,
+  });
 
   if (!data?.collection) throw new Response("Collection not found", { status: 404 });
 

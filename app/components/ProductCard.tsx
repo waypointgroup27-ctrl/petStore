@@ -3,11 +3,13 @@ import { Link } from "react-router";
 
 import { useCart, useCartForm } from "~/lib/cart";
 import { openCartDrawer } from "~/lib/cart-drawer";
+import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { compareMoney, formatPrice } from "~/lib/money";
 
 import { BagPlusIcon } from "./Icons";
 
-export const PRODUCT_CARD_FRAGMENT = gql(`
+// Pure, so the browser bundle drops the query text: only loaders use it.
+export const PRODUCT_CARD_FRAGMENT = /* @__PURE__ */ gql(`
   fragment ProductCard on Product {
     handle
     title
@@ -53,7 +55,8 @@ export const PRODUCT_CARD_FRAGMENT = gql(`
   }
 `);
 
-const PRODUCT_CARD_SHAPE_QUERY = gql(
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- only its type is used, below
+const PRODUCT_CARD_SHAPE_QUERY = /* @__PURE__ */ gql(
   `query ProductCardShape { products(first: 1) { nodes { ...ProductCard } } }`,
   [PRODUCT_CARD_FRAGMENT],
 );
@@ -102,8 +105,19 @@ function QuickAdd({ product }: { product: ProductCardData }) {
 
   if (!singleVariant.availableForSale) return null;
 
+  // aria-disabled, never `disabled`: the drawer opens before the add finishes, and closing it
+  // returns focus here. A disabled button can't take it, so focus would fall to <body>.
+  const busy = pendingLines.size > 0;
+
   return (
-    <form {...formProps({ afterSubmit: openCartDrawer })}>
+    <form
+      {...formProps({
+        beforeSubmit: (event) => {
+          if (busy) event.preventDefault();
+        },
+        afterSubmit: openCartDrawer,
+      })}
+    >
       <input type="hidden" {...register("merchandiseId", { value: singleVariant.id })} />
       <input type="hidden" {...register("quantity", { value: 1 })} />
       <button
@@ -111,7 +125,7 @@ function QuickAdd({ product }: { product: ProductCardData }) {
         type="submit"
         className={buttonClass}
         aria-label={`Add ${product.title} to cart`}
-        disabled={pendingLines.size > 0}
+        aria-disabled={busy || undefined}
       >
         <BagPlusIcon />
       </button>
@@ -157,11 +171,20 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         ) : null}
         {hoverImage ? (
           <div className="pointer-events-none absolute inset-0 opacity-0 motion-safe:transition-opacity motion-safe:duration-300 motion-safe:group-hover:opacity-100">
-            <img src={hoverImage.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+            <img
+              src={imageAtWidth(hoverImage.url, 720, 4 / 5)}
+              srcSet={imageSrcSet(hoverImage.url, [360, 540, 720, 960], 4 / 5)}
+              sizes="(min-width: 64rem) 25vw, 50vw"
+              alt=""
+              className="h-full w-full object-cover"
+              loading="lazy"
+            />
           </div>
         ) : null}
         {badge ? (
-          <span className={`${badgeClass} absolute start-2.5 top-2.5 inline-flex items-center font-medium`}>
+          <span
+            className={`${badgeClass} absolute start-2.5 top-2.5 inline-flex items-center font-medium`}
+          >
             {badge}
           </span>
         ) : null}

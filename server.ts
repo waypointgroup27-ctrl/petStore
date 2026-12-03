@@ -1,7 +1,8 @@
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import * as serverBuild from "virtual:react-router/server-build";
 
-import { envContext } from "~/lib/env";
+import { envContext, isStaging } from "~/lib/env";
+import { markNotIndexable } from "~/lib/staging";
 
 /**
  * Export a fetch handler in module format for Oxygen / mini-oxygen.
@@ -34,7 +35,8 @@ export default {
       routerContext.waitUntil = executionContext.waitUntil.bind(executionContext);
 
       const handleRequest = createRequestHandler(serverBuild, process.env.NODE_ENV);
-      return handleRequest(request, routerContext as never);
+      const response = await handleRequest(request, routerContext as never);
+      return isStaging(env) ? markNotIndexable(response) : response;
     } catch (error) {
       console.error(error);
       return new Response("An unexpected error occurred", { status: 500 });

@@ -21,6 +21,7 @@ import {
 } from "~/components/CollectionBrowse";
 import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
+import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { findMenuBranch, type NavItem } from "~/lib/menu";
 import { storefrontClientContext } from "~/lib/storefront";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -33,7 +34,9 @@ export function meta({ data, matches }: Route.MetaArgs) {
   const collection = data?.collection;
   if (!collection) return [{ title: formatPageTitle("Collection", shopName) }];
   const description =
-    collection.seo?.description || collection.description || `Shop ${collection.title} at ${shopName}.`;
+    collection.seo?.description ||
+    collection.description ||
+    `Shop ${collection.title} at ${shopName}.`;
   return [
     { title: collection.seo?.title || formatPageTitle(collection.title, shopName) },
     { name: "description", content: description.slice(0, 160) },
@@ -107,7 +110,7 @@ function Breadcrumb({ collection, branch }: { collection: CollectionData; branch
         <li>
           <Link
             to="/"
-            className="hover:text-on-surface rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-colors"
+            className="hover:text-on-surface rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-[color,background-color]"
           >
             Home
           </Link>
@@ -120,7 +123,7 @@ function Breadcrumb({ collection, branch }: { collection: CollectionData; branch
             <li>
               <Link
                 to={branch.parent.to}
-                className="hover:text-on-surface rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-colors"
+                className="hover:text-on-surface rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-[color,background-color]"
               >
                 {branch.parent.title}
               </Link>
@@ -144,7 +147,7 @@ function SubCollectionLinks({ branch, currentPath }: { branch: MenuBranch; curre
   if (!branch || branch.parent.items.length === 0) return null;
   const { parent } = branch;
   const pillClass =
-    "focus-visible:outline-accent inline-flex min-h-10 items-center rounded-[2px] border px-4 text-sm font-medium whitespace-nowrap no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors";
+    "focus-visible:outline-accent inline-flex min-h-10 items-center rounded-[2px] border px-4 text-sm font-medium whitespace-nowrap no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color]";
   const pill = (active: boolean) =>
     `${pillClass} ${active ? "border-on-surface bg-on-surface text-surface" : "border-border-control text-on-surface hover:border-on-surface"}`;
 
@@ -182,6 +185,10 @@ function SubCollectionLinks({ branch, currentPath }: { branch: MenuBranch; curre
   );
 }
 
+// The hero is the full content width (less 1rem margins) on phones, then a 16rem column from 48rem.
+const HERO_SIZES = "(min-width: 48rem) 16rem, calc(100vw - 2rem)";
+const HERO_WIDTHS = [256, 512, 768, 1024, 1440];
+
 function CollectionHeader({
   collection,
   branch,
@@ -206,7 +213,9 @@ function CollectionHeader({
         {collection.image ? (
           <div className="bg-surface-secondary aspect-landscape rounded-card overflow-hidden">
             <img
-              src={collection.image.url}
+              src={imageAtWidth(collection.image.url, 768, 16 / 9)}
+              srcSet={imageSrcSet(collection.image.url, HERO_WIDTHS, 16 / 9)}
+              sizes={HERO_SIZES}
               alt={collection.image.altText ?? collection.title}
               width={collection.image.width ?? undefined}
               height={collection.image.height ?? undefined}
@@ -222,7 +231,17 @@ function CollectionHeader({
   );
 }
 
-function ProductGrid({ products }: { products: readonly ProductNode[] }) {
+function ProductGrid({
+  products,
+  priorityFirst,
+}: {
+  products: readonly ProductNode[];
+  /**
+   * Give the first card the page's one high-priority image. Only when the collection has no
+   * hero image: the hero gets it otherwise.
+   */
+  priorityFirst: boolean;
+}) {
   if (products.length === 0) return null;
 
   return (
@@ -235,7 +254,7 @@ function ProductGrid({ products }: { products: readonly ProductNode[] }) {
       >
         {products.map((product, index) => (
           <li key={`${product.handle}-${index}`}>
-            <ProductCard product={product} priority={index < 3} />
+            <ProductCard product={product} priority={priorityFirst && index === 0} />
           </li>
         ))}
       </ul>
@@ -269,7 +288,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
     navigation.location?.pathname === location.pathname &&
     navigation.location.search !== location.search;
   const collectionPath = `/collections/${loaderData.collection.handle}`;
-  const { nodes, pageInfo, isLoading, loadMore } = useLoadMore(
+  const { nodes, pageInfo, announcement, isLoading, loadMore } = useLoadMore(
     loaderData.products,
     loaderData.pageInfo,
     loaderData.dataSearch,
@@ -295,7 +314,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
         className={`motion-safe:transition-opacity motion-safe:duration-150 ${isUpdating ? "opacity-60" : "opacity-100"}`}
       >
         {nodes.length > 0 ? (
-          <ProductGrid products={nodes} />
+          <ProductGrid products={nodes} priorityFirst={!loaderData.collection.image} />
         ) : (
           <EmptyState collectionPath={collectionPath} />
         )}
@@ -305,6 +324,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
         loadedCount={nodes.length}
         countLabel={`Showing ${nodes.length} products`}
         isLoading={isLoading}
+        announcement={announcement}
         onLoad={loadMore}
       />
       <FilterDrawer

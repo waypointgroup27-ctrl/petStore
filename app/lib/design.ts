@@ -21,105 +21,195 @@ export const COLOUR_SCHEMES = [
     label: "Warm Natural",
     description: "Cream, oat and forest charcoal",
     tone: "light",
-    swatches: { surface: "#f5f1e9", band: "#d9c9b5", ink: "#353b32", button: "#353b32", buttonText: "#ffffff" },
+    swatches: {
+      surface: "#f5f1e9",
+      band: "#d9c9b5",
+      ink: "#353b32",
+      button: "#353b32",
+      buttonText: "#ffffff",
+    },
   },
   {
     id: "sage",
     label: "Sage",
     description: "Soft sage with deep forest green",
     tone: "light",
-    swatches: { surface: "#eef0e8", band: "#cdd5c3", ink: "#283326", button: "#3c5236", buttonText: "#ffffff" },
+    swatches: {
+      surface: "#eef0e8",
+      band: "#cdd5c3",
+      ink: "#283326",
+      button: "#3c5236",
+      buttonText: "#ffffff",
+    },
   },
   {
     id: "stone",
     label: "Stone",
     description: "Cool stone grey with slate",
     tone: "light",
-    swatches: { surface: "#f3f3f0", band: "#d6d9d4", ink: "#262e33", button: "#2b3439", buttonText: "#ffffff" },
+    swatches: {
+      surface: "#f3f3f0",
+      band: "#d6d9d4",
+      ink: "#262e33",
+      button: "#2b3439",
+      buttonText: "#ffffff",
+    },
   },
   {
     id: "clay",
     label: "Clay",
     description: "Warm sand with terracotta",
     tone: "light",
-    swatches: { surface: "#f7efe6", band: "#e6cdb6", ink: "#3b2a21", button: "#9a4a2e", buttonText: "#ffffff" },
+    swatches: {
+      surface: "#f7efe6",
+      band: "#e6cdb6",
+      ink: "#3b2a21",
+      button: "#9a4a2e",
+      buttonText: "#ffffff",
+    },
   },
   {
     id: "coastal",
     label: "Coastal",
     description: "Sea-salt blue with deep navy",
     tone: "light",
-    swatches: { surface: "#eef3f5", band: "#c9d7df", ink: "#1b2a36", button: "#23415a", buttonText: "#ffffff" },
+    swatches: {
+      surface: "#eef3f5",
+      band: "#c9d7df",
+      ink: "#1b2a36",
+      button: "#23415a",
+      buttonText: "#ffffff",
+    },
   },
   {
     id: "blush",
     label: "Blush",
     description: "Soft blush with plum",
     tone: "light",
-    swatches: { surface: "#f9f1ee", band: "#e8d0c8", ink: "#3a2129", button: "#7a3348", buttonText: "#ffffff" },
+    swatches: {
+      surface: "#f9f1ee",
+      band: "#e8d0c8",
+      ink: "#3a2129",
+      button: "#7a3348",
+      buttonText: "#ffffff",
+    },
   },
   {
     id: "olive",
     label: "Olive",
     description: "Olive grove with deep moss",
     tone: "light",
-    swatches: { surface: "#f3f2e7", band: "#d7d3b2", ink: "#2c3119", button: "#4a5427", buttonText: "#ffffff" },
+    swatches: {
+      surface: "#f3f2e7",
+      band: "#d7d3b2",
+      ink: "#2c3119",
+      button: "#4a5427",
+      buttonText: "#ffffff",
+    },
   },
   {
     id: "lavender",
     label: "Lavender",
     description: "Pale lilac with aubergine",
     tone: "light",
-    swatches: { surface: "#f4f2f7", band: "#d7d0e3", ink: "#2d2340", button: "#4b3a6b", buttonText: "#ffffff" },
+    swatches: {
+      surface: "#f4f2f7",
+      band: "#d7d0e3",
+      ink: "#2d2340",
+      button: "#4b3a6b",
+      buttonText: "#ffffff",
+    },
   },
   {
     id: "honey",
     label: "Honey",
     description: "Butter yellow with toasted brown",
     tone: "light",
-    swatches: { surface: "#faf5e4", band: "#ebd9a3", ink: "#35291b", button: "#6f4e12", buttonText: "#ffffff" },
+    swatches: {
+      surface: "#faf5e4",
+      band: "#ebd9a3",
+      ink: "#35291b",
+      button: "#6f4e12",
+      buttonText: "#ffffff",
+    },
   },
   {
     id: "mono",
     label: "Mono",
     description: "Crisp white with black",
     tone: "light",
-    swatches: { surface: "#ffffff", band: "#e3e3e3", ink: "#111111", button: "#111111", buttonText: "#ffffff" },
+    swatches: {
+      surface: "#ffffff",
+      band: "#e3e3e3",
+      ink: "#111111",
+      button: "#111111",
+      buttonText: "#ffffff",
+    },
   },
   {
     id: "midnight",
     label: "Midnight",
     description: "Dark charcoal with cream",
     tone: "dark",
-    swatches: { surface: "#1e221c", band: "#2f352b", ink: "#f2ede3", button: "#f2ede3", buttonText: "#1e221c" },
+    swatches: {
+      surface: "#1e221c",
+      band: "#2f352b",
+      ink: "#f2ede3",
+      button: "#f2ede3",
+      buttonText: "#1e221c",
+    },
   },
   {
     id: "navy",
     label: "Navy",
     description: "Deep navy with sand",
     tone: "dark",
-    swatches: { surface: "#15202b", band: "#243340", ink: "#efe7da", button: "#efe7da", buttonText: "#15202b" },
+    swatches: {
+      surface: "#15202b",
+      band: "#243340",
+      ink: "#efe7da",
+      button: "#efe7da",
+      buttonText: "#15202b",
+    },
   },
   {
     id: "espresso",
     label: "Espresso",
     description: "Dark roast with caramel",
     tone: "dark",
-    swatches: { surface: "#221a15", band: "#372c24", ink: "#f1e6d8", button: "#e7c79c", buttonText: "#221a15" },
+    swatches: {
+      surface: "#221a15",
+      band: "#372c24",
+      ink: "#f1e6d8",
+      button: "#e7c79c",
+      buttonText: "#221a15",
+    },
   },
   {
     id: "forest",
     label: "Forest",
     description: "Deep pine with soft mint",
     tone: "dark",
-    swatches: { surface: "#13221b", band: "#22362b", ink: "#e9efe4", button: "#cfe2c3", buttonText: "#13221b" },
+    swatches: {
+      surface: "#13221b",
+      band: "#22362b",
+      ink: "#e9efe4",
+      button: "#cfe2c3",
+      buttonText: "#13221b",
+    },
   },
   {
     id: "noir",
     label: "Noir",
     description: "Near-black with white",
     tone: "dark",
-    swatches: { surface: "#121212", band: "#262626", ink: "#f5f5f5", button: "#f5f5f5", buttonText: "#121212" },
+    swatches: {
+      surface: "#121212",
+      band: "#262626",
+      ink: "#f5f5f5",
+      button: "#f5f5f5",
+      buttonText: "#121212",
+    },
   },
 ] as const;
 
@@ -173,61 +263,228 @@ const SERIF_FALLBACK = "ui-serif, Georgia, serif";
 
 /** Each family is self-hosted through its @fontsource-variable package (imported in app.css). */
 export const HEADING_FONTS = [
-  { id: "epilogue", label: "Epilogue", group: "sans", family: `"Epilogue Variable", ${SANS_FALLBACK}` },
-  { id: "manrope", label: "Manrope", group: "sans", family: `"Manrope Variable", ${SANS_FALLBACK}` },
-  { id: "plus-jakarta-sans", label: "Plus Jakarta Sans", group: "sans", family: `"Plus Jakarta Sans Variable", ${SANS_FALLBACK}` },
+  {
+    id: "epilogue",
+    label: "Epilogue",
+    group: "sans",
+    family: `"Epilogue Variable", ${SANS_FALLBACK}`,
+  },
+  {
+    id: "manrope",
+    label: "Manrope",
+    group: "sans",
+    family: `"Manrope Variable", ${SANS_FALLBACK}`,
+  },
+  {
+    id: "plus-jakarta-sans",
+    label: "Plus Jakarta Sans",
+    group: "sans",
+    family: `"Plus Jakarta Sans Variable", ${SANS_FALLBACK}`,
+  },
   { id: "outfit", label: "Outfit", group: "sans", family: `"Outfit Variable", ${SANS_FALLBACK}` },
-  { id: "space-grotesk", label: "Space Grotesk", group: "sans", family: `"Space Grotesk Variable", ${SANS_FALLBACK}` },
-  { id: "dm-sans", label: "DM Sans", group: "sans", family: `"DM Sans Variable", ${SANS_FALLBACK}` },
+  {
+    id: "space-grotesk",
+    label: "Space Grotesk",
+    group: "sans",
+    family: `"Space Grotesk Variable", ${SANS_FALLBACK}`,
+  },
+  {
+    id: "dm-sans",
+    label: "DM Sans",
+    group: "sans",
+    family: `"DM Sans Variable", ${SANS_FALLBACK}`,
+  },
   { id: "sora", label: "Sora", group: "sans", family: `"Sora Variable", ${SANS_FALLBACK}` },
-  { id: "bricolage-grotesque", label: "Bricolage Grotesque", group: "sans", family: `"Bricolage Grotesque Variable", ${SANS_FALLBACK}` },
+  {
+    id: "bricolage-grotesque",
+    label: "Bricolage Grotesque",
+    group: "sans",
+    family: `"Bricolage Grotesque Variable", ${SANS_FALLBACK}`,
+  },
   { id: "lexend", label: "Lexend", group: "sans", family: `"Lexend Variable", ${SANS_FALLBACK}` },
-  { id: "urbanist", label: "Urbanist", group: "sans", family: `"Urbanist Variable", ${SANS_FALLBACK}` },
-  { id: "montserrat", label: "Montserrat", group: "sans", family: `"Montserrat Variable", ${SANS_FALLBACK}` },
-  { id: "raleway", label: "Raleway", group: "sans", family: `"Raleway Variable", ${SANS_FALLBACK}` },
-  { id: "red-hat-display", label: "Red Hat Display", group: "sans", family: `"Red Hat Display Variable", ${SANS_FALLBACK}` },
-  { id: "josefin-sans", label: "Josefin Sans", group: "sans", family: `"Josefin Sans Variable", ${SANS_FALLBACK}` },
-  { id: "fraunces", label: "Fraunces", group: "serif", family: `"Fraunces Variable", ${SERIF_FALLBACK}` },
-  { id: "playfair-display", label: "Playfair Display", group: "serif", family: `"Playfair Display Variable", ${SERIF_FALLBACK}` },
-  { id: "cormorant-garamond", label: "Cormorant Garamond", group: "serif", family: `"Cormorant Garamond Variable", ${SERIF_FALLBACK}` },
+  {
+    id: "urbanist",
+    label: "Urbanist",
+    group: "sans",
+    family: `"Urbanist Variable", ${SANS_FALLBACK}`,
+  },
+  {
+    id: "montserrat",
+    label: "Montserrat",
+    group: "sans",
+    family: `"Montserrat Variable", ${SANS_FALLBACK}`,
+  },
+  {
+    id: "raleway",
+    label: "Raleway",
+    group: "sans",
+    family: `"Raleway Variable", ${SANS_FALLBACK}`,
+  },
+  {
+    id: "red-hat-display",
+    label: "Red Hat Display",
+    group: "sans",
+    family: `"Red Hat Display Variable", ${SANS_FALLBACK}`,
+  },
+  {
+    id: "josefin-sans",
+    label: "Josefin Sans",
+    group: "sans",
+    family: `"Josefin Sans Variable", ${SANS_FALLBACK}`,
+  },
+  {
+    id: "fraunces",
+    label: "Fraunces",
+    group: "serif",
+    family: `"Fraunces Variable", ${SERIF_FALLBACK}`,
+  },
+  {
+    id: "playfair-display",
+    label: "Playfair Display",
+    group: "serif",
+    family: `"Playfair Display Variable", ${SERIF_FALLBACK}`,
+  },
+  {
+    id: "cormorant-garamond",
+    label: "Cormorant Garamond",
+    group: "serif",
+    family: `"Cormorant Garamond Variable", ${SERIF_FALLBACK}`,
+  },
   { id: "lora", label: "Lora", group: "serif", family: `"Lora Variable", ${SERIF_FALLBACK}` },
-  { id: "newsreader", label: "Newsreader", group: "serif", family: `"Newsreader Variable", ${SERIF_FALLBACK}` },
-  { id: "bodoni-moda", label: "Bodoni Moda", group: "serif", family: `"Bodoni Moda Variable", ${SERIF_FALLBACK}` },
-  { id: "nunito", label: "Nunito", group: "rounded", family: `"Nunito Variable", ${SANS_FALLBACK}` },
-  { id: "fredoka", label: "Fredoka", group: "rounded", family: `"Fredoka Variable", ${SANS_FALLBACK}` },
+  {
+    id: "newsreader",
+    label: "Newsreader",
+    group: "serif",
+    family: `"Newsreader Variable", ${SERIF_FALLBACK}`,
+  },
+  {
+    id: "bodoni-moda",
+    label: "Bodoni Moda",
+    group: "serif",
+    family: `"Bodoni Moda Variable", ${SERIF_FALLBACK}`,
+  },
+  {
+    id: "nunito",
+    label: "Nunito",
+    group: "rounded",
+    family: `"Nunito Variable", ${SANS_FALLBACK}`,
+  },
+  {
+    id: "fredoka",
+    label: "Fredoka",
+    group: "rounded",
+    family: `"Fredoka Variable", ${SANS_FALLBACK}`,
+  },
   { id: "syne", label: "Syne", group: "rounded", family: `"Syne Variable", ${SANS_FALLBACK}` },
-  { id: "unbounded", label: "Unbounded", group: "rounded", family: `"Unbounded Variable", ${SANS_FALLBACK}` },
+  {
+    id: "unbounded",
+    label: "Unbounded",
+    group: "rounded",
+    family: `"Unbounded Variable", ${SANS_FALLBACK}`,
+  },
 ] as const;
 
 export const BODY_FONTS = [
-  { id: "dm-sans", label: "DM Sans", group: "sans", family: `"DM Sans Variable", ${SANS_FALLBACK}` },
+  {
+    id: "dm-sans",
+    label: "DM Sans",
+    group: "sans",
+    family: `"DM Sans Variable", ${SANS_FALLBACK}`,
+  },
   { id: "inter", label: "Inter", group: "sans", family: `"Inter Variable", ${SANS_FALLBACK}` },
-  { id: "manrope", label: "Manrope", group: "sans", family: `"Manrope Variable", ${SANS_FALLBACK}` },
-  { id: "plus-jakarta-sans", label: "Plus Jakarta Sans", group: "sans", family: `"Plus Jakarta Sans Variable", ${SANS_FALLBACK}` },
-  { id: "figtree", label: "Figtree", group: "sans", family: `"Figtree Variable", ${SANS_FALLBACK}` },
+  {
+    id: "manrope",
+    label: "Manrope",
+    group: "sans",
+    family: `"Manrope Variable", ${SANS_FALLBACK}`,
+  },
+  {
+    id: "plus-jakarta-sans",
+    label: "Plus Jakarta Sans",
+    group: "sans",
+    family: `"Plus Jakarta Sans Variable", ${SANS_FALLBACK}`,
+  },
+  {
+    id: "figtree",
+    label: "Figtree",
+    group: "sans",
+    family: `"Figtree Variable", ${SANS_FALLBACK}`,
+  },
   { id: "outfit", label: "Outfit", group: "sans", family: `"Outfit Variable", ${SANS_FALLBACK}` },
-  { id: "nunito-sans", label: "Nunito Sans", group: "sans", family: `"Nunito Sans Variable", ${SANS_FALLBACK}` },
-  { id: "work-sans", label: "Work Sans", group: "sans", family: `"Work Sans Variable", ${SANS_FALLBACK}` },
-  { id: "source-sans-3", label: "Source Sans 3", group: "sans", family: `"Source Sans 3 Variable", ${SANS_FALLBACK}` },
+  {
+    id: "nunito-sans",
+    label: "Nunito Sans",
+    group: "sans",
+    family: `"Nunito Sans Variable", ${SANS_FALLBACK}`,
+  },
+  {
+    id: "work-sans",
+    label: "Work Sans",
+    group: "sans",
+    family: `"Work Sans Variable", ${SANS_FALLBACK}`,
+  },
+  {
+    id: "source-sans-3",
+    label: "Source Sans 3",
+    group: "sans",
+    family: `"Source Sans 3 Variable", ${SANS_FALLBACK}`,
+  },
   { id: "rubik", label: "Rubik", group: "sans", family: `"Rubik Variable", ${SANS_FALLBACK}` },
   { id: "karla", label: "Karla", group: "sans", family: `"Karla Variable", ${SANS_FALLBACK}` },
   { id: "lexend", label: "Lexend", group: "sans", family: `"Lexend Variable", ${SANS_FALLBACK}` },
-  { id: "albert-sans", label: "Albert Sans", group: "sans", family: `"Albert Sans Variable", ${SANS_FALLBACK}` },
-  { id: "public-sans", label: "Public Sans", group: "sans", family: `"Public Sans Variable", ${SANS_FALLBACK}` },
+  {
+    id: "albert-sans",
+    label: "Albert Sans",
+    group: "sans",
+    family: `"Albert Sans Variable", ${SANS_FALLBACK}`,
+  },
+  {
+    id: "public-sans",
+    label: "Public Sans",
+    group: "sans",
+    family: `"Public Sans Variable", ${SANS_FALLBACK}`,
+  },
   { id: "mulish", label: "Mulish", group: "sans", family: `"Mulish Variable", ${SANS_FALLBACK}` },
   { id: "onest", label: "Onest", group: "sans", family: `"Onest Variable", ${SANS_FALLBACK}` },
-  { id: "atkinson-hyperlegible-next", label: "Atkinson Hyperlegible Next", group: "sans", family: `"Atkinson Hyperlegible Next Variable", ${SANS_FALLBACK}` },
+  {
+    id: "atkinson-hyperlegible-next",
+    label: "Atkinson Hyperlegible Next",
+    group: "sans",
+    family: `"Atkinson Hyperlegible Next Variable", ${SANS_FALLBACK}`,
+  },
   { id: "lora", label: "Lora", group: "serif", family: `"Lora Variable", ${SERIF_FALLBACK}` },
-  { id: "literata", label: "Literata", group: "serif", family: `"Literata Variable", ${SERIF_FALLBACK}` },
-  { id: "nunito", label: "Nunito", group: "rounded", family: `"Nunito Variable", ${SANS_FALLBACK}` },
+  {
+    id: "literata",
+    label: "Literata",
+    group: "serif",
+    family: `"Literata Variable", ${SERIF_FALLBACK}`,
+  },
+  {
+    id: "nunito",
+    label: "Nunito",
+    group: "rounded",
+    family: `"Nunito Variable", ${SANS_FALLBACK}`,
+  },
 ] as const;
 
 export const HERO_STYLES = [
-  { id: "split", label: "Split", description: "Text on one side, the photo filling the other half." },
+  {
+    id: "split",
+    label: "Split",
+    description: "Text on one side, the photo filling the other half.",
+  },
   { id: "arch", label: "Arch", description: "Text beside the photo, framed in an arch." },
-  { id: "full-bleed", label: "Full-bleed", description: "The photo fills the screen with the headline over it." },
+  {
+    id: "full-bleed",
+    label: "Full-bleed",
+    description: "The photo fills the screen with the headline over it.",
+  },
   { id: "editorial", label: "Editorial", description: "A large headline with a wide photo below." },
-  { id: "shop-by-pet", label: "Shop by pet", description: "Dogs and cats side by side, from the two hero panels." },
+  {
+    id: "shop-by-pet",
+    label: "Shop by pet",
+    description: "Dogs and cats side by side, from the two hero panels.",
+  },
 ] as const;
 
 type OptionId<T extends readonly { id: string }[]> = T[number]["id"];
@@ -295,12 +552,17 @@ function slug(value: string) {
 function matchOption<F extends DesignField>(field: F, raw: unknown): DesignSettings[F] | null {
   if (typeof raw !== "string" || raw.length === 0 || raw.length > 64) return null;
   const wanted = slug(raw);
-  const option = (DESIGN_OPTIONS[field] as readonly { id: string }[]).find(({ id }) => id === wanted);
+  const option = (DESIGN_OPTIONS[field] as readonly { id: string }[]).find(
+    ({ id }) => id === wanted,
+  );
   return option ? (option.id as DesignSettings[F]) : null;
 }
 
 /** Reads any subset of fields from a record of raw values, keeping `base` for the rest. */
-export function mergeDesign(base: DesignSettings, read: (field: DesignField) => unknown): DesignSettings {
+export function mergeDesign(
+  base: DesignSettings,
+  read: (field: DesignField) => unknown,
+): DesignSettings {
   const next = { ...base };
   for (const field of DESIGN_FIELDS) {
     const value = matchOption(field, read(field));
@@ -322,7 +584,10 @@ function readCookie(header: string | null, name: string): string | null {
   return null;
 }
 
-export function designFromCookie(header: string | null, base: DesignSettings): DesignSettings | null {
+export function designFromCookie(
+  header: string | null,
+  base: DesignSettings,
+): DesignSettings | null {
   const raw = readCookie(header, DESIGN_COOKIE);
   if (!raw) return null;
   try {
@@ -335,20 +600,27 @@ export function designFromCookie(header: string | null, base: DesignSettings): D
 
 export function serializeDesignCookie(settings: DesignSettings, secure: boolean) {
   const value = encodeURIComponent(new URLSearchParams(settings).toString());
-  return `${DESIGN_COOKIE}=${value}; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax${secure ? "; Secure" : ""}`;
+  return `${DESIGN_COOKIE}=${value}; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax; HttpOnly${secure ? "; Secure" : ""}`;
 }
 
 export function clearDesignCookie(secure: boolean) {
-  return `${DESIGN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure ? "; Secure" : ""}`;
+  return `${DESIGN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly${secure ? "; Secure" : ""}`;
 }
 
-export function resolveDesign(storeDefaults: DesignSettings, cookieHeader: string | null): DesignState {
+export function resolveDesign(
+  storeDefaults: DesignSettings,
+  cookieHeader: string | null,
+): DesignState {
   const preview = designFromCookie(cookieHeader, storeDefaults);
   return { current: preview ?? storeDefaults, storeDefaults, previewing: preview !== null };
 }
 
 export function optionLabel<F extends DesignField>(field: F, id: DesignSettings[F]): string {
-  return (DESIGN_OPTIONS[field] as readonly { id: string; label: string }[]).find((option) => option.id === id)?.label ?? id;
+  return (
+    (DESIGN_OPTIONS[field] as readonly { id: string; label: string }[]).find(
+      (option) => option.id === id,
+    )?.label ?? id
+  );
 }
 
 export function schemeTone(id: ColourSchemeId): SchemeTone {
@@ -358,7 +630,8 @@ export function schemeTone(id: ColourSchemeId): SchemeTone {
 /** CSS font-family stacks for the current choices, set as --font-heading / --font-body on <html>. */
 export function fontFamilies(settings: DesignSettings) {
   return {
-    heading: (HEADING_FONTS.find((font) => font.id === settings.headingFont) ?? HEADING_FONTS[0]).family,
+    heading: (HEADING_FONTS.find((font) => font.id === settings.headingFont) ?? HEADING_FONTS[0])
+      .family,
     body: (BODY_FONTS.find((font) => font.id === settings.bodyFont) ?? BODY_FONTS[0]).family,
   };
 }
@@ -371,7 +644,11 @@ export function fontFamilies(settings: DesignSettings) {
 export function useDesignState(): DesignState {
   const root = useRouteLoaderData("root") as { design?: DesignState } | undefined;
   const fetcher = useFetcher({ key: DESIGN_FETCHER_KEY });
-  const state = root?.design ?? { current: FALLBACK_DESIGN, storeDefaults: FALLBACK_DESIGN, previewing: false };
+  const state = root?.design ?? {
+    current: FALLBACK_DESIGN,
+    storeDefaults: FALLBACK_DESIGN,
+    previewing: false,
+  };
   const pending = fetcher.formData;
 
   if (!pending) return state;

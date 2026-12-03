@@ -1,3 +1,9 @@
+> **Before any change, review, PR or merge, read [ENGINEERING.md](ENGINEERING.md) and follow it. If a request conflicts with it, say so before proceeding.**
+>
+> It is this project's workflow and code standard: commands, the check-before-push rule (`npm run check`, `npm run a11y`), PR and commit conventions, semantic HTML, WCAG 2.2 AA accessibility, testing, security, performance budgets, and which skills to use.
+
+@ENGINEERING.md
+
 # Shopify Hydrogen development
 
 This storefront is scaffolded from Shopify's Hydrogen React Router template. See the README for framework-specific details.
