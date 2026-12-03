@@ -42,10 +42,10 @@ Read this file before you:
 1. **Every target is at least 44 × 44 CSS px**, on every breakpoint, for mouse as well as touch. "At least 44 × 44" means a 44px square fits entirely inside the clickable box. That's how the Understanding document measures the 24px minimum, and we measure 44 the same way.
 2. **Icon-only buttons are 48 × 48.** That covers the header (menu, search, account, cart), drawer and dialog close buttons, quantity steppers, remove, carousel and gallery arrows, and quick add.
    - Header, drawer and dialog icons use a 24px glyph (`size-icon-target` and `size-icon-glyph` in `app/tokens.css`).
-   - Small symbols inside a control (plus, minus, trash, chevrons) may be 20px, but the box is still 48.
+   - Small symbols inside a control (plus, minus, trash, chevrons, the quick-add bag) may be 14–20px, but the box is still 48.
    - The icon should look its size too. A 20px glyph in a 44px box reads as small, and people aim at what they see.
 3. **Targets never overlap.**
-4. **Grow the hit area, not the glyph.** Use padding, `min-h-*`/`min-w-*`, or a positioned `::after`. A product card's title link stretches over the whole card this way.
+4. **Grow the hit area, not the glyph.** Use padding, `min-h-*`/`min-w-*`, or a positioned `::after`. A product card's title link stretches over the whole card this way. Prefer a real box: a `::after` that reaches outside its element can cover a neighbouring target.
 5. **A label is part of its control's target.** Clicking a `<label>` activates its checkbox or radio, so measure the label and input together.
 6. **Exceptions are only the ones 2.5.5 allows:**
    - links inside a sentence or block of text;
@@ -262,7 +262,7 @@ N/A means it doesn't apply to anything on the site today. Re-check when that cha
 
 **The desktop menu needs room.** Each top-level item with a sub-menu has its own 48px disclosure button, so the full desktop menu starts at `xl` (80rem, 1280px at the default font size). Below that the header uses the menu button. At a larger default font size, `xl` moves up too, so the menu button takes over instead of the menu overflowing.
 
-**Text links with an underline** (`.pw-link-arrow` in `app/app.css`) keep their tight underline and get the 44px height from an invisible, centred `::after`.
+**Text links with an underline** (`.pw-link-arrow` in `app/app.css`) are 44px boxes themselves, with the underline painted just under the text (a 1px background gradient), so it still hugs the words. An invisible `::after` that reaches outside the box was tried first and dropped: when links wrap onto two rows, the hit areas overlapped their neighbours.
 
 **Don't:**
 

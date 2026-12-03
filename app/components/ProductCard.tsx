@@ -198,7 +198,7 @@ export function ProductCard({ product, eager = false, priority = false }: Produc
         <h3 className="text-on-surface text-base leading-snug">
           <Link
             to={`/products/${product.handle}`}
-            className="card-link text-on-surface no-underline"
+            className="card-link text-on-surface wrap-anywhere no-underline"
             prefetch="intent"
           >
             {product.title}

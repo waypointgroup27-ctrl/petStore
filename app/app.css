@@ -209,13 +209,16 @@ body:has(.drawer-left[open]) {
     box-shadow: none;
   }
 
-  /* Text link with a trailing arrow that nudges on hover. */
+  /* Text link with a trailing arrow that nudges on hover. The box itself is the 44px target
+     (docs/accessibility.md §2.2), so flex gaps keep neighbouring links apart; the underline is
+     painted just under the text, so it still hugs the words. */
   .pw-link-arrow {
     display: inline-flex;
     align-items: center;
     gap: 0.5em;
-    padding-block-end: 2px;
-    border-block-end: 1px solid currentColor;
+    min-block-size: 2.75rem;
+    background: linear-gradient(currentColor, currentColor) no-repeat left calc(50% + 0.8em) / 100%
+      1px;
     font-weight: 500;
     font-size: 0.9375rem;
     line-height: 1.2;
@@ -709,22 +712,6 @@ html {
   .filter-checkbox,
   .filter-swatch {
     border-color: var(--color-border-control);
-  }
-
-  /* Text links with arrows keep their tight underline but get a 44px-tall target (2.5.5,
-     docs/accessibility.md §2.2): an invisible ::after, centred on the link, at least 2.75rem tall. */
-  .pw-link-arrow {
-    position: relative;
-    padding-block: 0.1875rem;
-  }
-
-  .pw-link-arrow::after {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    top: 50%;
-    height: max(100%, 2.75rem);
-    translate: 0 -50%;
   }
 }
 

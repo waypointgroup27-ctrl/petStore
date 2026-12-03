@@ -62,7 +62,7 @@ export function CartErrorBanner({
         </div>
         <button
           type="button"
-          className="button-ghost focus-visible:outline-accent rounded px-2 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="button-ghost focus-visible:outline-accent inline-flex min-h-11 min-w-11 items-center justify-center rounded px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
           onClick={() => {
             document.getElementById(focusAfterDismiss)?.focus();
             setDismissal(dismissCartBannerMessages(dismissal, messages));

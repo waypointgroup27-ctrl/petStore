@@ -339,20 +339,28 @@ function measureTargets(scopeSelector) {
     const details = el.closest("details:not([open])");
     if (details && el !== details.querySelector(":scope > summary")) continue;
     if (el.matches(":disabled") || inSentence(el)) continue;
+    // A visually hidden checkbox or radio is tapped through its label, so measure the label.
+    let subject = el;
     let rect = el.getBoundingClientRect();
-    const style = getComputedStyle(el);
+    if ((rect.width <= 1 || rect.height <= 1) && el.labels?.length) {
+      subject = el.labels[0];
+      rect = subject.getBoundingClientRect();
+    }
+    const style = getComputedStyle(subject);
     if (rect.width <= 1 || rect.height <= 1 || style.visibility === "hidden") continue;
-    el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
-    rect = el.getBoundingClientRect();
-    const iconOnly = !letters(el) && el.querySelector("img, svg") !== null;
+    subject.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+    rect = subject.getBoundingClientRect();
+    const iconOnly = !letters(subject) && subject.querySelector("img, svg") !== null;
     const need = iconOnly ? 48 : 44;
     const hits = (target) =>
       target !== null &&
       (el.contains(target) ||
+        subject.contains(target) ||
         [...(el.labels ?? [])].some((label) => label === target || label.contains(target)));
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    // Inset 1px: elementFromPoint rounds to whole pixels, so an exact edge can land on the neighbour.
+    // Inset 1px: boxes snap to whole pixels, so the last pixel of a target can belong to a
+    // neighbour that touches it. Anything covering more than about 1px of the square still fails.
     const half = need / 2 - 1;
     let ok = true;
     // A 5×5 grid over the square, minus its four corners, which a small border-radius trims.
@@ -367,7 +375,7 @@ function measureTargets(scopeSelector) {
     }
     if (!ok) {
       const name = (
-        el.getAttribute("aria-label") ||
+        subject.getAttribute("aria-label") ||
         el.textContent ||
         el.getAttribute("name") ||
         ""
@@ -390,6 +398,7 @@ function measureTargets(scopeSelector) {
 // `html { font-size }` is not the same: rem media queries ignore it.
 async function largeTextBrowser(fontSize) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "a11y-font-"));
+  profileDirs.push(dir);
   fs.mkdirSync(path.join(dir, "Default"));
   fs.writeFileSync(
     path.join(dir, "Default", "Preferences"),
@@ -403,11 +412,13 @@ async function largeTextBrowser(fontSize) {
   });
 }
 
+const profileDirs = [];
+
 const TEXT_SPACING = `* { line-height: 1.5 !important; letter-spacing: 0.12em !important;
   word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }`;
 
 /** Sideways scroll with the given browser, width and optional stylesheet; Shopify's banner is hidden. */
-async function sidewaysScroll(fromBrowser, pagePath, width, css = "") {
+async function sidewaysScroll(fromBrowser, pagePath, width, { css = "", fontSize = 16 } = {}) {
   const page = await fromBrowser.newPage();
   const mobile = width < 600;
   await page.setViewport({ width, height: mobile ? 844 : 900, isMobile: mobile, hasTouch: mobile });
@@ -428,9 +439,19 @@ async function sidewaysScroll(fromBrowser, pagePath, width, css = "") {
         (el) =>
           `${el.tagName.toLowerCase()}.${String(el.className).split(" ").slice(0, 3).join(".")}`,
       );
-    return { scrollWidth: document.documentElement.scrollWidth, vw, wide };
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      vw,
+      wide,
+      rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize),
+    };
   });
   await page.close();
+  // Fail loudly if the browser ignored the font-size setting, rather than test nothing.
+  if (result.rootPx !== fontSize)
+    return [
+      `the browser ignored the default font size: root is ${result.rootPx}px, not ${fontSize}px`,
+    ];
   return result.scrollWidth > result.vw + 1
     ? [
         `horizontal scroll (page is ${result.scrollWidth}px wide in ${result.vw}px): ${result.wide.join(", ")}`,
@@ -443,6 +464,54 @@ async function reflowAt320(path) {
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   await page.close();
   return width > 321 ? [`horizontal scroll at 320px (page is ${width}px wide)`] : [];
+}
+
+/** Opens something (a drawer, a menu) and measures the targets inside it; null if it didn't open. */
+async function measureOpened(page, opener, scope) {
+  await page.evaluate(opener);
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  if (!(await page.$(scope))) return null;
+  const found = await page.evaluate(measureTargets, scope);
+  await page.keyboard.press("Escape");
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  return found;
+}
+
+const clickFirstVisible = (selector) =>
+  `[...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => el.getBoundingClientRect().width > 0)?.click()`;
+
+/** Drawers and menus to open on a page view, as [name, script that opens it, scope to measure]. */
+function openables(label, pagePath, width) {
+  const phone = width < 600;
+  const list = [];
+  if (phone && pagePath === "/") {
+    list.push(["menu drawer", clickFirstVisible("[data-testid=nav-trigger]"), "dialog[open]"]);
+    list.push([
+      "search drawer",
+      clickFirstVisible('header a[aria-label="Search"]'),
+      "dialog[open]",
+    ]);
+  }
+  if (phone && pagePath === "/collections/all")
+    list.push([
+      "filter drawer",
+      clickFirstVisible('main button[command="show-modal"]'),
+      "dialog[open]",
+    ]);
+  if (!phone && pagePath === "/collections/all" && !label.includes("dark"))
+    list.push([
+      "desktop menu panel",
+      clickFirstVisible("header nav button[aria-expanded]"),
+      "header li[data-open]",
+    ]);
+  // Adding to the cart also leaves a line for the cart views that follow.
+  if (phone && productPath && pagePath === productPath)
+    list.push([
+      "cart drawer with a line",
+      `[...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === "Add to cart")?.click()`,
+      "dialog[open]",
+    ]);
+  return list;
 }
 
 let failed = 0;
@@ -486,8 +555,11 @@ const pages = [
   ["Search", "/search?q=bed", 1440],
   ["Cart", "/cart", 1440],
   ["About", "/pages/about", 1440],
+  ["Cart (mobile)", "/cart", 390],
   ["Not found", "/a11y-check-missing-page", 1440],
+  ["Not found (mobile)", "/a11y-check-missing-page", 390],
   ["Design settings", "/settings", 1440],
+  ["Design settings (mobile)", "/settings", 390],
   ["Home, dark scheme", "/", 1440, { dark: true }],
   ...product([["Product, dark scheme", productPath, 1440, { dark: true }]]),
 ];
@@ -497,13 +569,11 @@ for (const [label, path, width, options] of pages) {
   const violations = await axe(page);
   const structural = await structure(page);
   const targets = await page.evaluate(measureTargets);
-  // On phones, also measure inside the menu drawer (the first thing people tap).
-  if (width < 600 && path === "/") {
-    await page.click("[data-testid=nav-trigger]");
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    targets.push(...(await page.evaluate(measureTargets, "dialog[open]")).map((f) => `menu ${f}`));
-    await page.keyboard.press("Escape");
-    await new Promise((resolve) => setTimeout(resolve, 400));
+  const extraWarnings = [];
+  for (const [name, opener, scope] of openables(label, path, width)) {
+    const found = await measureOpened(page, opener, scope);
+    if (found === null) extraWarnings.push(`couldn't open the ${name} to measure it`);
+    else targets.push(...found.map((f) => `${name}: ${f}`));
   }
   const keys = await keyboardSweep(page);
   await page.close();
@@ -514,33 +584,40 @@ for (const [label, path, width, options] of pages) {
   report(
     `${label} ${path}: ${keys.stops} tab stops`,
     [...failing.map(describe), ...structural, ...targets, ...keys.failures],
-    [...violations.filter((v) => !failing.includes(v)).map(describe), ...keys.warnings],
+    [
+      ...violations.filter((v) => !failing.includes(v)).map(describe),
+      ...keys.warnings,
+      ...extraWarnings,
+    ],
   );
 }
 for (const path of ["/", "/collections/all", "/collections", "/cart", ...product([productPath])]) {
   report(`Reflow at 320px ${path}`, await reflowAt320(path), []);
 }
 const robustPaths = ["/", "/collections/all", ...product([productPath]), "/cart"];
-for (const [fontSize, width] of [
-  [24, 390],
-  [32, 1440],
+for (const [fontSize, widths] of [
+  [24, [390]],
+  [32, [768, 1440]],
 ]) {
   const big = await largeTextBrowser(fontSize);
-  for (const p of robustPaths)
-    report(
-      `Default font ${fontSize}px at ${width}px ${p}`,
-      await sidewaysScroll(big, p, width),
-      [],
-    );
+  for (const width of widths)
+    for (const p of robustPaths)
+      report(
+        `Default font ${fontSize}px at ${width}px ${p}`,
+        await sidewaysScroll(big, p, width, { fontSize }),
+        [],
+      );
   await big.close();
 }
-for (const p of robustPaths)
-  report(
-    `Text spacing (1.4.12) at 390px ${p}`,
-    await sidewaysScroll(browser, p, 390, TEXT_SPACING),
-    [],
-  );
+for (const width of [390, 1440])
+  for (const p of robustPaths)
+    report(
+      `Text spacing (1.4.12) at ${width}px ${p}`,
+      await sidewaysScroll(browser, p, width, { css: TEXT_SPACING }),
+      [],
+    );
 await browser.close();
+for (const dir of profileDirs) fs.rmSync(dir, { recursive: true, force: true });
 
 for (const known of KNOWN_NO_FOCUS_RING) {
   if (usedKnownSelectors.has(known.selector)) console.log(`\nKnown issue allowed: ${known.reason}`);

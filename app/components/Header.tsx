@@ -24,7 +24,7 @@ const iconButtonClass =
 function NavLinkItem({ item, hasMenu = false }: { item: NavItem; hasMenu?: boolean }) {
   // Items with a sub-menu sit next to their disclosure button, so they get less end padding
   // and the hover underline is inset to match the text.
-  const spacing = hasMenu ? "ps-3 pe-0 after:start-3 after:end-0" : "px-3 after:inset-x-3";
+  const spacing = hasMenu ? "ps-3 pe-2 after:start-3 after:end-2" : "px-3 after:inset-x-3";
   const className = `${spacing} focus-visible:outline-accent relative inline-flex h-full min-w-11 items-center justify-center text-sm font-medium whitespace-nowrap text-on-surface no-underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 after:absolute after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-current motion-safe:after:transition-transform hover:after:scale-x-100 aria-[current=page]:after:scale-x-100`;
 
   if (item.external) {
