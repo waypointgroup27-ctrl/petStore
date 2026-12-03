@@ -17,6 +17,7 @@ import {
   productDescriptor,
   type ProductCardData,
 } from "~/components/ProductCard";
+import { variantSelectedMessage } from "~/lib/announcements";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import { formatPrice, salePercent } from "~/lib/money";
@@ -494,8 +495,9 @@ function PriceBlock({
               <span className="sr-only">Regular price: </span>
               {formatPrice(compareAt)}
             </s>
-            <span className="text-sale text-sm font-medium" aria-label={`Save ${percent}%`}>
-              (-{percent}%)
+            <span className="text-sale text-sm font-medium">
+              <span aria-hidden="true">(-{percent}%)</span>
+              <span className="sr-only">Save {percent}%</span>
             </span>
           </>
         ) : (
@@ -555,7 +557,41 @@ function isPlainActivation(event: MouseEvent<HTMLAnchorElement>) {
   );
 }
 
-function VariantOptions({ product }: { product: ProductData }) {
+type OptionChoice = { name: string; value: string; handle: string };
+
+/**
+ * The status message for the option value the shopper last chose. It waits until the page
+ * has resolved that choice to a variant (straight away, or after a cross-product navigation),
+ * so it reads out the price the page now shows.
+ */
+function useVariantAnnouncement(product: ProductData, selectedVariant: ProductVariant | null) {
+  const [choice, setChoice] = useState<OptionChoice | null>(null);
+  const [message, setMessage] = useState("");
+
+  // Adjusted during render rather than in an effect, so the message and the new price land
+  // in the same commit (react.dev, "You Might Not Need an Effect").
+  if (
+    choice &&
+    selectedVariant &&
+    product.handle === choice.handle &&
+    selectedVariant.selectedOptions.some(
+      (option) => option.name === choice.name && option.value === choice.value,
+    )
+  ) {
+    setChoice(null);
+    setMessage(variantSelectedMessage(choice, selectedVariant));
+  }
+
+  return { message, onChoose: setChoice };
+}
+
+function VariantOptions({
+  product,
+  onChoose,
+}: {
+  product: ProductData;
+  onChoose: (choice: OptionChoice) => void;
+}) {
   const { options, register } = useProductForm();
   const swatches = useMemo(() => buildSwatchLookup(product), [product]);
   const location = useLocation();
@@ -574,7 +610,7 @@ function VariantOptions({ product }: { product: ProductData }) {
               {option.name}
               {selectedValue ? `: ${selectedValue}` : ""}
             </legend>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={option.name}>
+            <div className="flex flex-wrap gap-2">
               {option.values.map((variantOption) => {
                 const valueName = variantOption.name;
                 const registered = register("optionValue", {
@@ -636,8 +672,7 @@ function VariantOptions({ product }: { product: ProductData }) {
                       type="button"
                       disabled
                       className={className}
-                      aria-label={renderSwatches ? valueName : undefined}
-                      aria-pressed={variantOption.selected}
+                      aria-current={variantOption.selected ? "true" : undefined}
                       data-testid={testId}
                     >
                       {content}
@@ -656,21 +691,22 @@ function VariantOptions({ product }: { product: ProductData }) {
                     replace={!isCrossProduct}
                     preventScrollReset
                     className={className}
-                    aria-label={renderSwatches ? valueName : undefined}
                     aria-current={variantOption.selected ? "true" : undefined}
                     data-testid={testId}
-                    onClick={
-                      isCrossProduct
-                        ? undefined
-                        : (event) => {
-                            if (!isPlainActivation(event)) return;
-                            registered.onClick();
-                            // onSelect has already navigated with the provider's replace
-                            // and revalidation settings. Letting Link navigate too would
-                            // refetch the loader that a resolved selection just skipped.
-                            event.preventDefault();
-                          }
-                    }
+                    onClick={(event) => {
+                      if (!isPlainActivation(event)) return;
+                      onChoose({
+                        name: option.name,
+                        value: valueName,
+                        handle: variantOption.handle,
+                      });
+                      if (isCrossProduct) return;
+                      registered.onClick();
+                      // onSelect has already navigated with the provider's replace
+                      // and revalidation settings. Letting Link navigate too would
+                      // refetch the loader that a resolved selection just skipped.
+                      event.preventDefault();
+                    }}
                   >
                     {content}
                   </Link>
@@ -1002,6 +1038,7 @@ function ProductInfo({
   breadcrumbCollection: BreadcrumbCollection;
 }) {
   const [quantity, setQuantity] = useState(1);
+  const variantAnnouncement = useVariantAnnouncement(product, selectedVariant);
   const descriptor = productDescriptor(product);
   const summary =
     product.summary?.value?.trim() ||
@@ -1021,8 +1058,6 @@ function ProductInfo({
         <InventoryHint selectedVariant={selectedVariant} />
       </div>
 
-      <span className="sr-only" aria-live="polite" id="inventory-status" />
-
       {summary ? (
         <p className="text-on-surface max-w-[52ch] text-base leading-relaxed text-pretty">
           {summary}
@@ -1030,8 +1065,10 @@ function ProductInfo({
       ) : null}
 
       <div data-product-form className="border-border border-t pt-6">
-        <span className="sr-only" aria-live="polite" data-add-to-cart-status />
-        <VariantOptions product={product} />
+        <div role="status" className="sr-only">
+          {variantAnnouncement.message}
+        </div>
+        <VariantOptions product={product} onChoose={variantAnnouncement.onChoose} />
         <AddToCart
           product={product}
           quantity={quantity}
