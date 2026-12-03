@@ -432,7 +432,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 
           <OptionGroup
             title="Logo"
-            intro="The PAWVEN wordmark in capitals, set in each typeface. It updates in the header, menu and footer."
+            intro="The Skye & Yogi wordmark in capitals, set in each typeface. It updates in the header, menu and footer."
           >
             {FONT_GROUPS.map((group) => (
               <OptionList

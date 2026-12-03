@@ -60,7 +60,7 @@ export function Footer({
             id="newsletter-heading"
             className="font-heading text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.05] font-semibold tracking-tight text-balance"
           >
-            Join the PAWVEN community.
+            Join the <span className="whitespace-nowrap">Skye & Yogi</span> community.
           </h2>
           <p className="text-on-inverse/85 mt-3 text-base leading-relaxed">
             Discover new arrivals, thoughtful finds and a little inspiration for life with pets.

@@ -1,6 +1,6 @@
 ---
 name: verify-ui
-description: Verify a PAWVEN storefront UI change the way ENGINEERING.md requires: run the automated accessibility check, do a keyboard pass, inspect the accessibility tree, check light and dark colour schemes at desktop, 390px and 320px, walk the shop's edge cases, and write up what was and wasn't verified for the PR. Use this whenever you change anything a shopper sees or interacts with in this repo (components, routes, CSS, design settings, copy that changes layout), before you commit, push or open a PR, and whenever someone asks you to "check", "test", "QA" or "make sure it works" on a page, even if they don't mention accessibility.
+description: Verify a storefront UI change the way ENGINEERING.md requires: run the automated accessibility check, do a keyboard pass, inspect the accessibility tree, check light and dark colour schemes at desktop, 390px and 320px, walk the shop's edge cases, and write up what was and wasn't verified for the PR. Use this whenever you change anything a shopper sees or interacts with in this repo (components, routes, CSS, design settings, copy that changes layout), before you commit, push or open a PR, and whenever someone asks you to "check", "test", "QA" or "make sure it works" on a page, even if they don't mention accessibility.
 ---
 
 # Verify a UI change
