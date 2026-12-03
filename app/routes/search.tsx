@@ -91,7 +91,7 @@ function Breadcrumb() {
         <li>
           <Link
             to="/"
-            className="hover:text-on-surface rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-colors"
+            className="hover:text-on-surface rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-[color,background-color]"
           >
             Home
           </Link>
@@ -144,7 +144,7 @@ function SearchHeader({ term }: { term: string }) {
             <Link
               to="/search"
               aria-label="Clear search"
-              className="text-on-surface-secondary hover:text-on-surface focus-visible:outline-accent min-h-touch-target min-w-touch-target absolute end-1 top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
+              className="text-on-surface-secondary hover:text-on-surface focus-visible:outline-accent min-h-touch-target min-w-touch-target absolute end-1 top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]"
             >
               <img src="/icons/icon-x.svg" alt="" className="size-4" aria-hidden="true" />
             </Link>
@@ -196,7 +196,7 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
     navigation.state === "loading" &&
     navigation.location?.pathname === location.pathname &&
     navigation.location.search !== location.search;
-  const { nodes, pageInfo, isLoading, loadMore } = useLoadMore(
+  const { nodes, pageInfo, announcement, isLoading, loadMore } = useLoadMore(
     loaderData.products,
     loaderData.pageInfo,
     loaderData.dataSearch,
@@ -245,6 +245,7 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
             loadedCount={nodes.length}
             countLabel={`Showing ${nodes.length} of ${loaderData.totalCount} results`}
             isLoading={isLoading}
+            announcement={announcement}
             onLoad={loadMore}
           />
         </div>

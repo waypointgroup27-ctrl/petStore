@@ -105,8 +105,19 @@ function QuickAdd({ product }: { product: ProductCardData }) {
 
   if (!singleVariant.availableForSale) return null;
 
+  // aria-disabled, never `disabled`: the drawer opens before the add finishes, and closing it
+  // returns focus here. A disabled button can't take it, so focus would fall to <body>.
+  const busy = pendingLines.size > 0;
+
   return (
-    <form {...formProps({ afterSubmit: openCartDrawer })}>
+    <form
+      {...formProps({
+        beforeSubmit: (event) => {
+          if (busy) event.preventDefault();
+        },
+        afterSubmit: openCartDrawer,
+      })}
+    >
       <input type="hidden" {...register("merchandiseId", { value: singleVariant.id })} />
       <input type="hidden" {...register("quantity", { value: 1 })} />
       <button
@@ -114,7 +125,7 @@ function QuickAdd({ product }: { product: ProductCardData }) {
         type="submit"
         className={buttonClass}
         aria-label={`Add ${product.title} to cart`}
-        disabled={pendingLines.size > 0}
+        aria-disabled={busy || undefined}
       >
         <BagPlusIcon />
       </button>

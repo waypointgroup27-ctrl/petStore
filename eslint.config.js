@@ -38,7 +38,6 @@ export default defineConfig([
         { allowInterfaces: "with-single-extends" },
       ],
       // Warn, not error, until the existing cases are fixed: ENGINEERING.md §12 (Known gaps).
-      "jsx-a11y/no-noninteractive-tabindex": "warn",
       "react-hooks/set-state-in-effect": "warn",
     },
   },

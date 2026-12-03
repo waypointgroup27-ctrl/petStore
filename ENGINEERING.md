@@ -231,7 +231,8 @@ Never write "tested" for something you didn't run.
 - Everything works with Tab, Shift+Tab, Enter, Space, Escape and the arrow keys (mega menu). Tab order follows the visual order. No traps.
 - Focus is always visible. The base rule in `app/app.css` gives every focusable element a 2px ring that flips colour on dark
   surfaces (`html[data-tone="dark"]`). Never set `outline: none` without an equal replacement.
-  Never animate the ring: use `transition-[color,background-color]`, not Tailwind's `transition-colors`.
+  Never animate the ring: use `transition-[color,background-color]`, not Tailwind's `transition-colors` or bare
+  `transition` (both include `outline-color`).
 - Dialogs trap focus, close on Escape, and return focus to the control that opened them.
 - Never `disabled` a button while it has focus (e.g. during a pending fetch). Focus drops to `<body>`.
   Use `aria-disabled="true"` and guard the handler.
@@ -463,17 +464,7 @@ Same checklist as `.github/pull_request_template.md`:
 The code doesn't meet every rule above yet. Don't copy these patterns. Fix each one in its own PR,
 and delete its line here in that PR.
 
-- **§6 keyboard:**
-  - Add to cart (`routes/product.tsx`) and `ProductCard.tsx` disable the button while it has focus.
-  - Tailwind's `transition-colors` animates focus rings in about 10 places.
-  - Load more (`CollectionBrowse.tsx`) doesn't move focus or announce new products.
-  - Shopify's cookie banner button has no focus ring (`KNOWN_NO_FOCUS_RING` in `scripts/a11y-check.mjs`).
-- **§6 screen readers:**
-  - The variant live regions in `routes/product.tsx` are never written to.
-  - Sold-out swatches lose "Sold out" to an `aria-label`.
-  - The header cart link's name doesn't start with its visible text.
-  - The product gallery has a focusable element with no name (lint warns: `jsx-a11y/no-noninteractive-tabindex`).
-  - Every cart quantity field is named just "Quantity".
+- **§6 screen readers:** every cart quantity field is named just "Quantity".
 - **§5:** the search input uses a visually hidden label (`SearchDrawer.tsx`).
 - **§9 images:**
   - A card's `priority` (`ProductCard.tsx`) makes its image both eager and high priority, so collection and search

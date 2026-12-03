@@ -9,7 +9,7 @@ import { NewsletterForm } from "./NewsletterForm";
 import { PaymentMethodIcon } from "./PaymentMethodIcon";
 
 const linkClass =
-  "text-on-inverse/80 hover:text-on-inverse focus-visible:outline-on-inverse inline-flex min-h-9 items-center text-[0.9375rem] no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors";
+  "text-on-inverse/80 hover:text-on-inverse focus-visible:outline-on-inverse inline-flex min-h-9 items-center text-[0.9375rem] no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]";
 
 function FooterMenu({ id, heading, items }: { id: string; heading: string; items: NavItem[] }) {
   if (items.length === 0) return null;

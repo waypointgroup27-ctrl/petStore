@@ -13,6 +13,7 @@ import { useCollection, useCollectionForm } from "@shopify/hydrogen/react";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useFetcher, useLocation } from "react-router";
 
+import { loadedMoreMessage } from "~/lib/announcements";
 import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
 
 export type SortOption = {
@@ -230,7 +231,7 @@ function FacetGroup({
 
   return (
     <details className="group block" open>
-      <summary className="marker-hidden text-on-surface flex w-full cursor-pointer items-center justify-between py-4 text-sm font-medium motion-safe:transition motion-safe:active:scale-[0.97]">
+      <summary className="marker-hidden text-on-surface flex w-full cursor-pointer items-center justify-between py-4 text-sm font-medium motion-safe:transition-[color,background-color,scale] motion-safe:active:scale-[0.97]">
         <span className="inline-flex items-center gap-1.5" aria-hidden="true">
           <span id={labelId} aria-hidden="true">
             {filter.label}
@@ -732,14 +733,18 @@ export function useLoadMore<T>(
   const fetcher = useFetcher();
   const [nodes, setNodes] = useState<readonly T[]>(initialNodes);
   const [pageInfo, setPageInfo] = useState<BrowsePageInfo>(initialPageInfo);
+  const [announcement, setAnnouncement] = useState("");
   const requestedSearch = useRef<string | null>(null);
   const appendedSearches = useRef(new Set<string>());
+  // Set by loadMore: the index the next page starts at, and what had focus when it was asked for.
+  const pendingFocus = useRef<{ index: number; from: Element | null } | null>(null);
 
   useEffect(() => {
     setNodes(initialNodes);
     setPageInfo(initialPageInfo);
     requestedSearch.current = null;
     appendedSearches.current.clear();
+    pendingFocus.current = null;
   }, [dataSearch, initialNodes, initialPageInfo]);
 
   useEffect(() => {
@@ -751,14 +756,33 @@ export function useLoadMore<T>(
     requestedSearch.current = null;
     setNodes((current) => [...current, ...data.products]);
     setPageInfo(data.pageInfo);
+    setAnnouncement(loadedMoreMessage(data.products.length));
   }, [fetcher.data]);
+
+  // Take keyboard users to the first new product, as if they had tabbed on from the last one.
+  // Without this, focus falls to <body> when the last page removes the Load more link. If they
+  // have moved focus elsewhere while the page loaded, leave it there. Both product grids
+  // (collection.tsx, search.tsx) render their list as #product-grid.
+  useEffect(() => {
+    const pending = pendingFocus.current;
+    if (!pending || nodes.length <= pending.index) return;
+    pendingFocus.current = null;
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && focused !== pending.from) return;
+    const firstNew = document.getElementById("product-grid")?.children[pending.index];
+    firstNew?.querySelector<HTMLElement>("a[href]:not([tabindex='-1'])")?.focus();
+  }, [nodes]);
 
   return {
     nodes,
     pageInfo,
+    announcement,
     isLoading: fetcher.state !== "idle",
     loadMore: (href: string, nextDataSearch: string) => {
       requestedSearch.current = nextDataSearch;
+      pendingFocus.current = { index: nodes.length, from: document.activeElement };
+      // Empty the status first so the same count is announced again on the next page.
+      setAnnouncement("");
       fetcher.load(href);
     },
   };
@@ -769,40 +793,49 @@ export function LoadMore({
   loadedCount,
   countLabel,
   isLoading,
+  announcement,
   onLoad,
 }: {
   pageInfo: BrowsePageInfo;
   loadedCount: number;
   countLabel?: string;
   isLoading: boolean;
+  /** From useLoadMore, e.g. "24 more products loaded". */
+  announcement: string;
   onLoad: (href: string, nextDataSearch: string) => void;
 }) {
   const location = useLocation();
-
-  if (!pageInfo.hasNextPage || !pageInfo.endCursor) return null;
-
+  const endCursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
   const params = new URLSearchParams(location.search);
-  params.set("after", pageInfo.endCursor);
+  if (endCursor) params.set("after", endCursor);
   const nextSearch = params.toString();
   const href = `${location.pathname}?${nextSearch}`;
 
   return (
-    <div className="mt-12 flex flex-col items-center gap-3">
-      <p className="text-on-surface-secondary text-sm">
-        {countLabel ?? `Showing ${loadedCount} products`}
+    <>
+      {/* Rendered even after the last page, so the region is already in place when its text changes. */}
+      <p role="status" className="sr-only">
+        {announcement}
       </p>
-      <Link
-        to={href}
-        preventScrollReset
-        aria-disabled={isLoading}
-        className={`button-outline rounded-button focus-visible:outline-accent inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97] ${isLoading ? "pointer-events-none opacity-50" : ""}`}
-        onClick={(event) => {
-          event.preventDefault();
-          if (!isLoading) onLoad(href, nextSearch);
-        }}
-      >
-        {isLoading ? "Loading…" : "Load more"}
-      </Link>
-    </div>
+      {endCursor ? (
+        <div className="mt-12 flex flex-col items-center gap-3">
+          <p className="text-on-surface-secondary text-sm">
+            {countLabel ?? `Showing ${loadedCount} products`}
+          </p>
+          <Link
+            to={href}
+            preventScrollReset
+            aria-disabled={isLoading}
+            className={`button-outline rounded-button focus-visible:outline-accent inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97] ${isLoading ? "pointer-events-none opacity-50" : ""}`}
+            onClick={(event) => {
+              event.preventDefault();
+              if (!isLoading) onLoad(href, nextSearch);
+            }}
+          >
+            {isLoading ? "Loading…" : "Load more"}
+          </Link>
+        </div>
+      ) : null}
+    </>
   );
 }
