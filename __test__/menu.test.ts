@@ -50,6 +50,46 @@ test("doesn't mistake look-alike hosts for the shop", () => {
   }
 });
 
+test("never returns a path that the browser would read as another site", () => {
+  // Regression: these used to come back unchanged as internal links.
+  for (const url of ["//evil.example/x", "/\\evil.example/x", "/\t/evil.example/x"]) {
+    assert.deepEqual(
+      toLinkTarget(url, SHOP_HOSTS),
+      { to: "https://evil.example/x", external: true },
+      JSON.stringify(url),
+    );
+  }
+  for (const url of ["/.//evil.example/x", "https://pawven.example//evil.example/x"]) {
+    assert.deepEqual(toLinkTarget(url, SHOP_HOSTS), HOME, url);
+  }
+});
+
+test("treats a protocol-relative link to the shop as an internal path", () => {
+  assert.deepEqual(toLinkTarget("//pawven.example/pages/about", SHOP_HOSTS), {
+    to: "/pages/about",
+    external: false,
+  });
+});
+
+test("sends script, data and other non-web URLs to the home page", () => {
+  for (const url of [
+    "javascript:alert(1)",
+    "JavaScript:alert(1)",
+    " javascript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "vbscript:msgbox(1)",
+    "ftp://pawven.example/file",
+  ]) {
+    assert.deepEqual(toLinkTarget(url, SHOP_HOSTS), HOME, url);
+  }
+});
+
+test("keeps mailto and tel links as external links", () => {
+  for (const url of ["mailto:hello@pawven.example", "tel:+441234567890"]) {
+    assert.deepEqual(toLinkTarget(url, SHOP_HOSTS), { to: url, external: true });
+  }
+});
+
 test("falls back to the home page for a missing, empty or unparseable URL", () => {
   for (const url of [null, undefined, "", "not a url", "https://", "http://["]) {
     assert.deepEqual(toLinkTarget(url, SHOP_HOSTS), HOME, String(url));
