@@ -752,19 +752,34 @@ function AddToCart({
 }) {
   const { options, register, formProps, errors, pending } = useProductForm();
   const addable = canAddToCart(product, options);
+  // aria-disabled, never `disabled`: disabling the focused button drops focus to <body>, and
+  // the cart drawer then hands focus back to <body> when it closes. A sold-out button also
+  // stays in the tab order, so screen-reader users find it and hear why they can't add.
+  const unavailable = !addable || pending;
   const buttonText = addable ? "Add to cart" : selectedVariant ? "Sold out" : "Select options";
 
   return (
     <>
-      <form {...formProps({ afterSubmit: openCartDrawer })} id="product-form">
+      <form
+        {...formProps({
+          beforeSubmit: (event) => {
+            if (unavailable) event.preventDefault();
+          },
+          afterSubmit: openCartDrawer,
+        })}
+        id="product-form"
+      >
         <input type="hidden" {...register("merchandiseId", {})} />
         <div className="mt-6 flex items-stretch gap-3">
           <QuantitySelector quantity={quantity} setQuantity={setQuantity} />
           <button
             {...register("addToCart", {})}
+            // Only a submit button when it can add: before JavaScript loads, nothing else
+            // stops the form posting a sold-out variant.
+            type={addable ? "submit" : "button"}
             id="product-add-to-cart"
-            className="rounded-button button-primary focus-visible:outline-accent inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 px-4 text-[0.9375rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.98]"
-            disabled={!addable || pending}
+            className="rounded-button button-primary focus-visible:outline-accent inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 px-4 text-[0.9375rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.98]"
+            aria-disabled={unavailable || undefined}
             data-testid="add-to-cart"
           >
             {buttonText}
