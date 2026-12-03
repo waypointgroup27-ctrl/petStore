@@ -466,8 +466,15 @@ Same checklist as `.github/pull_request_template.md`:
 The code doesn't meet every rule above yet. Don't copy these patterns. Fix each one in its own PR,
 and delete its line here in that PR.
 
-- **§5:** the search input uses a visually hidden label (`SearchDrawer.tsx`).
+- **§5:** inputs without a visible label: the search input (`SearchDrawer.tsx`, visually hidden label), the product
+  page's quantity field (`routes/product.tsx`, visually hidden label) and each cart line's quantity field
+  (`CartDrawer.tsx`, `aria-label` only).
+- **§6:** a product gallery image with no alt text in admin falls back to the product title, so every slide reads the
+  same (`routes/product.tsx`). Write alt text in admin, and fall back to `alt=""` plus the slide's position.
 - **§9 images:**
+  - The product gallery (`routes/product.tsx`, a 4 / 5 box) doesn't pass its box's aspect to `imageAtWidth` and
+    `imageSrcSet`. The homepage images (`routes/home.tsx`) don't either, but their boxes change shape at each breakpoint,
+    so they need a `<picture>` with one cropped source per shape.
   - `ProductCard.tsx`'s main image doesn't pass its box's aspect (4 / 5), so a landscape photo is scaled up to fill the
     portrait card (up to 1.7× on a 1440px screen) and looks soft. Use `imageAtWidth` and `imageSrcSet` with the aspect,
     as its hover image does.
