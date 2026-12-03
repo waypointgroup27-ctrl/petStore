@@ -1,5 +1,7 @@
 import { gql } from "@shopify/hydrogen";
+import { isRouteErrorResponse } from "react-router";
 
+import { missingRecordResponse } from "~/lib/missing-record";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CONTENT_CACHE } from "~/lib/storefront-cache";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -20,10 +22,16 @@ const PAGE_QUERY = gql(`
   }
 `);
 
-export function meta({ data, matches }: Route.MetaArgs) {
+export function meta({ data, error, matches }: Route.MetaArgs) {
   const shopName = getShopNameFromRootMatch(matches[0]);
   const page = data?.page;
-  if (!page) return [{ title: formatPageTitle("Page not found", shopName) }];
+  if (!page) {
+    // The loader threw: 404 when the page doesn't exist, 503 when the query failed.
+    const notFound = isRouteErrorResponse(error) && error.status === 404;
+    return [
+      { title: formatPageTitle(notFound ? "Page not found" : "Something went wrong", shopName) },
+    ];
+  }
   return [
     { title: page.seo?.title || formatPageTitle(page.title, shopName) },
     ...(page.seo?.description ? [{ name: "description", content: page.seo.description }] : []),
@@ -35,11 +43,11 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   if (!handle) throw new Response("Not Found", { status: 404 });
 
   const storefrontClient = context.get(storefrontClientContext);
-  const { data } = await storefrontClient.graphql(PAGE_QUERY, {
+  const { data, errors } = await storefrontClient.graphql(PAGE_QUERY, {
     variables: { handle },
     cache: CONTENT_CACHE,
   });
-  if (!data?.page) throw new Response("Not Found", { status: 404 });
+  if (!data?.page) throw missingRecordResponse("Page", errors);
 
   return { page: data.page };
 }

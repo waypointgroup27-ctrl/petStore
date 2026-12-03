@@ -96,7 +96,7 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - Dialogs: `openDialog` and `closeDialog` (`lib/cart-drawer.ts`).
   - Page titles: `formatPageTitle` and `getShopNameFromRootMatch` (`lib/storefront-shop.ts`).
   - Menus: `normalizeMenu` and `findMenuBranch` (`lib/menu.ts`).
-  - Not found: `RouteErrorBoundary` (`components/NotFound.tsx`).
+  - Not found: `missingRecordResponse` (`lib/missing-record.ts`) and `RouteErrorBoundary` (`components/NotFound.tsx`).
 - For anything bigger than a one-file fix, write the plan first: the files, the approach, how you'll verify it.
 - If the change needs Shopify admin data (metaobject fields, menus, tags), check that the data exists before coding against it.
 
@@ -188,7 +188,9 @@ Never write "tested" for something you didn't run.
 - **Loaders and actions:**
   - Get the client with `context.get(storefrontClientContext)` and env with `context.get(envContext)` (`lib/storefront.ts`, `lib/env.ts`).
   - Helpers take `Pick<Env, …>`, not the whole env.
-  - Missing resources `throw new Response("Not Found", { status: 404 })`.
+  - A query that returns no record throws `missingRecordResponse(record, errors)` (`lib/missing-record.ts`): 404 when
+    the record doesn't exist, 503 when the query failed. Never answer a failed query with a 404: search engines drop
+    the page. A bad URL parameter, before any query, throws `new Response("Not Found", { status: 404 })`.
   - Page routes re-export `export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";`.
   - `meta` uses `formatPageTitle(title, getShopNameFromRootMatch(matches[0]))`.
   - Actions return `data<T>()` with an exported result type that the component imports (`api.newsletter.ts` ↔ `NewsletterForm.tsx`).

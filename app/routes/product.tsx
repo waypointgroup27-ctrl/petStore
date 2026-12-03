@@ -20,6 +20,7 @@ import {
 import { variantSelectedMessage } from "~/lib/announcements";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { openCartDrawer } from "~/lib/cart-drawer";
+import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
 import { ProductProvider, useProductForm } from "~/lib/product";
 import { storefrontClientContext } from "~/lib/storefront";
@@ -253,12 +254,12 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   const selectedOptions = getSelectedProductOptions({
     searchParams: new URL(request.url).searchParams,
   });
-  const { data } = await storefrontClient.graphql(PRODUCT_QUERY, {
+  const { data, errors } = await storefrontClient.graphql(PRODUCT_QUERY, {
     variables: { handle, selectedOptions },
     cache: CATALOGUE_CACHE,
   });
 
-  if (!data?.product) throw new Response("Not Found", { status: 404 });
+  if (!data?.product) throw missingRecordResponse("Product", errors);
 
   // The page needs only the breadcrumb collection, so the list stays on the server.
   const { collections, ...product } = data.product;
