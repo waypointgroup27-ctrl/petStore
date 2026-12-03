@@ -1,5 +1,6 @@
 import { gql } from "@shopify/hydrogen";
 
+import { missingRecordResponse } from "~/lib/missing-record";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CONTENT_CACHE } from "~/lib/storefront-cache";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -35,11 +36,11 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   if (!handle) throw new Response("Not Found", { status: 404 });
 
   const storefrontClient = context.get(storefrontClientContext);
-  const { data } = await storefrontClient.graphql(PAGE_QUERY, {
+  const { data, errors } = await storefrontClient.graphql(PAGE_QUERY, {
     variables: { handle },
     cache: CONTENT_CACHE,
   });
-  if (!data?.page) throw new Response("Not Found", { status: 404 });
+  if (!data?.page) throw missingRecordResponse("Page", errors);
 
   return { page: data.page };
 }
