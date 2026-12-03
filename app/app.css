@@ -47,7 +47,7 @@
  * It does NOT own the open/close MOTION or the body scroll lock — those are
  * app-owned and live here.
  *
- * PAWVEN overrides the core tokens below (brand layer). Fonts are self-hosted
+ * The brand layer below overrides the core tokens. Fonts are self-hosted
  * through @fontsource packages, so no third-party font requests are made.
  */
 
@@ -125,9 +125,9 @@ body:has(.drawer-left[open]) {
   overflow: hidden;
 }
 
-/* ─── PAWVEN brand layer ─────────────────────────────────────────────────────
-   Overrides the core tokens with the PAWVEN design system (see DESIGN.md in the
-   Horizon theme and brand/pawven in the WaypointGroup repo). Every component
+/* ─── Skye & Yogi brand layer ───────────────────────────────────────────────
+   Overrides the core tokens with the brand design system (brand assets live in
+   brand/skye-and-yogi in the WaypointGroup repo). Every component
    reads these tokens, so brand colour, type and radius live here only. */
 @theme {
   --color-surface: #f5f1e9; /* Warm Cream */

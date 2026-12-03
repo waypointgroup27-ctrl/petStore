@@ -134,7 +134,7 @@ test("different variables, store or token never share an entry", async () => {
 
 test("the @inContext country and language go into the body the key hashes", async () => {
   const cache = memoryCache();
-  const sent = stubStorefront({ body: { data: { shop: { name: "PAWVEN" } } } });
+  const sent = stubStorefront({ body: { data: { shop: { name: "Skye & Yogi" } } } });
   const { client, settled } = buyer(cache, "", "203.0.113.1");
   await client.graphql(LOCALIZED_QUERY, { cache: SHOP_CACHE });
   await settled();

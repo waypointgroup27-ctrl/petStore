@@ -1,6 +1,10 @@
-# PetStore (PAWVEN)
+# PetStore (Skye & Yogi)
 
-The PAWVEN storefront: a modern pet lifestyle shop for dogs, cats and the homes they share.
+The Skye & Yogi storefront: a modern pet lifestyle shop for dogs, cats and the homes they share.
+
+The shop was called PAWVEN until December 2026. `pawven` survives only as an internal prefix: Shopify menu
+handles, metaobject types, the `pawven` metafield namespace, the `pawven_design` cookie and `pawven:` storage keys.
+Renaming those would break the links to store data and reset shoppers' saved state, so leave them.
 Hydrogen 2026-10 + React Router 7, deployed to Shopify Oxygen.
 Shopify store: isav7f-d5.myshopify.com · Oxygen storefront ID 1000186713.
 

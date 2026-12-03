@@ -184,7 +184,7 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
   return (
     <header className="border-border bg-surface sticky top-0 z-40 border-b">
       <div
-        className="max-w-page px-margin mx-auto grid h-16 w-full grid-cols-[1fr_auto_1fr] items-center lg:h-[4.5rem] lg:grid-cols-[auto_1fr_auto] lg:gap-8"
+        className="max-w-page px-margin mx-auto grid h-16 w-full grid-cols-[1fr_minmax(0,auto)_1fr] items-center lg:h-[4.5rem] lg:grid-cols-[auto_1fr_auto] lg:gap-8"
         data-header-nav-group
       >
         <div className="flex items-center gap-1 lg:gap-0">
@@ -206,16 +206,17 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
             aria-label={`${shopInfo.name} home`}
             className="text-on-surface focus-visible:outline-accent hidden items-center rounded-sm py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:inline-flex"
           >
-            <Wordmark className="h-[1.125rem] w-auto" decorative />
+            {/* Sized by width, so every logo font takes the same room next to the menu. */}
+            <Wordmark className="h-auto w-36 xl:w-44" decorative />
           </Link>
         </div>
 
         <Link
           to="/"
           aria-label={`${shopInfo.name} home`}
-          className="text-on-surface focus-visible:outline-accent inline-flex items-center justify-self-center rounded-sm py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden"
+          className="text-on-surface focus-visible:outline-accent inline-flex max-w-full min-w-0 items-center justify-self-center rounded-sm py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden"
         >
-          <Wordmark className="h-[0.9375rem] w-auto" decorative />
+          <Wordmark className="h-[0.9375rem] w-auto max-w-full" decorative />
         </Link>
 
         <div className="hidden h-full lg:block">

@@ -21,7 +21,7 @@ import { defineShopifyI18n } from "@shopify/hydrogen";
 import type { ShopAnalytics, ShopifyScriptsShop } from "@shopify/hydrogen";
 
 export const storefrontConfig = {
-  storeDomain: "isav7f-d5.myshopify.com", // PAWVEN store; PUBLIC_STORE_DOMAIN overrides it
+  storeDomain: "isav7f-d5.myshopify.com", // Skye & Yogi store; PUBLIC_STORE_DOMAIN overrides it
 } as const;
 
 // Single-locale storefront: every request resolves to the default locale. Add

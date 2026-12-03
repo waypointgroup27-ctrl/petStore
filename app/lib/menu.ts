@@ -1,7 +1,7 @@
 // Navigation menus from the Storefront API, normalised for the layout.
 //
 // Menus are managed in Shopify admin (Content › Menus). The handles below are
-// the PAWVEN menus; renaming a menu handle in admin means updating it here.
+// the storefront menus (their handles keep the legacy `pawven-` prefix); renaming a menu handle in admin means updating it here.
 
 export const MAIN_MENU_HANDLE = "pawven-main-menu";
 export const FOOTER_SHOP_MENU_HANDLE = "pawven-footer-shop";

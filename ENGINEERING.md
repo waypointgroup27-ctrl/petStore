@@ -1,4 +1,4 @@
-# Engineering standards: PAWVEN storefront
+# Engineering standards: Skye & Yogi storefront
 
 How we plan, build, check, test, review, ship, and what the code must look like.
 Every person and every AI agent follows this before any change, review, PR or merge.
@@ -12,7 +12,7 @@ If a request conflicts with a rule here, say so before you start, not after.
 
 | | |
 | --- | --- |
-| What | PAWVEN, a premium dogs and cats lifestyle shop. Catalogue is Shopify Collective imports only |
+| What | Skye & Yogi, a premium dogs and cats lifestyle shop. Catalogue is Shopify Collective imports only |
 | Stack | Hydrogen 2026.10 (a library) + React Router 7 framework mode (SSR), React 19, TypeScript strict, Tailwind 4, gql.tada-typed GraphQL |
 | Runtime | Shopify Oxygen workers (`server.ts`). Node `^22.18 \|\| ^24` locally (the tests need 22.18+). The Checks workflow uses Node 22; the deploy job builds on the current LTS |
 | Store | `isav7f-d5.myshopify.com`, Oxygen storefront `1000186713` |
@@ -27,7 +27,7 @@ If a request conflicts with a rule here, say so before you start, not after.
 | `app/routes/*.tsx` | One file per page. Each owns its `loader`/`action`/`meta` and its GraphQL. Resource routes are `api.*.ts` |
 | `app/lib/*.ts` | Data and helpers (kebab-case). Shared loaders, e.g. `collection.ts`. Server-only modules end in `.server.ts` |
 | `app/components/*.tsx` | UI components (PascalCase, named exports). GraphQL fragments live with the component that renders them |
-| `app/app.css`, `app/tokens.css` | Tailwind, the PAWVEN brand layer, the colour schemes, focus rings |
+| `app/app.css`, `app/tokens.css` | Tailwind, the brand layer, the colour schemes, focus rings |
 | `__test__/*.test.ts` | Tests (`node:test`) |
 | `scripts/` | `check.mjs` (everything CI runs), `a11y-check.mjs` (automated accessibility) |
 | `.claude/skills/` | Project skills (see §10) |
