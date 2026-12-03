@@ -1,6 +1,7 @@
 import { gql } from "@shopify/hydrogen";
 import { isRouteErrorResponse } from "react-router";
 
+import { tidyMerchantHtml } from "~/lib/merchant-html";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CONTENT_CACHE } from "~/lib/storefront-cache";
@@ -49,7 +50,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   });
   if (!data?.page) throw missingRecordResponse("Page", errors);
 
-  return { page: data.page };
+  return { page: { ...data.page, body: tidyMerchantHtml(data.page.body) } };
 }
 
 export default function PageRoute({ loaderData }: Route.ComponentProps) {
