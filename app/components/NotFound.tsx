@@ -2,7 +2,7 @@
 // available (WCAG 3.2.3 consistent navigation). `NotFound` is the catch-all route's 404, and
 // `RouteErrorBoundary` is every page route's ErrorBoundary. The copy is in `lib/route-error.ts`;
 // nothing here is edited in Shopify admin.
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigation, useRouteError, useRouteLoaderData } from "react-router";
 
 import {
@@ -98,7 +98,11 @@ function TryAgain({ error }: { error: unknown }) {
 export function RouteErrorBoundary() {
   const error = useRouteError();
   const kind = routeErrorKind(error, useOnline());
-  if (kind !== "not-found") console.error(error);
+  const notFound = kind === "not-found";
+  // Once per error in the browser, not on every render. The server logs its own errors.
+  useEffect(() => {
+    if (!notFound) console.error(error);
+  }, [error, notFound]);
   return (
     <ErrorPage
       kind={kind}

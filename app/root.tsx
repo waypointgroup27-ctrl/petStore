@@ -243,7 +243,8 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
         </a>
       </div>
       {stack ? (
-        <pre className="border-border mt-6 w-full overflow-x-auto rounded border p-4 text-sm">
+        // Wrapped, not scrolled: a scrolling box would need to take keyboard focus.
+        <pre className="border-border mt-6 w-full rounded border p-4 text-sm break-words whitespace-pre-wrap">
           <code>{stack}</code>
         </pre>
       ) : null}
