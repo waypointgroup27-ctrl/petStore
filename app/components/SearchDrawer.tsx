@@ -113,21 +113,25 @@ function SearchSuggestions() {
   const { status, result, term } = state;
 
   return (
-    <div id={RESULTS_ID} className="flex-1 overflow-y-auto p-4" aria-busy={status === "loading"}>
+    <>
+      {/* Kept outside the aria-busy container: screen readers may hold back live-region
+          updates inside a busy subtree (WAI-ARIA aria-busy). */}
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {describeSuggestions(state)}
       </p>
-      <SuggestionsBody status={status} result={result} />
-      {term.length > 0 ? (
-        <Link
-          to={getSearchResultUrl({ baseUrl: SEARCH_PAGE_PATH, term })}
-          className="text-on-surface focus-visible:outline-accent mt-4 inline-flex min-h-11 items-center text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-          onClick={() => closeSearchDrawer()}
-        >
-          View all results for “{term}”
-        </Link>
-      ) : null}
-    </div>
+      <div id={RESULTS_ID} className="flex-1 overflow-y-auto p-4" aria-busy={status === "loading"}>
+        <SuggestionsBody status={status} result={result} />
+        {term.length > 0 ? (
+          <Link
+            to={getSearchResultUrl({ baseUrl: SEARCH_PAGE_PATH, term })}
+            className="text-on-surface focus-visible:outline-accent mt-4 inline-flex min-h-11 items-center text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={() => closeSearchDrawer()}
+          >
+            View all results for “{term}”
+          </Link>
+        ) : null}
+      </div>
+    </>
   );
 }
 

@@ -4,6 +4,7 @@ import { Link } from "react-router";
 
 import { useCart, useCartForm } from "~/lib/cart";
 import { closeCartDrawer, configureOpenCartAction, CART_DRAWER_ID } from "~/lib/cart-drawer";
+import { cartLineName } from "~/lib/cart-line";
 import { fixedWidthImage } from "~/lib/image";
 import { formatPrice } from "~/lib/money";
 
@@ -94,6 +95,10 @@ export function CartLineItem({
   const optionText = merchandise?.selectedOptions
     ?.map((option: { name: string; value: string }) => option.value)
     .join(" / ");
+  const lineName = cartLineName(
+    product?.title ?? merchandise?.title,
+    merchandise?.selectedOptions?.map((option: { value: string }) => option.value),
+  );
   const errorId = `cart-line-error-${line.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 
   // Removing a line unmounts the control that holds focus. Move focus to the same
@@ -165,14 +170,14 @@ export function CartLineItem({
               type="submit"
               {...register("decrease")}
               className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
-              aria-label={`Decrease quantity for ${product?.title ?? merchandise?.title ?? "item"}`}
+              aria-label={`Decrease quantity for ${lineName}`}
             >
               <img src="/icons/icon-minus.svg" alt="" className="size-4" aria-hidden="true" />
             </button>
             <input
               {...register("quantity", { value: line.quantity, interactive: true })}
               className={`number-reset text-on-surface h-11 w-12 rounded-none border-0 bg-transparent p-0 text-center text-sm ${pending ? "opacity-50" : ""}`}
-              aria-label="Quantity"
+              aria-label={`Quantity for ${lineName}`}
               aria-describedby={lineError?.userErrors.length ? errorId : undefined}
               aria-invalid={lineError?.userErrors.length ? true : undefined}
             />
@@ -180,7 +185,7 @@ export function CartLineItem({
               type="submit"
               {...register("increase")}
               className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
-              aria-label={`Increase quantity for ${product?.title ?? merchandise?.title ?? "item"}`}
+              aria-label={`Increase quantity for ${lineName}`}
             >
               <img src="/icons/icon-plus.svg" alt="" className="size-4" aria-hidden="true" />
             </button>
@@ -189,7 +194,7 @@ export function CartLineItem({
             type="submit"
             {...register("remove")}
             className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center rounded motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
-            aria-label={`Remove ${product?.title ?? merchandise?.title ?? "item"}`}
+            aria-label={`Remove ${lineName}`}
           >
             <img src="/icons/icon-trash.svg" alt="" className="size-5" aria-hidden="true" />
           </button>
