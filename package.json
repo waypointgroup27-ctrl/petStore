@@ -66,7 +66,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@react-router/dev": "7.18.5",
-    "@shopify/cli": "4.9.5",
+    "@shopify/cli": "5.0.0",
     "@shopify/mini-oxygen": "^4.3.0",
     "@shopify/oxygen-workers-types": "^4.1.6",
     "@tailwindcss/vite": "^4.2.2",
