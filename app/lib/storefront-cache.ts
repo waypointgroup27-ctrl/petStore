@@ -5,14 +5,14 @@
 import { Cache } from "@shopify/hydrogen";
 
 /**
- * Prices and stock (product, collection and search pages, recently viewed): fresh
- * for 1 second, then served stale for up to 9 more while it refreshes. Hydrogen's
- * `Cache.short()`.
+ * Prices and stock (product, collection and search pages, `/collections`, recently viewed,
+ * and the homepage, whose query also returns product cards): fresh for 1 second, then
+ * served stale for up to 9 more while it refreshes. Hydrogen's `Cache.short()`.
  */
 export const CATALOGUE_CACHE = Object.freeze(Cache.short());
 
 /**
- * Content merchants edit in admin (the homepage and design-settings metaobjects, pages):
+ * Content merchants edit in admin (the design-settings metaobject, pages):
  * fresh for 60 seconds, so an edit reaches shoppers about a minute later. After that, for
  * up to 10 minutes, the first request still gets the old copy while it refreshes in the
  * background.

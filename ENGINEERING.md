@@ -466,8 +466,20 @@ Same checklist as `.github/pull_request_template.md`:
 The code doesn't meet every rule above yet. Don't copy these patterns. Fix each one in its own PR,
 and delete its line here in that PR.
 
-- **§5:** the search input uses a visually hidden label (`SearchDrawer.tsx`).
+- **§5:** inputs without a visible label:
+  - the search input (`SearchDrawer.tsx`) and the product page's quantity field (`routes/product.tsx`): visually
+    hidden labels;
+  - each cart line's quantity field (`CartDrawer.tsx`) and the price filter's Min and Max (`CollectionBrowse.tsx`):
+    `aria-label` only, plus a placeholder on the price fields;
+  - the colour swatch checkboxes (`CollectionBrowse.tsx`): the colour is shown, but its name only in a hover `title`.
+- **§6:** a product gallery image with no alt text in admin falls back to the product title, so every slide reads the
+  same (`routes/product.tsx`). Write alt text in admin, and fall back to `alt=""` plus the slide's position.
 - **§9 images:**
+  - Images in boxes that keep one shape at every width don't pass it to `imageAtWidth` and `imageSrcSet`: the product
+    gallery (`routes/product.tsx`, 4 / 5), and the arch hero photo (4 / 5) and pill images on the homepage
+    (`routes/home.tsx`; `HeroPhoto` needs an `aspect` prop).
+  - The other homepage images sit in boxes that change shape at each breakpoint (e.g. `aspect-[4/5] sm:aspect-[16/9]
+    md:aspect-auto`), so they need a `<picture>` with one cropped source per shape.
   - `ProductCard.tsx`'s main image doesn't pass its box's aspect (4 / 5), so a landscape photo is scaled up to fill the
     portrait card (up to 1.7× on a 1440px screen) and looks soft. Use `imageAtWidth` and `imageSrcSet` with the aspect,
     as its hover image does.
