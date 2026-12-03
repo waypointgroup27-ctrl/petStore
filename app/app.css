@@ -702,6 +702,24 @@ html {
   }
 }
 
+/* Shopify's cookie banner swaps focus outlines for a pale blue shadow (about 1.5:1 on its white
+   surface) and gives "Manage preferences" none at all, so give its controls the site ring.
+   The banner stays white on dark schemes, where the ring takes the colour used on light
+   (inverse) surfaces. The ID outranks the stylesheet Shopify injects after ours. */
+#shopify-pc__banner :is(button, a[href]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+#shopify-pc__banner :is(button, a[href]):focus-visible span {
+  outline: none;
+}
+
+html[data-tone="dark"] #shopify-pc__banner :is(button, a[href]):focus-visible {
+  outline-color: var(--color-on-inverse);
+}
+
 /* Shopify's Shop Pay button renders in a shadow root; ring the host so focus always shows. */
 hydrogen-shop-pay-button:focus-within,
 shop-pay-wallet-button:focus-within {

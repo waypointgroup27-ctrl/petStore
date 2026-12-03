@@ -26,13 +26,8 @@ const DARK_PREVIEW = "scheme%3Dmidnight"; // a dark colour scheme, as /settings 
 const MAX_TAB_STOPS = 250;
 
 // Tab stops allowed to have no focus indicator, for now. Each needs a reason and a fix; remove it once fixed.
-const KNOWN_NO_FOCUS_RING = [
-  {
-    selector: "#shopify-pc__banner__btn-manage-prefs",
-    reason:
-      "Shopify's cookie banner 'Manage preferences' button. Fix: add a focus ring rule for it in app/app.css",
-  },
-];
+// Entries look like { selector: "#id", reason: "What it is. Fix: how" }.
+const KNOWN_NO_FOCUS_RING = [];
 
 const CHROME_CANDIDATES = {
   win32: [
