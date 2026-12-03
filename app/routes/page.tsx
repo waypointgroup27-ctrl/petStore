@@ -1,4 +1,5 @@
 import { gql } from "@shopify/hydrogen";
+import { isRouteErrorResponse } from "react-router";
 
 import { missingRecordResponse } from "~/lib/missing-record";
 import { storefrontClientContext } from "~/lib/storefront";
@@ -21,10 +22,16 @@ const PAGE_QUERY = gql(`
   }
 `);
 
-export function meta({ data, matches }: Route.MetaArgs) {
+export function meta({ data, error, matches }: Route.MetaArgs) {
   const shopName = getShopNameFromRootMatch(matches[0]);
   const page = data?.page;
-  if (!page) return [{ title: formatPageTitle("Page not found", shopName) }];
+  if (!page) {
+    // The loader threw: 404 when the page doesn't exist, 503 when the query failed.
+    const notFound = isRouteErrorResponse(error) && error.status === 404;
+    return [
+      { title: formatPageTitle(notFound ? "Page not found" : "Something went wrong", shopName) },
+    ];
+  }
   return [
     { title: page.seo?.title || formatPageTitle(page.title, shopName) },
     ...(page.seo?.description ? [{ name: "description", content: page.seo.description }] : []),

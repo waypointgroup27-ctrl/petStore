@@ -56,7 +56,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
     shop?.subscriptionPolicy,
   ].find((candidate) => candidate?.handle === params.handle);
 
-  // Policies that haven't been written in admin don't exist; show a real 404.
+  // A policy that hasn't been written in admin doesn't exist: 404. A failed query: 503.
   if (!policy) throw missingRecordResponse("Policy", errors);
   return { policy: { title: policy.title, body: policy.body } };
 }
