@@ -476,6 +476,12 @@ owner's approval (ENGINEERING.md:76).
 
 All of these sit behind `APP_ENV === "staging"`:
 
+> **Status (2026-12-03):** 1, 2 and 4 are done. `isStaging` is in `lib/env.ts` (#16). The newsletter guard is in
+> `lib/newsletter.server.ts` (#16). `X-Robots-Tag` is set in `server.ts`, so it covers every response the
+> worker sends, including redirects and errors, and the staging robots body is in `lib/staging.ts`.
+> 3 (no checkout) and 5 (banner) are still to do. None of it takes effect until `APP_ENV=staging` is set on the
+> Staging environment (§2c).
+
 1. **Env.** Add `APP_ENV?: string` to `Env` (`app/lib/env.ts:3-14`) and an `isStaging(env)` helper. The root
    loader passes `isStaging` to the client.
 2. **No indexing.**

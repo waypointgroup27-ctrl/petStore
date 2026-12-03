@@ -77,7 +77,10 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - The rules apply to admins too.
   - Merged feature branches are deleted automatically.
 - Staging reads the **same Shopify store** as production; there is no separate database.
-  Don't place real orders or sign up real emails from staging. See `docs/resilience-and-staging.md` once it lands.
+  Don't place real orders or sign up real emails from staging. With `APP_ENV=staging` set on that environment,
+  `isStaging(env)` (`lib/env.ts`) turns on the safeguards: `noindex` and a block-all robots.txt
+  (`lib/staging.ts`, `server.ts`) and no newsletter writes. Status and the rest of the plan:
+  `docs/resilience-and-staging.md` §2d.
 - Never edit the deploy workflow, branch protection or Oxygen settings without the owner's explicit approval.
 
 ---

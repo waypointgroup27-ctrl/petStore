@@ -1,11 +1,34 @@
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import test from "node:test";
 
+import { RouterContextProvider } from "react-router";
+
 import routes from "../app/routes.ts";
-import { loader } from "../app/routes/robots.ts";
+
+// Resolve the app's `~/*` alias so the route module can run under `node --test`.
+const APP_ROOT = new URL("../app/", import.meta.url);
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (!specifier.startsWith("~/")) return nextResolve(specifier, context);
+    return nextResolve(new URL(`${specifier.slice(2)}.ts`, APP_ROOT).href, context);
+  },
+});
+
+// Dynamic imports: static imports are linked before this module body registers the hook.
+const { loader } = await import("../app/routes/robots.ts");
+const { envContext } = await import("../app/lib/env.ts");
+const { STAGING_ROBOTS_TXT } = await import("../app/lib/staging.ts");
+
+function robotsTxtFor(env: { APP_ENV?: string }) {
+  const context = new RouterContextProvider();
+  context.set(envContext, env);
+  const url = new URL("https://shop.example/robots.txt");
+  return loader({ request: new Request(url), url, pattern: "/robots.txt", params: {}, context });
+}
 
 async function readRobotsTxt() {
-  const response = loader();
+  const response = robotsTxtFor({});
   const body = await response.text();
   const groups = new Map<string, string[]>();
   let current: string[] | undefined;
@@ -64,4 +87,21 @@ test("gives AdsBot its own group without blocking collection landing pages", asy
 
   assert.deepEqual(groups.get("adsbot-google"), ["/cart", "/account", "/checkout", "/search"]);
   assert.equal(groups.size, 2);
+});
+
+test("staging turns every crawler away from every path", async () => {
+  assert.equal(STAGING_ROBOTS_TXT, "User-agent: *\nDisallow: /\n");
+  for (const APP_ENV of ["staging", " Staging "]) {
+    const response = robotsTxtFor({ APP_ENV });
+    assert.equal(await response.text(), STAGING_ROBOTS_TXT, APP_ENV);
+    assert.equal(response.headers.get("content-type"), "text/plain; charset=utf-8");
+  }
+});
+
+test("only APP_ENV=staging switches robots.txt to staging", async () => {
+  for (const APP_ENV of [undefined, "", "production", "stage"]) {
+    const body = await robotsTxtFor({ APP_ENV }).text();
+    assert.notEqual(body, STAGING_ROBOTS_TXT, String(APP_ENV));
+    assert.ok(body.includes("Disallow: /cart"), String(APP_ENV));
+  }
 });
