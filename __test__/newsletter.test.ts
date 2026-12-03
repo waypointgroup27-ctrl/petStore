@@ -110,7 +110,7 @@ describe("isSignupFromThisSite", () => {
   });
 
   test("refuses a POST from another site, a sibling subdomain, another scheme or Origin: null", () => {
-    for (const headers of [
+    const cases: Record<string, string>[] = [
       { Origin: "https://evil.example" },
       { "Sec-Fetch-Site": "cross-site" },
       { Origin: "https://evil.example", "Sec-Fetch-Site": "cross-site" },
@@ -119,7 +119,8 @@ describe("isSignupFromThisSite", () => {
       { Origin: "https://other.shop.example" },
       { Origin: "http://shop.example" },
       { Origin: "null" },
-    ]) {
+    ];
+    for (const headers of cases) {
       assert.equal(isSignupFromThisSite(post(headers)), false, JSON.stringify(headers));
     }
   });
