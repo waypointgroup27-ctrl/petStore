@@ -34,6 +34,7 @@
 - [ ] UI: `npm run a11y` passes against `npm run dev`
 - [ ] UI: keyboard pass done (reach everything, visible focus, Escape closes, focus returns)
 - [ ] UI: checked in one light and one dark colour scheme
+- [ ] UI: every target is 44×44px or larger (48×48 for icon buttons); large default font, 320px and text-spacing checks pass (docs/accessibility.md §2.4)
 - [ ] UI: screen-reader check done, or listed under "Not verified"
 - [ ] No secrets, tokens or personal data in code, logs, fixtures or screenshots
 - [ ] `README.md` / `ENGINEERING.md` updated if behaviour or workflow changed
