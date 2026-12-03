@@ -816,6 +816,7 @@ export function useLoadMore(
 }
 
 export function LoadMore({
+  basePath,
   pageInfo,
   loadedCount,
   countLabel,
@@ -824,6 +825,11 @@ export function LoadMore({
   failure,
   onLoad,
 }: {
+  /**
+   * The listing's own path, such as `/collections/dogs` or `/search`. Not `location.pathname`:
+   * pages match case-insensitively, but the JSON endpoint is matched as written.
+   */
+  basePath: string;
   pageInfo: BrowsePageInfo;
   loadedCount: number;
   countLabel?: string;
@@ -841,7 +847,7 @@ export function LoadMore({
   if (endCursor) params.set("after", endCursor);
   const nextSearch = params.toString();
   // Without JavaScript, the link opens the next page on its own.
-  const href = `${location.pathname}?${nextSearch}`;
+  const href = `${basePath}?${nextSearch}`;
 
   return (
     <>
@@ -861,7 +867,7 @@ export function LoadMore({
             className={`button-outline rounded-button focus-visible:outline-accent inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97] ${isLoading ? "pointer-events-none opacity-50" : ""}`}
             onClick={(event) => {
               event.preventDefault();
-              if (!isLoading) onLoad(loadMoreEndpoint(location.pathname, nextSearch));
+              if (!isLoading) onLoad(loadMoreEndpoint(basePath, nextSearch));
             }}
           >
             {isLoading ? "Loading…" : "Load more"}

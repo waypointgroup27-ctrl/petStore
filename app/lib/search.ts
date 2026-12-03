@@ -141,12 +141,18 @@ export async function loadSearchPage({
     reverse: sortKey === "PRICE" ? browse.reverse || undefined : undefined,
   };
 
-  const { data } = await storefrontClient.graphql(SEARCH_QUERY, {
+  const { data, errors } = await storefrontClient.graphql(SEARCH_QUERY, {
     variables,
     cache: CATALOGUE_CACHE,
   });
 
-  if (!data?.search) throw new Response("Search unavailable", { status: 502 });
+  if (!data?.search) {
+    // Shopify's messages only, never the search term.
+    console.error(
+      `Search query failed: ${errors?.map(({ message }) => message).join("; ") ?? "no data"}`,
+    );
+    throw new Response("Search unavailable", { status: 502 });
+  }
 
   const products = data.search.nodes.filter(
     (node): node is SearchProductNode => node.__typename === "Product",

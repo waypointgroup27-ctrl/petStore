@@ -329,6 +329,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
         )}
       </div>
       <LoadMore
+        basePath={collectionPath}
         pageInfo={pageInfo}
         loadedCount={nodes.length}
         countLabel={`Showing ${nodes.length} products`}

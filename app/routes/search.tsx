@@ -246,6 +246,7 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
             <ProductGrid products={nodes} />
           </div>
           <LoadMore
+            basePath="/search"
             pageInfo={pageInfo}
             loadedCount={nodes.length}
             countLabel={`Showing ${nodes.length} of ${loaderData.totalCount} results`}

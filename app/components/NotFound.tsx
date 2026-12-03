@@ -97,6 +97,7 @@ function TryAgain({ error }: { error: unknown }) {
  */
 export function RouteErrorBoundary() {
   const error = useRouteError();
+  const location = useLocation();
   const kind = routeErrorKind(error, useOnline());
   const notFound = kind === "not-found";
   // Once per error in the browser, not on every render. The server logs its own errors.
@@ -106,7 +107,14 @@ export function RouteErrorBoundary() {
   return (
     <ErrorPage
       kind={kind}
-      actions={ROUTE_ERROR_COPY[kind].canRetry ? <TryAgain error={error} /> : null}
+      actions={
+        ROUTE_ERROR_COPY[kind].canRetry ? (
+          // Keyed by URL: React keeps this boundary mounted from /collections/a to /collections/b,
+          // and "Still couldn't load" must not follow the shopper there. Not location.key, which
+          // Try again's own navigation changes.
+          <TryAgain key={`${location.pathname}${location.search}`} error={error} />
+        ) : null
+      }
     />
   );
 }
