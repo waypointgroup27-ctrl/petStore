@@ -1,7 +1,7 @@
 # Weekly dependency updates under the version policy in ENGINEERING.md §8.
 # Version updates wait 30 days after a release (`cooldown`) and target `staging`.
-# Security updates skip the cooldown and also land on `staging`, the default branch,
-# but only once Dependabot alerts and security updates are on in the repo settings.
+# Security updates skip the cooldown and also land on `staging`, the default branch
+# (Dependabot alerts and security updates are on in the repo settings).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -17,6 +17,19 @@ updates:
     ignore:
       # Stay on the Node major that the Checks workflow runs (Node 22).
       - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Hydrogen 2026.10 is built and tested against React Router 7, TypeScript 5,
+      # GraphQL 16 and Shopify CLI 4. Their majors move with a deliberate Hydrogen
+      # upgrade (ENGINEERING.md §8), not one at a time.
+      - dependency-name: "react-router"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@react-router/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "graphql"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@shopify/cli"
         update-types: ["version-update:semver-major"]
     groups:
       # react-router and @react-router/dev must move to the same version together,
