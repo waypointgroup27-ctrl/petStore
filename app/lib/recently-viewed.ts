@@ -20,50 +20,49 @@ export function parseRecentlyViewedHandles(param: string | null): string[] {
     .slice(0, RECENTLY_VIEWED_MAX_HANDLES);
 }
 
-/** What `storefrontClient.graphql()` resolves to for the recently viewed query. */
+/** What `storefrontClient.graphql()` resolves to for one product's lookup. */
 type RecentlyViewedResult<Product> = {
-  data: { products: { nodes: readonly Product[] } } | null;
+  data: { product: Product | null } | null;
   errors?: readonly { message: string }[];
 };
 
-/** Runs the query. The route passes the Storefront client; tests pass a stub. */
+/** Looks up one product by handle. The route passes the Storefront client; tests pass a stub. */
 type RunRecentlyViewedQuery<Product> = (variables: {
-  first: number;
-  query: string;
+  handle: string;
 }) => Promise<RecentlyViewedResult<Product>>;
 
 /**
- * Cards for `handles`, in that order, skipping any the shop no longer sells. A query that throws
- * (Storefront API down, timeout) or returns only errors gives an empty list. Only error messages
- * are logged: never the handles, which are this shopper's browsing.
+ * Cards for `handles`, in that order, skipping any the shop no longer sells. Each handle is its
+ * own exact `product(handle:)` lookup, run in parallel and cached on its own. One query with
+ * `products(query: "handle:a OR handle:b")` looks simpler, but that's a text search, not a
+ * lookup: asked for one product, it returned the right one for 1 of the shop's 18 (2026-12-03).
+ *
+ * A lookup that throws (Storefront API down, timeout) or returns only errors is skipped, so the
+ * worst case is an empty list. Only error messages are logged: never the handles, which are this
+ * shopper's browsing.
  */
 export async function loadRecentlyViewed<Product extends { handle: string }>(
   handles: readonly string[],
   runQuery: RunRecentlyViewedQuery<Product>,
 ): Promise<Product[]> {
-  if (handles.length === 0) return [];
+  const unique = [...new Set(handles)];
+  if (unique.length === 0) return [];
 
-  let result: RecentlyViewedResult<Product>;
-  try {
-    result = await runQuery({
-      first: handles.length,
-      query: handles.map((handle) => `handle:${handle}`).join(" OR "),
-    });
-  } catch (error) {
-    console.error(
-      `Recently viewed query failed: ${error instanceof Error ? error.message : "unknown error"}`,
-    );
-    return [];
-  }
+  const results = await Promise.allSettled(unique.map((handle) => runQuery({ handle })));
+  const failures = new Set<string>();
+  const products = results.flatMap((result) => {
+    if (result.status === "rejected") {
+      failures.add(result.reason instanceof Error ? result.reason.message : "unknown error");
+      return [];
+    }
+    // The Storefront API can answer with errors and partial data: show what came back.
+    for (const { message } of result.value.errors ?? []) failures.add(message);
+    const product = result.value.data?.product;
+    return product ? [product] : [];
+  });
 
-  // The Storefront API can answer with errors and partial data: show what came back.
-  if (result.errors?.length) {
-    console.error(
-      `Recently viewed query failed: ${result.errors.map(({ message }) => message).join("\n")}`,
-    );
+  if (failures.size > 0) {
+    console.error(`Recently viewed query failed: ${[...failures].join("; ")}`);
   }
-  const byHandle = new Map(
-    (result.data?.products.nodes ?? []).map((product) => [product.handle, product]),
-  );
-  return handles.flatMap((handle) => byHandle.get(handle) ?? []);
+  return products;
 }

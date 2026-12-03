@@ -38,41 +38,55 @@ test("at most eight handles are looked up", () => {
   assert.deepEqual(parseRecentlyViewedHandles(handles.join(",")), handles.slice(0, 8));
 });
 
+// A stub Storefront API: each handle in `sold` is a product; anything else no longer exists.
+const lookup =
+  (sold: readonly string[], seen: string[] = []) =>
+  async ({ handle }: { handle: string }) => {
+    seen.push(handle);
+    return { data: { product: sold.includes(handle) ? product(handle) : null } };
+  };
+
 test("no handles: no query", async () => {
-  let calls = 0;
-  const products = await loadRecentlyViewed([], async () => {
-    calls += 1;
-    return { data: { products: { nodes: [] } } };
-  });
-  assert.deepEqual(products, []);
-  assert.equal(calls, 0);
+  const seen: string[] = [];
+  assert.deepEqual(await loadRecentlyViewed([], lookup([], seen)), []);
+  assert.deepEqual(seen, []);
 });
 
-test("cards come back in the order viewed, skipping products no longer sold", async () => {
-  const variables: unknown[] = [];
-  const products = await loadRecentlyViewed(["lead", "gone", "bowl"], async (vars) => {
-    variables.push(vars);
-    return { data: { products: { nodes: [product("bowl"), product("lead")] } } };
-  });
+test("each handle is looked up exactly, and cards come back in the order viewed", async () => {
+  // Regression: one products(query: "handle:a OR handle:b") search found the wrong products.
+  const seen: string[] = [];
+  const products = await loadRecentlyViewed(
+    ["lead", "gone", "bowl", "lead"],
+    lookup(["bowl", "lead"], seen),
+  );
 
   assert.deepEqual(products, [product("lead"), product("bowl")]);
-  assert.deepEqual(variables, [{ first: 3, query: "handle:lead OR handle:gone OR handle:bowl" }]);
+  // One lookup per handle, each once: a repeated handle isn't looked up or shown twice.
+  assert.deepEqual(seen, ["lead", "gone", "bowl"]);
 });
 
-test("a query that throws gives an empty list instead of failing the request", async (t) => {
+test("a lookup that throws is skipped; if all throw, the list is empty, not a failed request", async (t) => {
   // Regression: the loader used to let this throw, and the fetcher took the product page down.
   const log = t.mock.method(console, "error", () => {});
 
-  const products = await loadRecentlyViewed(["lead", "bowl"], async () => {
+  const none = await loadRecentlyViewed(["lead", "bowl"], async () => {
     throw new Error("SFAPI responded with 502");
   });
+  const some = await loadRecentlyViewed(["lead", "bowl"], async ({ handle }) => {
+    if (handle === "lead") throw new Error("Timeout");
+    return { data: { product: product(handle) } };
+  });
 
-  assert.deepEqual(products, []);
-  assert.equal(log.mock.callCount(), 1);
-  const message = String(log.mock.calls[0]?.arguments[0]);
-  assert.match(message, /SFAPI responded with 502/);
+  assert.deepEqual(none, []);
+  assert.deepEqual(some, [product("bowl")]);
+  const messages = log.mock.calls.map((call) => String(call.arguments[0]));
+  // The same failure on every lookup is logged once per request.
+  assert.deepEqual(messages, [
+    "Recently viewed query failed: SFAPI responded with 502",
+    "Recently viewed query failed: Timeout",
+  ]);
   // Which products this shopper viewed is never logged.
-  assert.doesNotMatch(message, /lead|bowl/);
+  for (const message of messages) assert.doesNotMatch(message, /lead|bowl/);
 });
 
 test("a thrown value that isn't an Error is logged without its contents", async (t) => {
@@ -84,22 +98,18 @@ test("a thrown value that isn't an Error is logged without its contents", async 
   assert.doesNotMatch(String(log.mock.calls[0]?.arguments[0]), /lead/);
 });
 
-test("GraphQL errors are logged; partial data is still used", async (t) => {
+test("GraphQL errors are logged; a product that still came back is shown", async (t) => {
   const log = t.mock.method(console, "error", () => {});
 
-  const none = await loadRecentlyViewed(["lead"], async () => ({
-    data: null,
-    errors: [{ message: "Throttled" }],
-  }));
-  const partial = await loadRecentlyViewed(["lead", "bowl"], async () => ({
-    data: { products: { nodes: [product("bowl")] } },
-    errors: [{ message: "Field failed" }],
-  }));
+  const products = await loadRecentlyViewed(["lead", "bowl"], async ({ handle }) =>
+    handle === "lead"
+      ? { data: null, errors: [{ message: "Throttled" }] }
+      : { data: { product: product(handle) }, errors: [{ message: "Field failed" }] },
+  );
 
-  assert.deepEqual(none, []);
-  assert.deepEqual(partial, [product("bowl")]);
+  assert.deepEqual(products, [product("bowl")]);
   assert.deepEqual(
     log.mock.calls.map((call) => call.arguments[0]),
-    ["Recently viewed query failed: Throttled", "Recently viewed query failed: Field failed"],
+    ["Recently viewed query failed: Throttled; Field failed"],
   );
 });
