@@ -62,7 +62,9 @@ export function createRateLimiter({ limit, windowMs, maxKeys }: RateLimiterOptio
 // The longest written IPv6 address, with an IPv4 tail, is 45 characters.
 const MAX_IP_LENGTH = 45;
 const IPV6_GROUP = /^[0-9a-f]{1,4}$/;
-const IPV4_TAIL = /^[0-9a-f:]*:(\d{1,3}(?:\.\d{1,3}){3})$/;
+// Only the IPv4-mapped (`::ffff:a.b.c.d`) and IPv4-compatible (`::a.b.c.d`) forms stand for an
+// IPv4 address. Any other IPv6 address written with a dotted tail is keyed as it is written.
+const IPV4_TAIL = /^::(?:ffff:)?(\d{1,3}(?:\.\d{1,3}){3})$/;
 
 /**
  * The rate-limit key for a client IP, or `null` when there's no usable IP. An IPv4 address is its

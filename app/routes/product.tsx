@@ -23,6 +23,7 @@ import { tidyMerchantHtml } from "~/lib/merchant-html";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
+import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { ProductProvider, useProductForm } from "~/lib/product";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
@@ -615,7 +616,10 @@ function VariantOptions({
   const { options, register } = useProductForm();
   const swatches = useMemo(() => buildSwatchLookup(product), [product]);
   const location = useLocation();
-  const baseParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const baseParams = useMemo(
+    () => withoutNewsletterOutcome(new URLSearchParams(location.search)),
+    [location.search],
+  );
 
   return (
     <div className="swatch-buttons space-y-4">
@@ -1332,7 +1336,7 @@ export default function ProductRoute({ loaderData }: Route.ComponentProps) {
             product,
             result.selectedOptions,
             result.selectedVariant?.product?.handle,
-            new URLSearchParams(location.search),
+            withoutNewsletterOutcome(new URLSearchParams(location.search)),
           ),
         );
         void navigate(url, {

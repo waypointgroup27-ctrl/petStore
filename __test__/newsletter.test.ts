@@ -31,6 +31,7 @@ const {
   findExactCustomer,
   hasNewsletterOutcomeParam,
   isHoneypotFilled,
+  withoutNewsletterOutcome,
   isSignupFromThisSite,
   newsletterFailureMessage,
   newsletterResult,
@@ -352,6 +353,21 @@ describe("newsletter outcomes", () => {
     assert.equal(hasNewsletterOutcomeParam(`${SITE}/?newsletter=`), true);
     assert.equal(hasNewsletterOutcomeParam(`${SITE}/`), false);
     assert.equal(hasNewsletterOutcomeParam(`${SITE}/newsletter?news=letter#newsletter`), false);
+  });
+
+  test("links built from the current URL leave the outcome behind", () => {
+    // Found in review: variant links kept ?newsletter=, so the message followed the shopper.
+    const current = new URLSearchParams(
+      "Color=Pink&newsletter=invalidEmail&newsletter=x&after=abc",
+    );
+    const next = withoutNewsletterOutcome(current);
+
+    assert.equal(next.toString(), "Color=Pink&after=abc");
+    assert.equal(
+      current.get(NEWSLETTER_OUTCOME_PARAM),
+      "invalidEmail",
+      "the original is untouched",
+    );
   });
 });
 

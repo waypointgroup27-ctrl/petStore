@@ -112,6 +112,17 @@ export function hasNewsletterOutcomeParam(url: string): boolean {
   return new URL(url).searchParams.has(NEWSLETTER_OUTCOME_PARAM);
 }
 
+/**
+ * A copy of `params` without the sign-up outcome. Links built from the current URL (variant
+ * picks, filters, Load more, the design-preview reset) use it, so the message doesn't follow the
+ * shopper to the next page.
+ */
+export function withoutNewsletterOutcome(params: URLSearchParams): URLSearchParams {
+  const copy = new URLSearchParams(params);
+  copy.delete(NEWSLETTER_OUTCOME_PARAM);
+  return copy;
+}
+
 // RFC 5321 limits.
 const MAX_EMAIL_LENGTH = 254;
 const MAX_LOCAL_PART_LENGTH = 64;

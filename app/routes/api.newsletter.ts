@@ -6,7 +6,12 @@ import { data, redirect } from "react-router";
 
 import { envContext } from "~/lib/env";
 import type { NewsletterResult } from "~/lib/newsletter";
-import { handleNewsletterSignup, newsletterReturnPath, wantsPage } from "~/lib/newsletter.server";
+import {
+  NEWSLETTER_RATE_WINDOW_MS,
+  handleNewsletterSignup,
+  newsletterReturnPath,
+  wantsPage,
+} from "~/lib/newsletter.server";
 
 import type { Route } from "./+types/api.newsletter";
 
@@ -23,5 +28,8 @@ export async function action({ request, context }: Route.ActionArgs) {
     context.get(envContext),
   );
   if (wantsPage(request)) return redirect(newsletterReturnPath(request, outcome), 303);
-  return data<NewsletterResult>(result, { status });
+  // A refused attempt counts nothing, so the window is the longest the client must wait.
+  const headers: HeadersInit =
+    status === 429 ? { "Retry-After": String(NEWSLETTER_RATE_WINDOW_MS / 1000) } : {};
+  return data<NewsletterResult>(result, { status, headers });
 }

@@ -86,6 +86,13 @@ describe("rateLimitKey", () => {
   test("an IPv6 address with an IPv4 tail is keyed by the IPv4 address", () => {
     assert.equal(rateLimitKey("::ffff:203.0.113.7"), "203.0.113.7");
     assert.equal(rateLimitKey("::FFFF:203.0.113.8"), "203.0.113.8");
+    assert.equal(rateLimitKey("::203.0.113.9"), "203.0.113.9");
+  });
+
+  test("another IPv6 address written with a dotted tail isn't taken for that IPv4 address", () => {
+    // Found in review: these used to share 192.0.2.1's count.
+    assert.notEqual(rateLimitKey("2001:db8:1:2::192.0.2.1"), "192.0.2.1");
+    assert.notEqual(rateLimitKey("64:ff9b::192.0.2.1"), "192.0.2.1");
   });
 
   test("a malformed IPv6 address is keyed as it is", () => {
