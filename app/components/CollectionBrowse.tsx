@@ -757,7 +757,11 @@ export function useLoadMore(
     pendingFocus.current = null;
     if (shownNodes.current !== initialNodes) {
       shownNodes.current = initialNodes;
-      setAnnouncement(resultsMessage);
+      // Empty first, then say it on the next frame: a re-sort leaves the same "Showing N", and a
+      // status region only speaks when its text changes.
+      setAnnouncement("");
+      const frame = requestAnimationFrame(() => setAnnouncement(resultsMessage));
+      return () => cancelAnimationFrame(frame);
     }
   }, [initialNodes, initialPageInfo, resultsMessage]);
 

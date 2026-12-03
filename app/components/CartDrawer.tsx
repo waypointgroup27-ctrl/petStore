@@ -7,8 +7,10 @@ import { closeCartDrawer, configureOpenCartAction, CART_DRAWER_ID } from "~/lib/
 import {
   canCheckOut,
   cartBannerMessages,
+  dismissCartBannerMessages,
   isUnavailableLine,
   nameOfCartLine,
+  NOTHING_DISMISSED,
   visibleCartBannerMessages,
   type CartBannerDismissal,
 } from "~/lib/cart-line";
@@ -21,15 +23,22 @@ import { CheckoutTurnedOff } from "./StagingNotices";
 
 /**
  * The cart's errors and warnings, in one alert. Used in the drawer and on `/cart`. Dismiss hides
- * what's shown: errors until a new one is recorded, warnings until their cause changes.
+ * what's shown: errors until a new failure, warnings until their cause changes. Dismiss removes
+ * its own button, so it hands focus to `focusAfterDismiss` (the drawer's or the page's heading)
+ * rather than dropping it to <body>.
  */
-export function CartErrorBanner({ className = "" }: { className?: string }) {
+export function CartErrorBanner({
+  className = "",
+  focusAfterDismiss,
+}: {
+  className?: string;
+  focusAfterDismiss: string;
+}) {
   const errors = useCart((state) => state.errors);
   const lines = useCart((state) => state.data.lines.nodes);
   const [dismissal, setDismissal] = useState<CartBannerDismissal>(NOTHING_DISMISSED);
   const messages = useMemo(
-    () =>
-      visibleCartBannerMessages(cartBannerMessages(errors, lines), errors.lastUpdatedAt, dismissal),
+    () => visibleCartBannerMessages(cartBannerMessages(errors, lines), dismissal),
     [errors, lines, dismissal],
   );
 
@@ -54,15 +63,10 @@ export function CartErrorBanner({ className = "" }: { className?: string }) {
         <button
           type="button"
           className="button-ghost focus-visible:outline-accent rounded px-2 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-          onClick={() =>
-            setDismissal({
-              errorsBefore: errors.lastUpdatedAt,
-              warnings: new Set([
-                ...dismissal.warnings,
-                ...messages.filter((m) => m.kind === "warning").map((m) => m.key),
-              ]),
-            })
-          }
+          onClick={() => {
+            document.getElementById(focusAfterDismiss)?.focus();
+            setDismissal(dismissCartBannerMessages(dismissal, messages));
+          }}
         >
           Dismiss
         </button>
@@ -70,8 +74,6 @@ export function CartErrorBanner({ className = "" }: { className?: string }) {
     </div>
   );
 }
-
-const NOTHING_DISMISSED: CartBannerDismissal = { errorsBefore: 0, warnings: new Set() };
 
 function hasPendingCost(pending: {
   cost?: boolean;
@@ -380,7 +382,7 @@ export function CartDrawer() {
               <img src="/icons/icon-x.svg" alt="" className="size-5" aria-hidden="true" />
             </button>
           </div>
-          <CartErrorBanner className="mx-4 mb-2" />
+          <CartErrorBanner className="mx-4 mb-2" focusAfterDismiss="cart-drawer-title" />
           <div className="flex-1 overflow-y-auto p-4">
             <CartLines />
           </div>

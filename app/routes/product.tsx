@@ -21,8 +21,14 @@ import { CheckoutTurnedOff } from "~/components/StagingNotices";
 import { variantSelectedMessage } from "~/lib/announcements";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { tidyMerchantHtml } from "~/lib/merchant-html";
+import { useCart } from "~/lib/cart";
 import { openCartDrawer } from "~/lib/cart-drawer";
-import { cartLineName, cartWarningMessage, isUnavailableLine } from "~/lib/cart-line";
+import {
+  cartLineName,
+  cartNetworkMessage,
+  cartWarningMessage,
+  isUnavailableLine,
+} from "~/lib/cart-line";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
@@ -827,6 +833,8 @@ function AddToCart({
 }) {
   const { options, register, formProps, errors, pending, matchedLineItem } = useProductForm();
   const staging = useIsStaging();
+  const lineErrors = useCart((state) => state.errors.lines);
+  const lineWarnings = matchedLineItem ? (lineErrors.get(matchedLineItem.id)?.warnings ?? []) : [];
   // Counts finished adds. The effect below opens the cart once each result has rendered.
   const [finishedAdds, setFinishedAdds] = useState(0);
   const handledAdds = useRef(0);
@@ -899,12 +907,13 @@ function AddToCart({
           ))}
           {errors.warnings.map((warning) => (
             <p key={warning.message} className="text-warning">
-              {cartWarningMessage(warning, lineName)}
+              {/* Only this line's own warnings are about this product; cart-wide ones aren't. */}
+              {cartWarningMessage(warning, lineWarnings.includes(warning) ? lineName : undefined)}
             </p>
           ))}
           {errors.networkErrors.map((error) => (
             <p key={error.message} className="text-critical">
-              {error.message}
+              {cartNetworkMessage(error)}
             </p>
           ))}
         </div>

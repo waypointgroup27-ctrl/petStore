@@ -1,15 +1,20 @@
-// Tests for `lib/cart-line.ts`: the names screen readers hear for each cart line's controls.
+// Tests for `lib/cart-line.ts`: the names screen readers hear for each cart line's controls, and
+// what the cart says about lines Shopify couldn't sell and failed changes.
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createEmptyCartErrors, type CartWarning } from "@shopify/hydrogen";
 
 import {
+  CART_CONNECTION_MESSAGE,
   canCheckOut,
   cartBannerMessages,
   cartLineName,
+  cartNetworkMessage,
   cartWarningMessage,
+  dismissCartBannerMessages,
   isUnavailableLine,
+  NOTHING_DISMISSED,
   visibleCartBannerMessages,
 } from "../app/lib/cart-line.ts";
 
@@ -95,6 +100,7 @@ test("the banner says why a line wasn't added, naming it, as long as it's in the
       key: `${SISAL.id}:MERCHANDISE_OUT_OF_STOCK`,
       kind: "warning",
       text: "Sorry, Sisal Ball, Jixiang Cat Paw Ball is sold out.",
+      sources: [],
     },
   ]);
   assert.deepEqual(cartBannerMessages(errors, [BLANKET]), []);
@@ -102,41 +108,62 @@ test("the banner says why a line wasn't added, naming it, as long as it's in the
 
 test("the banner lists errors before warnings, each text once", () => {
   const errors = createEmptyCartErrors();
-  errors.network.push({ message: "Something went wrong updating your cart. Please try again." });
-  errors.cart.userErrors.push({
-    code: null,
-    message: "Something went wrong updating your cart. Please try again.",
-  });
+  const generic = "Something went wrong updating your cart. Please try again.";
+  errors.network.push({ message: generic, status: 502 });
+  errors.cart.userErrors.push({ code: null, message: generic });
   errors.cart.warnings.push({ code: "DISCOUNT_NOT_FOUND", message: "Discount code not found." });
 
   assert.deepEqual(
     cartBannerMessages(errors, []).map(({ kind, text }) => `${kind}: ${text}`),
-    [
-      "error: Something went wrong updating your cart. Please try again.",
-      "warning: Discount code not found.",
-    ],
+    [`error: ${generic}`, "warning: Discount code not found."],
+  );
+});
+
+test("a request that never reached the shop says so, not the browser's own words", () => {
+  // Found in release review: the banner showed "Failed to fetch".
+  assert.equal(cartNetworkMessage({ message: "Failed to fetch" }), CART_CONNECTION_MESSAGE);
+  assert.equal(cartNetworkMessage({ message: "Load failed" }), CART_CONNECTION_MESSAGE);
+  // With an HTTP status, Hydrogen's message is already plain.
+  assert.equal(
+    cartNetworkMessage({ message: "Something went wrong.", status: 503 }),
+    "Something went wrong.",
   );
 });
 
 test("a dismissed warning stays dismissed, though Shopify repeats it with every change", () => {
   const errors = createEmptyCartErrors();
   errors.lines.set(SISAL.id, { userErrors: [], warnings: [SOLD_OUT] });
-  const messages = cartBannerMessages(errors, [SISAL]);
-  const dismissal = { errorsBefore: 100, warnings: new Set([messages[0]?.key ?? ""]) };
+  const dismissal = dismissCartBannerMessages(
+    NOTHING_DISMISSED,
+    cartBannerMessages(errors, [SISAL]),
+  );
 
-  // Found in review: a later change re-stamps the time, which used to bring the warning back.
-  assert.deepEqual(visibleCartBannerMessages(messages, 200, dismissal), []);
+  // A later response repeats the warning as a new object.
+  errors.lines.set(SISAL.id, { userErrors: [], warnings: [{ ...SOLD_OUT }] });
+  assert.deepEqual(visibleCartBannerMessages(cartBannerMessages(errors, [SISAL]), dismissal), []);
   // The same product re-added as a new line is a new cause, so it shows.
   const readded = { ...SISAL, id: "gid://shopify/CartLine/readded?cart=c1" };
   errors.lines.set(readded.id, { userErrors: [], warnings: [SOLD_OUT] });
-  const later = cartBannerMessages(errors, [readded]);
-  assert.equal(visibleCartBannerMessages(later, 300, dismissal).length, 1);
+  assert.equal(
+    visibleCartBannerMessages(cartBannerMessages(errors, [readded]), dismissal).length,
+    1,
+  );
 });
 
-test("a dismissed error shows again only when a new one is recorded", () => {
-  const error = { key: "error:Oops", kind: "error" as const, text: "Oops" };
-  const dismissal = { errorsBefore: 100, warnings: new Set<string>() };
+test("a dismissed error stays dismissed after other changes; a new failure shows", () => {
+  // Found in release review: Hydrogen keeps a line's error until that line changes, and re-stamps
+  // the time on every write, so dismissing by time brought "Failed to fetch" back.
+  const errors = createEmptyCartErrors();
+  const offline = { message: "Failed to fetch" };
+  errors.network.push(offline);
+  const dismissal = dismissCartBannerMessages(NOTHING_DISMISSED, cartBannerMessages(errors, []));
 
-  assert.deepEqual(visibleCartBannerMessages([error], 100, dismissal), []);
-  assert.deepEqual(visibleCartBannerMessages([error], 101, dismissal), [error]);
+  assert.deepEqual(visibleCartBannerMessages(cartBannerMessages(errors, []), dismissal), []);
+
+  // The same words from a new failure are a new entry.
+  errors.network.push({ message: "Failed to fetch" });
+  assert.deepEqual(
+    visibleCartBannerMessages(cartBannerMessages(errors, []), dismissal).map(({ text }) => text),
+    [CART_CONNECTION_MESSAGE],
+  );
 });
