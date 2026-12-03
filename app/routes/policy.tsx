@@ -1,5 +1,6 @@
 import { gql } from "@shopify/hydrogen";
 
+import { tidyMerchantHtml } from "~/lib/merchant-html";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { policyQueryFlags } from "~/lib/policy";
 import { storefrontClientContext } from "~/lib/storefront";
@@ -58,7 +59,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
 
   // A policy that hasn't been written in admin doesn't exist: 404. A failed query: 503.
   if (!policy) throw missingRecordResponse("Policy", errors);
-  return { policy: { title: policy.title, body: policy.body } };
+  return { policy: { title: policy.title, body: tidyMerchantHtml(policy.body) } };
 }
 
 export default function PolicyRoute({ loaderData }: Route.ComponentProps) {

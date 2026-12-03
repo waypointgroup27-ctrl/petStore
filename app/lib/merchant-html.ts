@@ -1,5 +1,6 @@
-// Tidies merchant HTML from Shopify admin (product descriptions, page bodies) before it's
-// rendered. Content lives in admin: Products › Description, and Online Store › Pages.
+// Tidies merchant HTML from Shopify admin (product descriptions, page and policy bodies) before
+// it's rendered. Content lives in admin: Products › Description, Online Store › Pages, and
+// Settings › Policies.
 
 /**
  * Hosts the storefront's CSP lets images load from, besides this site and `data:` URLs.
@@ -7,29 +8,66 @@
  */
 const ALLOWED_IMAGE_HOSTS = new Set(["cdn.shopify.com"]);
 
-/** Stands in for this site's origin when resolving a relative `src`. */
+/** Stands in for this site's origin when resolving a relative URL. */
 const SELF = "https://storefront.invalid";
 
 /**
- * An `<img>` tag (group 1), and the `<br>` straight after it, if any. Quoted attribute values may
- * contain `>`. Supplier descriptions stack images with a `<br>` between each, so removing only
- * the images would leave a column of blank lines.
+ * What follows a tag's name, up to its closing `>`. As in the browser, a quote only opens a value
+ * straight after `=`: `alt=Bob's` is one unquoted value, and a quoted value may contain `>`.
  */
-const IMG_TAG_AND_BREAK = /(<img\b(?:[^>"']|"[^"]*"|'[^']*')*>)(?:\s*<br\b[^>]*>)?/gi;
-const SRC_ATTR = /\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+const TAG_BODY = String.raw`(?:[^>=]|=\s*(?:"[^"]*"|'[^']*'|[^\s>]*))*`;
+
+/**
+ * An `<img>` tag (group 1, its attributes in group 2) and the `<br>` straight after it, if any.
+ * Supplier descriptions stack images with a `<br>` between each, so removing only the images
+ * would leave a column of blank lines.
+ */
+const IMG_TAG_AND_BREAK = new RegExp(
+  String.raw`(<img\b(${TAG_BODY})>)(?:\s*<br\b${TAG_BODY}>)?`,
+  "gi",
+);
+
+/** An `<a>` with only whitespace inside (attributes in group 1). */
+const EMPTY_LINK = new RegExp(String.raw`<a\b(${TAG_BODY})>\s*</a\s*>`, "gi");
+
+/** One attribute: its name (1), and its value double-quoted (2), single-quoted (3) or bare (4). */
+const ATTRIBUTE = /([^\s/>=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/g;
+
 const TAG = /<[^>]*>/g;
 const NBSP = /&nbsp;|&#160;|&#xa0;/gi;
 const MEDIA_TAG = /<(?:img|picture|video|iframe|svg)\b/i;
 
-function imageCanLoad(src: string): boolean {
+/** A tag's attributes by lower-case name. As in the browser, the first of a repeat wins. */
+function attributesOf(tagBody: string): Map<string, string> {
+  const attributes = new Map<string, string>();
+  for (const [, name, double, single, bare] of tagBody.matchAll(ATTRIBUTE)) {
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (!attributes.has(key)) attributes.set(key, double ?? single ?? bare ?? "");
+  }
+  return attributes;
+}
+
+function urlCanLoad(value: string): boolean {
   let url: URL;
   try {
-    url = new URL(src.trim(), SELF);
+    url = new URL(value.trim(), SELF);
   } catch {
     return false;
   }
   if (url.origin === SELF || url.protocol === "data:") return true;
   return url.protocol === "https:" && ALLOWED_IMAGE_HOSTS.has(url.hostname.toLowerCase());
+}
+
+/** Whether the browser may load every image the tag points at: its `src` and each `srcset` URL. */
+function imageCanLoad(attributes: Map<string, string>): boolean {
+  const src = attributes.get("src");
+  if (src !== undefined && !urlCanLoad(src)) return false;
+  const candidates = (attributes.get("srcset") ?? "")
+    .split(",")
+    .map((candidate) => candidate.trim().split(/\s+/)[0] ?? "")
+    .filter(Boolean);
+  return candidates.every(urlCanLoad);
 }
 
 function hasVisibleContent(html: string): boolean {
@@ -44,15 +82,27 @@ function hasVisibleContent(html: string): boolean {
  * icon, with no alt text for screen readers. To show such an image, upload it to Shopify Files
  * and use that URL in the description (see the onboard-imported-products skill).
  *
- * An `<img>` with no `src` loads nothing, so it's left alone. An empty result lets the page hide
- * the section, rather than show an empty "Description".
+ * - A removed tag becomes a space, never nothing, so the text around it can't join into new
+ *   markup (`<scr<img …>ipt>` must not become `<script>`).
+ * - A link left with nothing inside goes too: it would be a focusable link with no name.
+ * - An empty result lets the page hide the section, rather than show an empty "Description".
  */
 export function tidyMerchantHtml(html: string): string {
-  const tidied = html.replace(IMG_TAG_AND_BREAK, (whole: string, tag: string) => {
-    const match = SRC_ATTR.exec(tag);
-    if (!match) return whole;
-    const src = match[1] ?? match[2] ?? match[3] ?? "";
-    return imageCanLoad(src) ? whole : "";
-  });
+  let removed = false;
+  let tidied = html.replace(
+    IMG_TAG_AND_BREAK,
+    (whole: string, _tag: string, attributes: string) => {
+      if (imageCanLoad(attributesOf(attributes))) return whole;
+      removed = true;
+      return " ";
+    },
+  );
+  // Only when an image went, so HTML with nothing removed is returned as written. An empty link
+  // elsewhere in the same HTML goes too: it has no name either.
+  if (removed) {
+    tidied = tidied.replace(EMPTY_LINK, (whole: string, attributes: string) =>
+      attributesOf(attributes).has("href") ? " " : whole,
+    );
+  }
   return hasVisibleContent(tidied) ? tidied : "";
 }
