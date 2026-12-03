@@ -2,9 +2,10 @@ import { ShopPayButton } from "@shopify/hydrogen/react";
 import { useEffect } from "react";
 
 import { publishCartViewed } from "~/components/AnalyticsTrackers";
-import { CartLineItem } from "~/components/CartDrawer";
+import { CartErrorBanner, CartLineItem } from "~/components/CartDrawer";
 import { CheckoutTurnedOff } from "~/components/StagingNotices";
 import { useCart } from "~/lib/cart";
+import { canCheckOut } from "~/lib/cart-line";
 import { formatPrice } from "~/lib/money";
 import { useIsStaging } from "~/lib/staging";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -45,6 +46,9 @@ export default function CartRoute() {
       ) : null}
       {lines.length > 0 ? (
         <div className="grid gap-8 lg:grid-cols-[2fr_1fr]">
+          <div className="lg:col-span-2 empty:hidden">
+            <CartErrorBanner />
+          </div>
           <ul role="list" className="divide-border divide-y">
             {lines.map((line) => (
               <CartLineItem key={line.id} line={line} emptyCartFocusId="cart-page-title" />
@@ -60,7 +64,11 @@ export default function CartRoute() {
             <p className="text-on-surface-secondary mt-3 text-xs">
               Taxes and shipping calculated at checkout
             </p>
-            {staging ? (
+            {!canCheckOut(cart) ? (
+              <p className="text-on-surface mt-4 text-sm">
+                Nothing in your cart is available to buy.
+              </p>
+            ) : staging ? (
               <CheckoutTurnedOff className="mt-4" />
             ) : cart.checkoutUrl ? (
               <div className="mt-4 grid gap-3">
