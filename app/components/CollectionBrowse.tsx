@@ -231,7 +231,7 @@ function FacetGroup({
 
   return (
     <details className="group block" open>
-      <summary className="marker-hidden text-on-surface flex w-full cursor-pointer items-center justify-between py-4 text-sm font-medium motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.97]">
+      <summary className="marker-hidden text-on-surface flex w-full cursor-pointer items-center justify-between py-4 text-sm font-medium motion-safe:transition-[color,background-color,scale] motion-safe:active:scale-[0.97]">
         <span className="inline-flex items-center gap-1.5" aria-hidden="true">
           <span id={labelId} aria-hidden="true">
             {filter.label}

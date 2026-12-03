@@ -686,7 +686,7 @@ html {
 }
 
 @layer components {
-  .option-pill:not([aria-pressed="true"], [aria-current="true"], .is-selected) {
+  .option-pill:not([aria-current="true"], .is-selected) {
     border-color: var(--color-border-control);
   }
 

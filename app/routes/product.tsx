@@ -571,7 +571,7 @@ function isPlainActivation(event: MouseEvent<HTMLAnchorElement>) {
   );
 }
 
-type OptionChoice = { name: string; value: string; handle: string };
+type OptionChoice = { name: string; value: string; productHandle: string };
 
 /**
  * The status message for the option value the shopper last chose. It waits until the page
@@ -587,7 +587,7 @@ function useVariantAnnouncement(product: ProductData, selectedVariant: ProductVa
   if (
     choice &&
     selectedVariant &&
-    product.handle === choice.handle &&
+    product.handle === choice.productHandle &&
     selectedVariant.selectedOptions.some(
       (option) => option.name === choice.name && option.value === choice.value,
     )
@@ -712,7 +712,7 @@ function VariantOptions({
                       onChoose({
                         name: option.name,
                         value: valueName,
-                        handle: variantOption.handle,
+                        productHandle: variantOption.handle,
                       });
                       if (isCrossProduct) return;
                       registered.onClick();
@@ -828,7 +828,7 @@ function AddToCart({
             // stops the form posting a sold-out variant.
             type={addable ? "submit" : "button"}
             id="product-add-to-cart"
-            className="rounded-button button-primary focus-visible:outline-accent inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 px-4 text-[0.9375rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.98]"
+            className="rounded-button button-primary focus-visible:outline-accent inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 px-4 text-[0.9375rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.98] aria-disabled:active:scale-100"
             aria-disabled={unavailable || undefined}
             data-testid="add-to-cart"
           >
