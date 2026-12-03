@@ -466,8 +466,6 @@ and delete its line here in that PR.
 
 - **§5:** the search input uses a visually hidden label (`SearchDrawer.tsx`).
 - **§9 images:**
-  - A card's `priority` (`ProductCard.tsx`) makes its image both eager and high priority, so collection and search
-    pages load only the first card eagerly and the rest of the first row lazily. Split it into separate props.
   - `ProductCard.tsx`'s main image doesn't pass its box's aspect (4 / 5), so a landscape photo is scaled up to fill the
     portrait card (up to 1.7× on a 1440px screen) and looks soft. Use `imageAtWidth` and `imageSrcSet` with the aspect,
     as its hover image does.

@@ -231,6 +231,9 @@ function CollectionHeader({
   );
 }
 
+// The grid's widest layout has three columns (`lg:grid-cols-3`), so its first row is three cards.
+const FIRST_ROW_CARDS = 3;
+
 function ProductGrid({
   products,
   priorityFirst,
@@ -254,7 +257,11 @@ function ProductGrid({
       >
         {products.map((product, index) => (
           <li key={`${product.handle}-${index}`}>
-            <ProductCard product={product} priority={priorityFirst && index === 0} />
+            <ProductCard
+              product={product}
+              eager={index < FIRST_ROW_CARDS}
+              priority={priorityFirst && index === 0}
+            />
           </li>
         ))}
       </ul>

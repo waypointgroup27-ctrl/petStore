@@ -67,6 +67,9 @@ export type ProductCardData = StorefrontApi.ResultOf<
 
 type ProductCardProps = {
   product: ProductCardData;
+  /** The card is in the first row of a grid: load its image straight away, not lazily. */
+  eager?: boolean;
+  /** The card's image is the page's LCP image: fetch it at high priority. Implies `eager`. */
   priority?: boolean;
 };
 
@@ -133,7 +136,7 @@ function QuickAdd({ product }: { product: ProductCardData }) {
   );
 }
 
-export function ProductCard({ product, priority = false }: ProductCardProps) {
+export function ProductCard({ product, eager = false, priority = false }: ProductCardProps) {
   const primaryImage = product.featuredImage ?? product.images.nodes[0] ?? null;
   const hoverImage = product.images.nodes[1] ?? null;
   const price = product.priceRange.minVariantPrice;
@@ -164,7 +167,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
               sizes="(min-width: 64rem) 25vw, 50vw"
               alt=""
               className="h-full w-full object-cover"
-              loading={priority ? "eager" : "lazy"}
+              loading={eager || priority ? "eager" : "lazy"}
               fetchPriority={priority ? "high" : "auto"}
             />
           </div>
