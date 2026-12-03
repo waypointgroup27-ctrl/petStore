@@ -213,8 +213,8 @@ function CollectionHeader({
         {collection.image ? (
           <div className="bg-surface-secondary aspect-landscape rounded-card overflow-hidden">
             <img
-              src={imageAtWidth(collection.image.url, 768, 16 / 9)}
-              srcSet={imageSrcSet(collection.image.url, HERO_WIDTHS, 16 / 9)}
+              src={imageAtWidth(collection.image.url, 768, 16 / 9, collection.image)}
+              srcSet={imageSrcSet(collection.image.url, HERO_WIDTHS, 16 / 9, collection.image)}
               sizes={HERO_SIZES}
               alt={collection.image.altText ?? collection.title}
               width={collection.image.width ?? undefined}
