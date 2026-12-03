@@ -18,18 +18,20 @@ import { CartDrawer } from "~/components/CartDrawer";
 import { Footer } from "~/components/Footer";
 import { Header } from "~/components/Header";
 import { SearchDrawer } from "~/components/SearchDrawer";
+import { StagingBanner } from "~/components/StagingNotices";
 import { CartProvider } from "~/lib/cart";
 import { cartHandlers } from "~/lib/cart-handlers";
 import { useNonce } from "~/lib/csp";
 import { createRequestCustomerAccount, customerAccountContext } from "~/lib/customer-account";
 import { fontFamilies, resolveDesign, schemeTone, useDesign } from "~/lib/design";
-import { envContext } from "~/lib/env";
+import { envContext, isStaging } from "~/lib/env";
 import { predictiveSearchHandlers } from "~/lib/predictive-search-handlers";
 import { loadRootLayout } from "~/lib/root-layout";
 import { routeTemplates } from "~/lib/route-templates";
 import { wordmarksFor } from "~/lib/wordmarks.server";
 import { createEphemeralSessionManager } from "~/lib/session";
 import { analyticsConsent, resolveShopIdentity } from "~/lib/shop";
+import { checkoutTurnedOffResponse, isCheckoutRedirectPath } from "~/lib/staging";
 import { createRequestStorefrontClient, storefrontClientContext } from "~/lib/storefront";
 
 import type { Route } from "./+types/root";
@@ -44,6 +46,11 @@ export const links: Route.LinksFunction = () => [
 export const middleware: Route.MiddlewareFunction[] = [
   async ({ context, request }, next) => {
     const env = context.get(envContext);
+    // Before handleShopifyRoutes, which would redirect these into a real checkout.
+    if (isStaging(env) && isCheckoutRedirectPath(new URL(request.url).pathname)) {
+      return checkoutTurnedOffResponse();
+    }
+
     const storefrontClient = createRequestStorefrontClient(
       request,
       env,
@@ -110,6 +117,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     design,
     designEntryId: layout.designEntryId,
     wordmarks: wordmarksFor(design),
+    staging: isStaging(env),
   };
 }
 
@@ -155,6 +163,8 @@ export function Layout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
+        {/* In the layout, so the root error page shows it too (when the root loader ran). */}
+        <StagingBanner />
         {children}
         <ScrollRestoration nonce={nonce} />
         <Scripts nonce={nonce} />

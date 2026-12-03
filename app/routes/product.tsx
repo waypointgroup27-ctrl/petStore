@@ -17,6 +17,7 @@ import {
   productDescriptor,
   type ProductCardData,
 } from "~/components/ProductCard";
+import { CheckoutTurnedOff } from "~/components/StagingNotices";
 import { variantSelectedMessage } from "~/lib/announcements";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { tidyMerchantHtml } from "~/lib/merchant-html";
@@ -24,6 +25,7 @@ import { openCartDrawer } from "~/lib/cart-drawer";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
 import { ProductProvider, useProductForm } from "~/lib/product";
+import { useIsStaging } from "~/lib/staging";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -812,6 +814,7 @@ function AddToCart({
   selectedVariant: ProductVariant | null;
 }) {
   const { options, register, formProps, errors, pending } = useProductForm();
+  const staging = useIsStaging();
   const addable = canAddToCart(product, options);
   // aria-disabled, never `disabled`: disabling the focused button drops focus to <body>, and
   // the cart drawer then hands focus back to <body> when it closes. A sold-out button also
@@ -847,7 +850,9 @@ function AddToCart({
           </button>
         </div>
       </form>
-      {selectedVariant ? (
+      {staging ? (
+        <CheckoutTurnedOff className="mt-3" />
+      ) : selectedVariant ? (
         <div className="mt-3">
           <ShopPayButton
             variants={[{ id: selectedVariant.id, quantity }]}

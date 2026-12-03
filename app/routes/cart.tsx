@@ -3,8 +3,10 @@ import { useEffect } from "react";
 
 import { publishCartViewed } from "~/components/AnalyticsTrackers";
 import { CartLineItem } from "~/components/CartDrawer";
+import { CheckoutTurnedOff } from "~/components/StagingNotices";
 import { useCart } from "~/lib/cart";
 import { formatPrice } from "~/lib/money";
+import { useIsStaging } from "~/lib/staging";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/cart";
@@ -16,6 +18,7 @@ export function meta({ matches }: Route.MetaArgs) {
 export default function CartRoute() {
   const cart = useCart((state) => state.data);
   const loading = useCart((state) => state.loading);
+  const staging = useIsStaging();
   const lines = cart.lines.nodes;
 
   useEffect(() => {
@@ -57,7 +60,9 @@ export default function CartRoute() {
             <p className="text-on-surface-secondary mt-3 text-xs">
               Taxes and shipping calculated at checkout
             </p>
-            {cart.checkoutUrl ? (
+            {staging ? (
+              <CheckoutTurnedOff className="mt-4" />
+            ) : cart.checkoutUrl ? (
               <div className="mt-4 grid gap-3">
                 <ShopPayButton width="100%" borderRadius="8px" />
                 <a

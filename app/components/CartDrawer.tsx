@@ -7,8 +7,10 @@ import { closeCartDrawer, configureOpenCartAction, CART_DRAWER_ID } from "~/lib/
 import { cartLineName } from "~/lib/cart-line";
 import { fixedWidthImage } from "~/lib/image";
 import { formatPrice } from "~/lib/money";
+import { useIsStaging } from "~/lib/staging";
 
 import { publishCartViewed } from "./AnalyticsTrackers";
+import { CheckoutTurnedOff } from "./StagingNotices";
 
 function CartErrorBanner() {
   const errors = useCart((state) => state.errors);
@@ -241,6 +243,7 @@ function CartFooter() {
   const cart = useCart((state) => state.data);
   const pending = useCart((state) => state.pending);
   const revalidating = useCart((state) => "revalidating" in state && state.revalidating === true);
+  const staging = useIsStaging();
   const hasLines = cart.lines.nodes.length > 0;
   const isPending = hasPendingCost(pending) || revalidating;
 
@@ -263,7 +266,9 @@ function CartFooter() {
         <p className="text-on-surface-secondary text-xs">
           Taxes and shipping calculated at checkout
         </p>
-        {cart.checkoutUrl ? (
+        {staging ? (
+          <CheckoutTurnedOff />
+        ) : cart.checkoutUrl ? (
           <>
             <ShopPayButton width="100%" borderRadius="8px" />
             <a

@@ -603,6 +603,22 @@ html[data-tone="dark"] {
   --color-hover: rgb(255 255 255 / 0.05);
 }
 
+/* Staging banner (components/StagingNotices.tsx, staging deployment only). The same colours in
+   every scheme, and unlike any scheme's own, so it can't pass for an announcement: near-black on
+   amber is 12:1. The striped edge marks it as a warning without relying on colour. */
+@theme {
+  --color-staging: #ffd23f;
+  --color-on-staging: #1a1a1a;
+}
+
+.staging-stripes {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-on-staging) 0 6px,
+    var(--color-staging) 6px 12px
+  );
+}
+
 /* Settings page radios: a 3.9:1+ ring, filled with a centre dot when chosen. The whole
    option card shows the focus outline, so the radio itself doesn't add a second one. */
 .pw-radio {
