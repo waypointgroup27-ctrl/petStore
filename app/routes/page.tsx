@@ -1,6 +1,7 @@
 import { gql } from "@shopify/hydrogen";
 
 import { storefrontClientContext } from "~/lib/storefront";
+import { CONTENT_CACHE } from "~/lib/storefront-cache";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/page";
@@ -34,7 +35,10 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   if (!handle) throw new Response("Not Found", { status: 404 });
 
   const storefrontClient = context.get(storefrontClientContext);
-  const { data } = await storefrontClient.graphql(PAGE_QUERY, { variables: { handle } });
+  const { data } = await storefrontClient.graphql(PAGE_QUERY, {
+    variables: { handle },
+    cache: CONTENT_CACHE,
+  });
   if (!data?.page) throw new Response("Not Found", { status: 404 });
 
   return { page: data.page };

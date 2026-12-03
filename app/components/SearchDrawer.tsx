@@ -10,6 +10,7 @@ import { useRef } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { SEARCH_DRAWER_ID, closeSearchDrawer } from "~/lib/cart-drawer";
+import { fixedWidthImage } from "~/lib/image";
 import { formatPrice } from "~/lib/money";
 import { describeSuggestions } from "~/lib/predictive-search";
 import { routeTemplates } from "~/lib/route-templates";
@@ -185,7 +186,7 @@ function SuggestionLink({ product, term }: { product: PredictiveSearchProductIte
     >
       {image !== null ? (
         <img
-          src={image.url}
+          {...fixedWidthImage(image.url, 48, 1)}
           alt={image.altText ?? ""}
           width={48}
           height={48}

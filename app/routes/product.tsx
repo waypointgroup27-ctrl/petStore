@@ -22,6 +22,7 @@ import { openCartDrawer } from "~/lib/cart-drawer";
 import { formatPrice, salePercent } from "~/lib/money";
 import { ProductProvider, useProductForm } from "~/lib/product";
 import { storefrontClientContext } from "~/lib/storefront";
+import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/product";
@@ -31,7 +32,10 @@ const PRODUCT_VARIANT_FRAGMENT = gql(`
     id
     title
     availableForSale
-    quantityAvailable
+    # Off until the storefront's token has the unauthenticated_read_product_inventory scope.
+    # Without it the field fails with ACCESS_DENIED, and Hydrogen never caches a result
+    # with errors, so no product page could be cached.
+    quantityAvailable @include(if: false)
     selectedOptions {
       name
       value
@@ -101,7 +105,9 @@ const PRODUCT_QUERY = gql(
             }
           }
         }
-        collections(first: 25) {
+        # Only for the breadcrumb (BREADCRUMB_COLLECTIONS). The API lists a product's collections
+        # in the order they were created, and those three came first, so 10 covers them.
+        collections(first: 10) {
           nodes {
             handle
             title
@@ -248,14 +254,16 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   });
   const { data } = await storefrontClient.graphql(PRODUCT_QUERY, {
     variables: { handle, selectedOptions },
+    cache: CATALOGUE_CACHE,
   });
 
   if (!data?.product) throw new Response("Not Found", { status: 404 });
 
-  const product = data.product;
+  // The page needs only the breadcrumb collection, so the list stays on the server.
+  const { collections, ...product } = data.product;
   const breadcrumbCollection =
     BREADCRUMB_COLLECTIONS.map((wanted) =>
-      product.collections.nodes.find((collection) => collection.handle === wanted),
+      collections.nodes.find((collection) => collection.handle === wanted),
     ).find(Boolean) ?? null;
 
   return {

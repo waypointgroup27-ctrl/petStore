@@ -30,6 +30,8 @@ To use a demo catalog instead of the real store, set `MOCK_SHOP=1` in `.env`.
 | Product descriptor, summary, key benefits, specs, FAQs | Product metafields in the `pawven` namespace (FAQs are **Product FAQ** metaobjects) |
 | About page, policies | Online Store › Pages (`/pages/:handle`) and Settings › Policies (`/policies/:handle`) |
 
+The storefront caches what it reads from Shopify, so an admin edit takes a moment to show: seconds for products, collections and the homepage, about a minute for pages and the design settings, and up to an hour for menus, policies and shop settings ([ENGINEERING.md](ENGINEERING.md) §9).
+
 Collections are tag-driven smart collections (`dogs-walking`, `cats-beds`, `home-feeding`, `featured`, `new-trending`, ...): tag a product and it appears in the right places. `/collections/all` is a real collection of every active product.
 
 ## Brand

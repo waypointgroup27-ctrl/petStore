@@ -87,7 +87,8 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
 **Before**
 - Read this file, then the code you will touch **and its callers** (`grep` the export name).
 - Look for an existing helper before writing one. Common ones:
-  - Images: `imageAtWidth` and `imageSrcSet` (`lib/image.ts`).
+  - Images: `imageAtWidth`, `imageSrcSet` and `fixedWidthImage` (`lib/image.ts`).
+  - Storefront API caching: the strategies in `lib/storefront-cache.ts` (see §9).
   - Money: `formatPrice` and `salePercent` (`lib/money.ts`).
   - Dialogs: `openDialog` and `closeDialog` (`lib/cart-drawer.ts`).
   - Page titles: `formatPageTitle` and `getShopNameFromRootMatch` (`lib/storefront-shop.ts`).
@@ -347,13 +348,42 @@ Never write "tested" for something you didn't run.
 
 ## 9. Performance
 
-- **Caching:** every `storefrontClient.graphql()` call passes a `cache` strategy from `Cache` in `@shopify/hydrogen`.
-  The client caches nothing without one.
-  - `Cache.long()`: layout, menus, policies, metaobject content.
-  - `Cache.short()`: product, collection, search.
-  - `Cache.none()`: anything buyer-specific (cart, customer).
+- **Caching:** every `storefrontClient.graphql()` call passes a `cache` strategy. The client caches nothing without one.
+  Use the named strategies in `lib/storefront-cache.ts`, not `Cache.*` directly, so this table stays true.
+  "Fresh" is how long an entry is served as is. After that, for the "stale" window, the first request still gets the
+  cached copy while Hydrogen refreshes it in the background, and the next request sees the change.
+
+  | Strategy | Fresh, then stale | Used by | Why |
+  | --- | --- | --- | --- |
+  | `CATALOGUE_CACHE` (`Cache.short()`) | 1 s, then 9 s | product page (`routes/product.tsx`), collection page (`lib/collection.ts`), `/collections` (`lib/collections.ts`), search (`lib/search.ts`), recently viewed (`routes/api.recently-viewed.ts`), homepage (`routes/home.tsx`) | Price and stock must stay fresh. The homepage query returns product cards as well as the homepage metaobject, so it takes this stricter strategy, not `CONTENT_CACHE` |
+  | `CONTENT_CACHE` (`Cache({ maxAge: 60, staleWhileRevalidate: 600 })`) | 60 s, then 10 min | design defaults (`DESIGN_DEFAULTS_QUERY` in `lib/root-layout.ts`), pages (`routes/page.tsx`) | Content merchants edit in admin. An edit reaches shoppers within about a minute |
+  | `SHOP_CACHE` (`Cache.long()`) | 1 h, then 23 h | shop settings, menus and the policy list (`ROOT_LAYOUT_QUERY` in `lib/root-layout.ts`), policy page (`routes/policy.tsx`) | Rarely changes. A menu or policy edit can take up to an hour to show |
+  | none | | cart and predictive search (Hydrogen's handlers), customer account (`routes/account.tsx`, Customer Account API), the redirect lookup on a 404 (Hydrogen) | Buyer-specific, or managed by Hydrogen |
+
+  The design defaults have their own query, apart from the layout, so a design change shows within a minute while
+  menus stay cached for an hour. Never cache a query whose answer depends on who asks (a customer access token,
+  a cart ID, `buyer` in `@inContext`): give it no strategy.
+
+  **Why nothing leaks between buyers.** Hydrogen's cache key is a SHA-256 hash of the API URL (store domain and API
+  version), the request body (the query text and every variable, including the `@inContext` country and language the
+  client fills in), and the SDK headers and storefront token, private or public. It leaves out everything that identifies
+  the buyer: cookies, the buyer IP, `X-Shopify-UniqueToken`, `X-Shopify-VisitToken`, `Shopify-Storefront-Y` and `-S`,
+  and the request group ID. So buyers asking the same query share one entry, which is why only buyer-independent
+  queries are cached. On top of that, Hydrogen never stores mutations, results with GraphQL errors, or responses
+  marked `Cache-Control: private` or `no-store`. It throws on a `private` strategy, and it strips `Set-Cookie` from
+  what it stores, so one buyer's cookies are never replayed to another. `__test__/storefront-cache.test.ts` checks
+  this against Hydrogen's real client.
+
+  **Checking it in dev.** Hydrogen 2026.10 has no subrequest profiler under `vite dev`: the Shopify CLI's
+  `/subrequest-profiler` listens for an event this version never sends, and mini-oxygen logs only page requests.
+  Each `graphql()` result has a `Cache-Status` header instead: `Hydrogen; hit`, `Hydrogen; fwd=uri-miss; stored`,
+  or `Hydrogen; fwd=bypass` (not stored). To check a query, log `result.headers.get("cache-status")` for a moment
+  and load the page twice. `bypass` on a query you meant to cache almost always means it returned GraphQL errors.
 - **Images:**
-  - Never put a raw `image.url` in `src`. Use `imageAtWidth` and `imageSrcSet` (`lib/image.ts`) with an accurate `sizes`.
+  - Never put a raw `image.url` in `src`. Use `imageAtWidth` and `imageSrcSet` (`lib/image.ts`) with an accurate `sizes`,
+    or `fixedWidthImage` for an image always drawn at one size, such as a thumbnail. Never ask for more than twice the drawn width.
+  - In an `object-cover` box, pass the box's aspect (width / height) to those helpers. The CDN then crops to that shape,
+    instead of the browser scaling a differently shaped photo up to fill the box, which looks soft.
   - Set width and height, or use an aspect-ratio box.
   - Use `loading="lazy"` below the fold.
   - Use exactly one `fetchPriority="high"` per page: the LCP image.
@@ -361,6 +391,8 @@ Never write "tested" for something you didn't run.
   - `first:` stays at 50 or below unless you justify it in the PR.
   - Never fetch data you don't render. Return counts, not lists of IDs, to the browser.
   - Defer below-the-fold data such as recommendations.
+  - Mark a fragment in a component file `/* @__PURE__ */ gql(...)`. Only loaders use its text, and without the
+    annotation the browser bundle keeps it.
 - **Fonts:**
   - Only the active scheme's families load (`@fontsource-variable`, set as `--font-heading` / `--font-body` on `<html>`).
   - Don't add a font family without removing one or updating `design.ts`.
@@ -428,12 +460,6 @@ Same checklist as `.github/pull_request_template.md`:
 The code doesn't meet every rule above yet. Don't copy these patterns. Fix each one in its own PR,
 and delete its line here in that PR.
 
-- **§9 caching:** no `storefrontClient.graphql()` call passes `cache:` yet (e.g. `lib/root-layout.ts`, every route loader).
-- **§9 images:** raw `image.url` in `src` in these places:
-  - `CartDrawer.tsx`, `CollectionCard.tsx`, `ProductCard.tsx` (hover image), `SearchDrawer.tsx`
-  - the collection hero in `routes/collection.tsx`
-
-  Also, `CollectionCard.tsx` counts products with `first: 100`, and several pages mark more than one image `fetchPriority="high"`.
 - **§6 keyboard:**
   - Add to cart (`routes/product.tsx`) and `ProductCard.tsx` disable the button while it has focus.
   - Tailwind's `transition-colors` animates focus rings in about 10 places.
@@ -446,6 +472,15 @@ and delete its line here in that PR.
   - The product gallery has a focusable element with no name (lint warns: `jsx-a11y/no-noninteractive-tabindex`).
   - Every cart quantity field is named just "Quantity".
 - **§5:** the search input uses a visually hidden label (`SearchDrawer.tsx`).
+- **§9 images:**
+  - A card's `priority` (`ProductCard.tsx`) makes its image both eager and high priority, so collection and search
+    pages load only the first card eagerly and the rest of the first row lazily. Split it into separate props.
+  - `ProductCard.tsx`'s main image doesn't pass its box's aspect (4 / 5), so a landscape photo is scaled up to fill the
+    portrait card (up to 1.7× on a 1440px screen) and looks soft. Use `imageAtWidth` and `imageSrcSet` with the aspect,
+    as its hover image does.
+- **Product stock:** the storefront's token lacks the `unauthenticated_read_product_inventory` scope, so `routes/product.tsx`
+  skips `quantityAvailable` (`@include(if: false)`) and the "Only N left" message never shows. Asking for it anyway
+  fails every product query and stops the page being cached. Grant the scope in admin, then remove the directive.
 - **§8 security:**
   - `api.newsletter.ts` has an Origin check and a honeypot but no rate limiting: the workers have no shared
     storage to count requests in.

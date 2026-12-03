@@ -21,6 +21,7 @@ import {
 } from "~/components/CollectionBrowse";
 import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
+import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { findMenuBranch, type NavItem } from "~/lib/menu";
 import { storefrontClientContext } from "~/lib/storefront";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -184,6 +185,10 @@ function SubCollectionLinks({ branch, currentPath }: { branch: MenuBranch; curre
   );
 }
 
+// The hero is the full content width (less 1rem margins) on phones, then a 16rem column from 48rem.
+const HERO_SIZES = "(min-width: 48rem) 16rem, calc(100vw - 2rem)";
+const HERO_WIDTHS = [256, 512, 768, 1024, 1440];
+
 function CollectionHeader({
   collection,
   branch,
@@ -208,7 +213,9 @@ function CollectionHeader({
         {collection.image ? (
           <div className="bg-surface-secondary aspect-landscape rounded-card overflow-hidden">
             <img
-              src={collection.image.url}
+              src={imageAtWidth(collection.image.url, 768, 16 / 9)}
+              srcSet={imageSrcSet(collection.image.url, HERO_WIDTHS, 16 / 9)}
+              sizes={HERO_SIZES}
               alt={collection.image.altText ?? collection.title}
               width={collection.image.width ?? undefined}
               height={collection.image.height ?? undefined}
@@ -224,7 +231,17 @@ function CollectionHeader({
   );
 }
 
-function ProductGrid({ products }: { products: readonly ProductNode[] }) {
+function ProductGrid({
+  products,
+  priorityFirst,
+}: {
+  products: readonly ProductNode[];
+  /**
+   * Give the first card the page's one high-priority image. Only when the collection has no
+   * hero image: the hero gets it otherwise.
+   */
+  priorityFirst: boolean;
+}) {
   if (products.length === 0) return null;
 
   return (
@@ -237,7 +254,7 @@ function ProductGrid({ products }: { products: readonly ProductNode[] }) {
       >
         {products.map((product, index) => (
           <li key={`${product.handle}-${index}`}>
-            <ProductCard product={product} priority={index < 3} />
+            <ProductCard product={product} priority={priorityFirst && index === 0} />
           </li>
         ))}
       </ul>
@@ -297,7 +314,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
         className={`motion-safe:transition-opacity motion-safe:duration-150 ${isUpdating ? "opacity-60" : "opacity-100"}`}
       >
         {nodes.length > 0 ? (
-          <ProductGrid products={nodes} />
+          <ProductGrid products={nodes} priorityFirst={!loaderData.collection.image} />
         ) : (
           <EmptyState collectionPath={collectionPath} />
         )}
