@@ -68,7 +68,7 @@ function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelle
               <Link
                 to={child.to}
                 prefetch="intent"
-                className="text-on-surface hover:text-on-surface-secondary focus-visible:outline-accent flex min-h-11 items-center text-base no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
+                className="text-on-surface hover:text-on-surface-secondary focus-visible:outline-accent flex min-h-11 items-center text-base no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]"
               >
                 {child.title}
               </Link>
