@@ -15,6 +15,8 @@ registerHooks({
 // Dynamic imports: static imports are linked before this module body registers the hook.
 const {
   NEWSLETTER_MESSAGES,
+  NEWSLETTER_SERVER_BUDGET_MS,
+  NEWSLETTER_TIMEOUT_MS,
   classifyNewsletterFailure,
   customerEmailSearchQuery,
   decideConsent,
@@ -274,7 +276,13 @@ describe("isStaging", () => {
 });
 
 describe("handleNewsletterSignup", () => {
-  type AdminCall = { url: string; token: string | null; query: string; variables: unknown };
+  type AdminCall = {
+    url: string;
+    token: string | null;
+    query: string;
+    variables: unknown;
+    signal: AbortSignal | null | undefined;
+  };
 
   function signupRequest(
     fields: Record<string, string>,
@@ -300,6 +308,7 @@ describe("handleNewsletterSignup", () => {
         token: request.headers.get("x-shopify-access-token"),
         query: String(sent.query),
         variables: sent.variables,
+        signal: init?.signal,
       });
       const next = responses.shift();
       if (next === undefined) throw new Error("Unexpected Admin API call");
@@ -562,6 +571,42 @@ describe("handleNewsletterSignup", () => {
         mock.restoreAll();
       });
     }
+  });
+
+  test("one deadline, shorter than the form's wait, covers every Admin API call", async () => {
+    // Two calls of 10 s each used to take up to 20 s, past the form's 15 s wait.
+    assert.ok(NEWSLETTER_SERVER_BUDGET_MS < NEWSLETTER_TIMEOUT_MS);
+    const deadline = new AbortController();
+    const timeout = mock.method(AbortSignal, "timeout", () => deadline.signal);
+    const calls = stubAdminApi(searchResult(), CREATED);
+
+    assert.deepEqual(await handleNewsletterSignup(signupRequest({ email: EMAIL }), ENV), ACCEPTED);
+
+    assert.deepEqual(
+      timeout.mock.calls.map((call) => call.arguments),
+      [[NEWSLETTER_SERVER_BUDGET_MS]],
+    );
+    assert.equal(calls.length, 2);
+    assert.ok(calls.every((call) => call.signal === deadline.signal));
+  });
+
+  test("running out of time on the second Admin API call answers 502", async () => {
+    const deadline = new AbortController();
+    mock.method(AbortSignal, "timeout", () => deadline.signal);
+    let callCount = 0;
+    mock.method(globalThis, "fetch", async (_input: unknown, init?: RequestInit) => {
+      callCount++;
+      assert.equal(init?.signal, deadline.signal);
+      if (callCount === 1) return Response.json(searchResult());
+      // The shared deadline runs out while the create is in flight, as fetch reports it.
+      deadline.abort();
+      throw new DOMException("Timed out", "TimeoutError");
+    });
+    const logged = silenceErrors();
+
+    assert.deepEqual(await handleNewsletterSignup(signupRequest({ email: EMAIL }), ENV), FAILED);
+    assert.equal(callCount, 2);
+    assert.equal(logged[0], "Newsletter sign-up failed: TimeoutError");
   });
 
   test("a network failure or timeout reaching the Admin API answers 502", async () => {

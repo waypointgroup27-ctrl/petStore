@@ -10,6 +10,7 @@ import {
   NEWSLETTER_EMAIL_FIELD,
   NEWSLETTER_HONEYPOT_FIELD,
   NEWSLETTER_MESSAGES,
+  NEWSLETTER_SERVER_BUDGET_MS,
   customerEmailSearchQuery,
   decideConsent,
   findExactCustomer,
@@ -24,7 +25,6 @@ import { getStoreDomain } from "~/lib/shop";
 
 /** The Admin API version the sign-up calls. */
 export const ADMIN_API_VERSION = "2026-10";
-const ADMIN_API_TIMEOUT_MS = 10_000;
 // A real sign-up is a few hundred bytes. Refuse anything far bigger before parsing it.
 const MAX_BODY_BYTES = 8 * 1024;
 
@@ -92,7 +92,9 @@ export async function handleNewsletterSignup(
   if (!token) return answer(503, false, NEWSLETTER_MESSAGES.unavailable);
 
   try {
-    await requestSubscription(getStoreDomain(env), token, email, now());
+    // One deadline for every Admin API call this sign-up makes.
+    const deadline = AbortSignal.timeout(NEWSLETTER_SERVER_BUDGET_MS);
+    await requestSubscription(getStoreDomain(env), token, email, now(), deadline);
     return answer(200, true, NEWSLETTER_MESSAGES.accepted);
   } catch (error) {
     // Only fixed text and error names: never the email or Shopify's own error messages.
@@ -120,26 +122,39 @@ async function requestSubscription(
   token: string,
   email: string,
   now: Date,
+  deadline: AbortSignal,
 ): Promise<void> {
-  const found = await adminGraphql(shopDomain, token, FIND_CUSTOMERS, {
-    query: customerEmailSearchQuery(email),
-  });
+  const found = await adminGraphql(
+    shopDomain,
+    token,
+    FIND_CUSTOMERS,
+    { query: customerEmailSearchQuery(email) },
+    deadline,
+  );
   const decision = decideConsent(findExactCustomer(parseCustomerSearch(found), email));
 
   switch (decision.action) {
     case "none":
       return;
     case "create": {
-      const created = await adminGraphql(shopDomain, token, CREATE_CUSTOMER, {
-        input: { email, emailMarketingConsent: pendingConsent(now), tags: ["newsletter"] },
-      });
+      const created = await adminGraphql(
+        shopDomain,
+        token,
+        CREATE_CUSTOMER,
+        { input: { email, emailMarketingConsent: pendingConsent(now), tags: ["newsletter"] } },
+        deadline,
+      );
       assertMutationSucceeded(created, "customerCreate");
       return;
     }
     case "request-confirmation": {
-      const updated = await adminGraphql(shopDomain, token, UPDATE_CONSENT, {
-        input: { customerId: decision.customerId, emailMarketingConsent: pendingConsent(now) },
-      });
+      const updated = await adminGraphql(
+        shopDomain,
+        token,
+        UPDATE_CONSENT,
+        { input: { customerId: decision.customerId, emailMarketingConsent: pendingConsent(now) } },
+        deadline,
+      );
       assertMutationSucceeded(updated, "customerEmailMarketingConsentUpdate");
     }
   }
@@ -154,6 +169,7 @@ async function adminGraphql(
   token: string,
   query: string,
   variables: Record<string, unknown>,
+  deadline: AbortSignal,
 ): Promise<unknown> {
   const response = await fetch(
     `https://${shopDomain}/admin/api/${ADMIN_API_VERSION}/graphql.json`,
@@ -161,7 +177,7 @@ async function adminGraphql(
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Shopify-Access-Token": token },
       body: JSON.stringify({ query, variables }),
-      signal: AbortSignal.timeout(ADMIN_API_TIMEOUT_MS),
+      signal: deadline,
     },
   );
   if (!response.ok) throw new SignupError(`Admin API responded ${response.status}`);
