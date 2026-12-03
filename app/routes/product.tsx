@@ -19,6 +19,7 @@ import {
 } from "~/components/ProductCard";
 import { variantSelectedMessage } from "~/lib/announcements";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
+import { tidyMerchantHtml } from "~/lib/merchant-html";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
@@ -262,7 +263,11 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   if (!data?.product) throw missingRecordResponse("Product", errors);
 
   // The page needs only the breadcrumb collection, so the list stays on the server.
-  const { collections, ...product } = data.product;
+  const { collections, ...productData } = data.product;
+  const product = {
+    ...productData,
+    descriptionHtml: tidyMerchantHtml(productData.descriptionHtml),
+  };
   const breadcrumbCollection =
     BREADCRUMB_COLLECTIONS.map((wanted) =>
       collections.nodes.find((collection) => collection.handle === wanted),

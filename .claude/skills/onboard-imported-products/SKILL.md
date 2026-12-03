@@ -70,7 +70,22 @@ The query in step 1 already reads `publishedOnPublication` for it. If an ACTIVE 
 products and ask the owner before publishing them with `publishablePublish`, because publishing puts them in
 front of customers. A product may be held back on purpose, for example while its delivery times are being checked.
 
-## 5. Verify
+## 5. Check the description images
+
+The storefront's CSP only lets images load from this site and `https://cdn.shopify.com`. Supplier descriptions
+often embed images from the supplier's own CDN (`cf.cjdropshipping.com`, `oss.teemdrop.com`). The site leaves those
+out (`tidyMerchantHtml` in `app/lib/merchant-html.ts`), so they never show. Supplier images also tend to have no alt text.
+
+Read each new product's `descriptionHtml`. List every `<img>` whose `src` isn't on `cdn.shopify.com`, and every `<img>`
+without an `alt`, and tell the owner. To show such an image:
+1. Upload it to Shopify Files with `fileCreate` (`originalSource` set to the image URL).
+2. Point the description's `src` at the new `cdn.shopify.com` URL.
+3. Write alt text that says what the image shows, including any words printed on it.
+   An image that adds nothing (a spacer, a repeated banner) gets `alt=""`.
+
+Ask the owner before you do it, because it rewrites the product description.
+
+## 6. Verify
 
 - Smart-collection membership updates asynchronously. Wait about a minute, then read `productsCount` on the collections you fed.
 - Open `/collections/<handle>` on the dev server (`npm run dev`) or production and confirm the products show.
