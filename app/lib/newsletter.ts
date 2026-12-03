@@ -16,8 +16,9 @@ export const NEWSLETTER_TIMEOUT_MS = 15_000;
 /**
  * How long the server may spend on one sign-up's Admin API calls, all of them together: a search,
  * then a create or a consent update. Shorter than `NEWSLETTER_TIMEOUT_MS`, so the server answers
- * before the form gives up. A later answer could sign someone up while the form told them to try
- * again.
+ * before the form gives up, and the form's "try again" is rarely wrong. It can't be never: a write
+ * Shopify has already received still lands after the server stops waiting. Trying again is then
+ * harmless, because a pending customer is left as they are.
  */
 export const NEWSLETTER_SERVER_BUDGET_MS = 12_000;
 

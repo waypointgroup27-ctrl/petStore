@@ -383,19 +383,6 @@ describe("handleNewsletterSignup", () => {
     });
   });
 
-  test("every Admin API call shares one deadline, which ends before the form gives up", async () => {
-    const calls = stubAdminApi(searchResult(), CREATED);
-
-    assert.deepEqual(await handleNewsletterSignup(signupRequest({ email: EMAIL }), ENV), ACCEPTED);
-
-    assert.equal(calls.length, 2);
-    assert.ok(calls[0].signal instanceof AbortSignal);
-    assert.equal(calls[1].signal, calls[0].signal);
-    assert.equal(calls[0].signal.aborted, false);
-    // Two calls of 10 s each used to take up to 20 s, past the form's 15 s wait.
-    assert.ok(NEWSLETTER_SERVER_BUDGET_MS < NEWSLETTER_TIMEOUT_MS);
-  });
-
   test("a near miss in the search is not the customer: a new one is created", async () => {
     const calls = stubAdminApi(
       searchResult({ email: "other.shopper@example.com", state: "UNSUBSCRIBED" }),
@@ -584,6 +571,42 @@ describe("handleNewsletterSignup", () => {
         mock.restoreAll();
       });
     }
+  });
+
+  test("one deadline, shorter than the form's wait, covers every Admin API call", async () => {
+    // Two calls of 10 s each used to take up to 20 s, past the form's 15 s wait.
+    assert.ok(NEWSLETTER_SERVER_BUDGET_MS < NEWSLETTER_TIMEOUT_MS);
+    const deadline = new AbortController();
+    const timeout = mock.method(AbortSignal, "timeout", () => deadline.signal);
+    const calls = stubAdminApi(searchResult(), CREATED);
+
+    assert.deepEqual(await handleNewsletterSignup(signupRequest({ email: EMAIL }), ENV), ACCEPTED);
+
+    assert.deepEqual(
+      timeout.mock.calls.map((call) => call.arguments),
+      [[NEWSLETTER_SERVER_BUDGET_MS]],
+    );
+    assert.equal(calls.length, 2);
+    assert.ok(calls.every((call) => call.signal === deadline.signal));
+  });
+
+  test("running out of time on the second Admin API call answers 502", async () => {
+    const deadline = new AbortController();
+    mock.method(AbortSignal, "timeout", () => deadline.signal);
+    let callCount = 0;
+    mock.method(globalThis, "fetch", async (_input: unknown, init?: RequestInit) => {
+      callCount++;
+      assert.equal(init?.signal, deadline.signal);
+      if (callCount === 1) return Response.json(searchResult());
+      // The shared deadline runs out while the create is in flight, as fetch reports it.
+      deadline.abort();
+      throw new DOMException("Timed out", "TimeoutError");
+    });
+    const logged = silenceErrors();
+
+    assert.deepEqual(await handleNewsletterSignup(signupRequest({ email: EMAIL }), ENV), FAILED);
+    assert.equal(callCount, 2);
+    assert.equal(logged[0], "Newsletter sign-up failed: TimeoutError");
   });
 
   test("a network failure or timeout reaching the Admin API answers 502", async () => {
