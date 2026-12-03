@@ -78,9 +78,15 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - Merged feature branches are deleted automatically.
 - Staging reads the **same Shopify store** as production; there is no separate database.
   Don't place real orders or sign up real emails from staging. With `APP_ENV=staging` set on that environment,
-  `isStaging(env)` (`lib/env.ts`) turns on the safeguards: `noindex` and a block-all robots.txt
-  (`lib/staging.ts`, `server.ts`) and no newsletter writes. Status and the rest of the plan:
-  `docs/resilience-and-staging.md` §2d.
+  `isStaging(env)` (`lib/env.ts`) turns on the safeguards:
+  - `noindex` and a block-all robots.txt (`lib/staging.ts`, `server.ts`);
+  - no newsletter writes;
+  - no checkout buttons, and a 403 for this site's checkout redirects (`/checkout`, `/cart/<id>:<qty>`, `/buy/…`);
+  - a "Staging: not the live shop" banner on every page (`components/StagingNotices.tsx`).
+
+  Components read the flag with `useIsStaging()` (`lib/staging.ts`). These guard against accidents. They don't
+  stop someone who goes to Shopify's checkout URL directly, so test checkout on production. Status and the rest
+  of the plan: `docs/resilience-and-staging.md` §2d.
 - Never edit the deploy workflow, branch protection or Oxygen settings without the owner's explicit approval.
 
 ---
