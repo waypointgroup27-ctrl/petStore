@@ -10,13 +10,12 @@ import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 
 import type { Route } from "./+types/api.recently-viewed";
 
-const RECENT_QUERY = gql(
+// One exact lookup per handle (see `loadRecentlyViewed`).
+const RECENT_PRODUCT_QUERY = gql(
   `
-    query RecentlyViewed($query: String!, $first: Int!) {
-      products(first: $first, query: $query) {
-        nodes {
-          ...ProductCard
-        }
+    query RecentlyViewedProduct($handle: String!) {
+      product(handle: $handle) {
+        ...ProductCard
       }
     }
   `,
@@ -27,7 +26,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   const handles = parseRecentlyViewedHandles(new URL(request.url).searchParams.get("handles"));
   const storefrontClient = context.get(storefrontClientContext);
   const products = await loadRecentlyViewed(handles, (variables) =>
-    storefrontClient.graphql(RECENT_QUERY, { variables, cache: CATALOGUE_CACHE }),
+    storefrontClient.graphql(RECENT_PRODUCT_QUERY, { variables, cache: CATALOGUE_CACHE }),
   );
   return { products };
 }
