@@ -10,6 +10,7 @@ import {
   useLocation,
   useNavigate,
   useRouteLoaderData,
+  type ShouldRevalidateFunction,
 } from "react-router";
 
 import { CartAnalyticsTracker, PageViewedTracker } from "~/components/AnalyticsTrackers";
@@ -120,6 +121,20 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     staging: isStaging(env),
   };
 }
+
+/**
+ * The root loader runs again only after an action, such as a design change from /settings. Its
+ * data doesn't depend on the URL: the cart store reads `cartData` once, and the rest changes
+ * with the design cookie or in Shopify admin. Not re-running it on navigation also keeps a
+ * failed navigation (offline, say) on the page route's error boundary, inside the layout:
+ * React Router fetches every loader in one request, and an error on the root's share of it
+ * would show the root boundary instead, with no header or footer. That includes Try again,
+ * which navigates to the same URL.
+ */
+export const shouldRevalidate: ShouldRevalidateFunction = ({
+  formMethod,
+  defaultShouldRevalidate,
+}) => (formMethod && formMethod !== "GET" ? defaultShouldRevalidate : false);
 
 export function Layout({ children }: { children: ReactNode }) {
   const nonce = useNonce();
