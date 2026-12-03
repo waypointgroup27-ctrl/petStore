@@ -743,8 +743,8 @@ function QuantitySelector({
 }) {
   const { register } = useProductForm();
   const clamp = (value: number) => Math.min(99, Math.max(1, value));
-  // aria-disabled, never `disabled`: pressing Decrease at 1 or Increase at 99 would disable the
-  // focused button and drop focus to <body>. `clamp` makes a press at the limit do nothing.
+  // aria-disabled, never `disabled`: the press that takes the quantity to 1 or 99 would disable
+  // the focused button and drop focus to <body>. `clamp` makes a further press do nothing.
   // Only the icon fades at the limit, so the focus ring keeps its contrast.
   const atMin = quantity <= 1;
   const atMax = quantity >= 99;
