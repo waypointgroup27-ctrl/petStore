@@ -288,7 +288,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
     navigation.location?.pathname === location.pathname &&
     navigation.location.search !== location.search;
   const collectionPath = `/collections/${loaderData.collection.handle}`;
-  const { nodes, pageInfo, isLoading, loadMore } = useLoadMore(
+  const { nodes, pageInfo, announcement, isLoading, loadMore } = useLoadMore(
     loaderData.products,
     loaderData.pageInfo,
     loaderData.dataSearch,
@@ -324,6 +324,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
         loadedCount={nodes.length}
         countLabel={`Showing ${nodes.length} products`}
         isLoading={isLoading}
+        announcement={announcement}
         onLoad={loadMore}
       />
       <FilterDrawer

@@ -196,7 +196,7 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
     navigation.state === "loading" &&
     navigation.location?.pathname === location.pathname &&
     navigation.location.search !== location.search;
-  const { nodes, pageInfo, isLoading, loadMore } = useLoadMore(
+  const { nodes, pageInfo, announcement, isLoading, loadMore } = useLoadMore(
     loaderData.products,
     loaderData.pageInfo,
     loaderData.dataSearch,
@@ -245,6 +245,7 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
             loadedCount={nodes.length}
             countLabel={`Showing ${nodes.length} of ${loaderData.totalCount} results`}
             isLoading={isLoading}
+            announcement={announcement}
             onLoad={loadMore}
           />
         </div>
