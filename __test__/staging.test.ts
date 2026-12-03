@@ -6,14 +6,6 @@ import test, { afterEach, mock } from "node:test";
 
 import { handleShopifyRoutes } from "@shopify/hydrogen";
 
-import {
-  CHECKOUT_OFF_MESSAGE,
-  checkoutTurnedOffResponse,
-  isCheckoutRedirectPath,
-  markNotIndexable,
-  STAGING_ROBOTS_TAG,
-} from "../app/lib/staging.ts";
-
 // Resolve the template's `~/*` tsconfig path alias so the app modules can run
 // directly under `node --test`.
 const APP_ROOT = new URL("../app/", import.meta.url);
@@ -25,6 +17,14 @@ registerHooks({
 });
 
 // Dynamic import: static imports are linked before this module body registers the hook.
+const {
+  CHECKOUT_OFF_MESSAGE,
+  checkoutTurnedOffResponse,
+  isCheckoutRedirectPath,
+  markNotIndexable,
+  refuseCheckoutOnStaging,
+  STAGING_ROBOTS_TAG,
+} = await import("../app/lib/staging.ts");
 const { createRequestStorefrontClient } = await import("../app/lib/storefront.ts");
 const { createEphemeralSessionManager } = await import("../app/lib/session.ts");
 const { routeTemplates } = await import("../app/lib/route-templates.ts");
@@ -97,11 +97,30 @@ const NOT_CHECKOUT = [
   "/products/checkout",
   "/pages/checkout",
   "/account/login",
+  // Shapes a future Hydrogen might start redirecting: the drift test below would then fail.
+  "/cart/123:1/",
+  "/buy/abc:1/",
+  "/en-gb/checkout",
+  "/en-gb/cart/123:1",
 ];
 
 test("isCheckoutRedirectPath matches checkout, cart permalinks and buy links only", () => {
   for (const path of CHECKOUT_REDIRECTS) assert.equal(isCheckoutRedirectPath(path), true, path);
   for (const path of NOT_CHECKOUT) assert.equal(isCheckoutRedirectPath(path), false, path);
+});
+
+test("refuses checkout redirect paths on staging only, before Hydrogen can redirect", () => {
+  const staging = { APP_ENV: "staging" };
+  const request = (path: string) => new Request(`https://shop.example${path}?ref=x`);
+
+  for (const path of CHECKOUT_REDIRECTS) {
+    assert.equal(refuseCheckoutOnStaging(staging, request(path))?.status, 403, path);
+    assert.equal(refuseCheckoutOnStaging({}, request(path)), null, path);
+    assert.equal(refuseCheckoutOnStaging({ APP_ENV: "production" }, request(path)), null, path);
+  }
+  for (const path of NOT_CHECKOUT) {
+    assert.equal(refuseCheckoutOnStaging(staging, request(path)), null, path);
+  }
 });
 
 test("the refusal is a 403 with the staging message, never cached", async () => {

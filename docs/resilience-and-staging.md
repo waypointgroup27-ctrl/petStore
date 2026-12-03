@@ -489,8 +489,9 @@ All of these sit behind `APP_ENV === "staging"`:
 > - The banner, "Staging: not the live shop", sits above the announcement bar on every page.
 >
 > **This guards against accidents. It doesn't enforce anything.** The cart's `checkoutUrl` still comes from the
-> Storefront API, so a tester could still reach Shopify's checkout from Shopify's own URLs. Test checkout
-> on production, as item 3 says.
+> Storefront API, so a tester could still reach Shopify's checkout from Shopify's own URLs. A signed-in tester
+> can also open an order's status page from `/account`, which is Shopify's, and may offer "Buy again". Test
+> checkout on production, as item 3 says.
 >
 > None of it takes effect until `APP_ENV=staging` is set on the Staging environment (§2c).
 
@@ -500,8 +501,8 @@ All of these sit behind `APP_ENV === "staging"`:
    - Add `X-Robots-Tag: noindex, nofollow` to every response in the root middleware (`root.tsx:74-88`).
    - Make `robots.ts` return `Disallow: /` on staging.
    - This is defence in depth: the environment is private anyway, but it might be made public later.
-3. **No checkout.** On staging, replace the Checkout link and the Shop Pay buttons (`CartDrawer.tsx:260-270`,
-   `cart.tsx:60-70`, `product.tsx:756-765`) with "Checkout is turned off on staging". Carts can still be
+3. **No checkout.** On staging, replace the Checkout link and the Shop Pay buttons (`CartDrawer.tsx`,
+   `routes/cart.tsx`, `routes/product.tsx`) with "Checkout is turned off on staging". Carts can still be
    created; that's harmless.
    - Test checkout on production after a release, with a low-value order that's then refunded, or a staff-only
      discount *(inferred practice)*.
@@ -516,7 +517,9 @@ All of these sit behind `APP_ENV === "staging"`:
    staging-specific entries (for example metaobject handle `home-staging`) behind the same flag.
 7. **Tests.** Unit-test `isStaging`, the robots body, the newsletter short-circuit (move the guard into
    `lib`) and the checkout path guard. `__test__/staging.test.ts` checks the guard's paths against
-   Hydrogen's own `handleShopifyRoutes`, so a Hydrogen upgrade that changes them fails the tests. Add a
+   Hydrogen's own `handleShopifyRoutes`. It fails if Hydrogen stops redirecting a listed path, or starts
+   redirecting a listed near miss; a pattern widened to some other path would pass, so recheck the patterns
+   in `lib/staging.ts` when Hydrogen is upgraded. Add a
    line to ENGINEERING.md §1 pointing at this section.
 
 Customer sign-in on staging uses real customer accounts. That's acceptable, because only staff can reach a

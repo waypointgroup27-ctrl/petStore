@@ -7,6 +7,8 @@
 //   through the cart's `checkoutUrl`, so this is a guard against accidents, not enforcement.
 import { useRouteLoaderData } from "react-router";
 
+import { isStaging, type Env } from "~/lib/env";
+
 import type { loader as rootLoader } from "~/root";
 
 /** robots.txt on staging: every crawler is turned away from every path. */
@@ -57,6 +59,19 @@ export function checkoutTurnedOffResponse(): Response {
     status: 403,
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
   });
+}
+
+/**
+ * Staging's answer to a request Hydrogen would redirect into a real checkout (see
+ * `isCheckoutRedirectPath`), or `null` to let it through. Everywhere else it is always `null`.
+ * The root middleware calls it first, before `handleShopifyRoutes` can redirect.
+ */
+export function refuseCheckoutOnStaging(
+  env: Pick<Env, "APP_ENV">,
+  request: Request,
+): Response | null {
+  if (!isStaging(env)) return null;
+  return isCheckoutRedirectPath(new URL(request.url).pathname) ? checkoutTurnedOffResponse() : null;
 }
 
 /**

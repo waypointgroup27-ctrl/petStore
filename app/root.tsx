@@ -31,7 +31,7 @@ import { routeTemplates } from "~/lib/route-templates";
 import { wordmarksFor } from "~/lib/wordmarks.server";
 import { createEphemeralSessionManager } from "~/lib/session";
 import { analyticsConsent, resolveShopIdentity } from "~/lib/shop";
-import { checkoutTurnedOffResponse, isCheckoutRedirectPath } from "~/lib/staging";
+import { refuseCheckoutOnStaging } from "~/lib/staging";
 import { createRequestStorefrontClient, storefrontClientContext } from "~/lib/storefront";
 
 import type { Route } from "./+types/root";
@@ -47,9 +47,8 @@ export const middleware: Route.MiddlewareFunction[] = [
   async ({ context, request }, next) => {
     const env = context.get(envContext);
     // Before handleShopifyRoutes, which would redirect these into a real checkout.
-    if (isStaging(env) && isCheckoutRedirectPath(new URL(request.url).pathname)) {
-      return checkoutTurnedOffResponse();
-    }
+    const refusal = refuseCheckoutOnStaging(env, request);
+    if (refusal) return refusal;
 
     const storefrontClient = createRequestStorefrontClient(
       request,
