@@ -20,7 +20,7 @@ const {
   decideConsent,
   findExactCustomer,
   isHoneypotFilled,
-  isSameOriginRequest,
+  isSignupFromThisSite,
   newsletterFailureMessage,
   normaliseEmail,
   parseNewsletterResult,
@@ -91,52 +91,41 @@ describe("normaliseEmail", () => {
   });
 });
 
-describe("isSameOriginRequest", () => {
-  function post(headers: Record<string, string>, url = `${SITE}/api/newsletter`) {
-    return new Request(url, { method: "POST", headers });
+// `isCrossSiteRequest` has its own tests (`cross-site.test.ts`); these cover what the
+// sign-up adds on top of it, and that it still refuses what that check refuses.
+describe("isSignupFromThisSite", () => {
+  function post(headers: Record<string, string>) {
+    return new Request(`${SITE}/api/newsletter`, { method: "POST", headers });
   }
 
   test("accepts a POST from this site", () => {
-    assert.equal(isSameOriginRequest(post({ origin: SITE })), true);
+    assert.equal(isSignupFromThisSite(post({ Origin: SITE })), true);
     assert.equal(
-      isSameOriginRequest(post({ origin: SITE, "sec-fetch-site": "same-origin" })),
+      isSignupFromThisSite(post({ Origin: SITE, "Sec-Fetch-Site": "same-origin" })),
       true,
     );
-    assert.equal(isSameOriginRequest(post({ "sec-fetch-site": "same-origin" })), true);
+    assert.equal(isSignupFromThisSite(post({ "Sec-Fetch-Site": "same-origin" })), true);
+    // A form resubmitted from the browser's own UI (reload after a native post).
+    assert.equal(isSignupFromThisSite(post({ Origin: SITE, "Sec-Fetch-Site": "none" })), true);
   });
 
-  test("refuses a POST from another site", () => {
-    assert.equal(isSameOriginRequest(post({ origin: "https://evil.example" })), false);
-    assert.equal(isSameOriginRequest(post({ "sec-fetch-site": "cross-site" })), false);
-    assert.equal(
-      isSameOriginRequest(post({ origin: "https://evil.example", "sec-fetch-site": "cross-site" })),
-      false,
-    );
+  test("refuses a POST from another site, a sibling subdomain, another scheme or Origin: null", () => {
+    for (const headers of [
+      { Origin: "https://evil.example" },
+      { "Sec-Fetch-Site": "cross-site" },
+      { Origin: "https://evil.example", "Sec-Fetch-Site": "cross-site" },
+      { "Sec-Fetch-Site": "same-site" },
+      { Origin: SITE, "Sec-Fetch-Site": "cross-site" },
+      { Origin: "https://other.shop.example" },
+      { Origin: "http://shop.example" },
+      { Origin: "null" },
+    ]) {
+      assert.equal(isSignupFromThisSite(post(headers)), false, JSON.stringify(headers));
+    }
   });
 
-  test("refuses sibling subdomains, scheme changes and opaque origins", () => {
-    assert.equal(isSameOriginRequest(post({ "sec-fetch-site": "same-site" })), false);
-    assert.equal(isSameOriginRequest(post({ origin: "https://other.shop.example" })), false);
-    assert.equal(isSameOriginRequest(post({ origin: "http://shop.example" })), false);
-    assert.equal(isSameOriginRequest(post({ origin: "null" })), false);
-    assert.equal(isSameOriginRequest(post({ origin: SITE, "sec-fetch-site": "none" })), false);
-  });
-
-  test("refuses a POST with neither header (not a current browser)", () => {
-    assert.equal(isSameOriginRequest(post({})), false);
-  });
-
-  test("needs both headers to agree when both are sent", () => {
-    assert.equal(
-      isSameOriginRequest(
-        post({ origin: "https://evil.example", "sec-fetch-site": "same-origin" }),
-      ),
-      false,
-    );
-    assert.equal(
-      isSameOriginRequest(post({ origin: SITE, "sec-fetch-site": "cross-site" })),
-      false,
-    );
+  test("refuses a POST with neither header (a script, not a current browser)", () => {
+    assert.equal(isSignupFromThisSite(post({})), false);
   });
 });
 

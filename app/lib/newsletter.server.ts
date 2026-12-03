@@ -14,7 +14,7 @@ import {
   decideConsent,
   findExactCustomer,
   isHoneypotFilled,
-  isSameOriginRequest,
+  isSignupFromThisSite,
   normaliseEmail,
   pendingConsent,
   type CustomerSearchNode,
@@ -64,15 +64,15 @@ type SignupEnv = Pick<Env, "APP_ENV" | "PRIVATE_ADMIN_API_TOKEN" | "PUBLIC_STORE
 
 /**
  * Handles one sign-up POST. It never throws: every outcome is an answer the form can show.
- * Checks run cheapest first, and nothing reaches the Admin API unless the request is
- * same-origin, the honeypot is empty, the email is valid, this isn't staging and a token exists.
+ * Checks run cheapest first, and nothing reaches the Admin API unless the request came from this
+ * site, the honeypot is empty, the email is valid, this isn't staging and a token exists.
  */
 export async function handleNewsletterSignup(
   request: Request,
   env: SignupEnv,
   now: () => Date = () => new Date(),
 ): Promise<NewsletterResponse> {
-  if (!isSameOriginRequest(request)) return answer(403, false, NEWSLETTER_MESSAGES.crossSite);
+  if (!isSignupFromThisSite(request)) return answer(403, false, NEWSLETTER_MESSAGES.crossSite);
 
   const form = await readForm(request);
   if (!form) return answer(400, false, NEWSLETTER_MESSAGES.invalidEmail);

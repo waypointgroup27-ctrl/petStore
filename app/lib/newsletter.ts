@@ -2,6 +2,7 @@
 // `api/newsletter` action (`lib/newsletter.server.ts`): input checks, abuse checks, the Admin API
 // customer search, the consent decision and the copy. Pure, with no secrets, so it runs in the
 // browser, the worker and `node:test`. Nothing here is edited in Shopify admin.
+import { isCrossSiteRequest } from "~/lib/cross-site";
 
 /** What the action answers with (as JSON), and what the form shows. */
 export type NewsletterResult = { ok: boolean; message: string };
@@ -53,19 +54,16 @@ export function normaliseEmail(value: unknown): string | null {
 }
 
 /**
- * True when the request comes from a page on this site. Browsers send `Sec-Fetch-Site` and/or
- * `Origin` with every POST, and a page can't forge either, so this stops other sites posting
- * sign-ups through a visitor's browser. A request with neither header isn't from a current
- * browser and is refused too. Scripts can still forge both, which is why the honeypot exists
- * and why rate limiting is listed as a known gap.
+ * True when a sign-up POST came from a page on this site. It refuses everything
+ * `isCrossSiteRequest` refuses, so other sites can't post sign-ups through a visitor's browser.
+ * Unlike that shared check, it also refuses a request with neither `Origin` nor `Sec-Fetch-Site`:
+ * every current browser sends one of them on a POST, so such a request is a script, and this
+ * public write endpoint has no use for scripts. Scripts can still forge the headers, which is
+ * why the honeypot exists and why rate limiting is listed as a known gap.
  */
-export function isSameOriginRequest(request: Pick<Request, "url" | "headers">): boolean {
-  const site = request.headers.get("sec-fetch-site");
-  const origin = request.headers.get("origin");
-  if (site === null && origin === null) return false;
-  if (site !== null && site !== "same-origin") return false;
-  if (origin !== null && origin !== new URL(request.url).origin) return false;
-  return true;
+export function isSignupFromThisSite(request: Request): boolean {
+  if (isCrossSiteRequest(request)) return false;
+  return request.headers.has("Origin") || request.headers.has("Sec-Fetch-Site");
 }
 
 /**
