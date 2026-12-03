@@ -449,7 +449,6 @@ and delete its line here in that PR.
 - **§8 security:**
   - `api.newsletter.ts` has an Origin check and a honeypot but no rate limiting: the workers have no shared
     storage to count requests in.
-  - The design cookie isn't `HttpOnly`.
   - `/settings` and its footer link are public. Remove the link before launch (`Footer.tsx`).
   - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
 - **§4 code:**
