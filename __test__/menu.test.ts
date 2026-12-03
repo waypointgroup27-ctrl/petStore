@@ -1,0 +1,163 @@
+// Tests for `lib/menu.ts`: turning Storefront API menu URLs into link targets, and finding
+// where a page sits in the main menu.
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { findMenuBranch, normalizeMenu, toLinkTarget, type NavItem } from "../app/lib/menu.ts";
+
+/** The shop's primary domain, lowercased as root-layout.ts passes it. */
+const SHOP_HOSTS = ["pawven.example"];
+const HOME = { to: "/", external: false };
+
+test("turns links on a myshopify.com domain into root-relative paths, with query and fragment", () => {
+  assert.deepEqual(
+    toLinkTarget("https://example.myshopify.com/collections/dogs?sort=price#top", SHOP_HOSTS),
+    { to: "/collections/dogs?sort=price#top", external: false },
+  );
+});
+
+test("turns links on the primary domain into root-relative paths, whatever the host's case", () => {
+  assert.deepEqual(toLinkTarget("https://PAWVEN.example/pages/about", SHOP_HOSTS), {
+    to: "/pages/about",
+    external: false,
+  });
+  assert.deepEqual(toLinkTarget("https://pawven.example", SHOP_HOSTS), HOME);
+});
+
+test("keeps root-relative paths as they are", () => {
+  assert.deepEqual(toLinkTarget("/collections/cats?page=2", SHOP_HOSTS), {
+    to: "/collections/cats?page=2",
+    external: false,
+  });
+});
+
+test("keeps links to other sites absolute and marks them external", () => {
+  for (const url of ["https://www.instagram.com/pawven", "http://pawven.example.org/"]) {
+    assert.deepEqual(toLinkTarget(url, SHOP_HOSTS), { to: url, external: true });
+  }
+});
+
+test("doesn't mistake look-alike hosts for the shop", () => {
+  for (const url of [
+    "https://pawven.example.evil.example/collections/dogs",
+    "https://evil.example/pawven.example",
+    "https://pawven.example@evil.example/",
+    "https://evil.example/?next=https://pawven.example/",
+    "https://evilmyshopify.com/collections/dogs",
+    "https://example.myshopify.com.evil.example/",
+  ]) {
+    assert.deepEqual(toLinkTarget(url, SHOP_HOSTS), { to: url, external: true }, url);
+  }
+});
+
+test("falls back to the home page for a missing, empty or unparseable URL", () => {
+  for (const url of [null, undefined, "", "not a url", "https://", "http://["]) {
+    assert.deepEqual(toLinkTarget(url, SHOP_HOSTS), HOME, String(url));
+  }
+});
+
+test("normalises every level of a nested menu, keeping order, ids and titles", () => {
+  const menu = normalizeMenu(
+    [
+      {
+        id: "dogs",
+        title: "Dogs",
+        url: "https://pawven.example/collections/dogs",
+        items: [
+          {
+            id: "dogs-walking",
+            title: "Walking",
+            url: "https://example.myshopify.com/collections/dogs-walking",
+            items: [
+              {
+                id: "dogs-leads",
+                title: "Leads",
+                url: "/collections/dogs-leads",
+                items: null,
+              },
+            ],
+          },
+        ],
+      },
+      { id: "journal", title: "Journal", url: "https://journal.example/" },
+    ],
+    SHOP_HOSTS,
+  );
+
+  assert.deepEqual(menu, [
+    {
+      id: "dogs",
+      title: "Dogs",
+      to: "/collections/dogs",
+      external: false,
+      items: [
+        {
+          id: "dogs-walking",
+          title: "Walking",
+          to: "/collections/dogs-walking",
+          external: false,
+          items: [
+            {
+              id: "dogs-leads",
+              title: "Leads",
+              to: "/collections/dogs-leads",
+              external: false,
+              items: [],
+            },
+          ],
+        },
+      ],
+    },
+    { id: "journal", title: "Journal", to: "https://journal.example/", external: true, items: [] },
+  ]);
+});
+
+test("treats a missing menu as empty and a menu item without a URL as the home page", () => {
+  assert.deepEqual(normalizeMenu(null, SHOP_HOSTS), []);
+  assert.deepEqual(normalizeMenu(undefined, SHOP_HOSTS), []);
+  assert.deepEqual(normalizeMenu([], SHOP_HOSTS), []);
+  assert.deepEqual(normalizeMenu([{ id: "x", title: "Shop", url: null }], SHOP_HOSTS), [
+    { id: "x", title: "Shop", ...HOME, items: [] },
+  ]);
+});
+
+function navItem(to: string, items: NavItem[] = []): NavItem {
+  return { id: to, title: to, to, external: false, items };
+}
+
+const DOGS_LEADS = navItem("/collections/dogs-leads");
+const DOGS_WALKING = navItem("/collections/dogs-walking", [DOGS_LEADS]);
+const DOGS = navItem("/collections/dogs", [DOGS_WALKING]);
+const CATS = navItem("/collections/cats", [navItem("/collections/cats-beds")]);
+const MAIN_MENU = [DOGS, CATS];
+
+test("finds a top-level menu item by its own path", () => {
+  assert.deepEqual(findMenuBranch(MAIN_MENU, "/collections/cats"), {
+    parent: CATS,
+    isParent: true,
+  });
+});
+
+test("finds the top-level menu item that a child path sits under", () => {
+  assert.deepEqual(findMenuBranch(MAIN_MENU, "/collections/dogs-walking"), {
+    parent: DOGS,
+    isParent: false,
+  });
+  assert.deepEqual(findMenuBranch(MAIN_MENU, "/collections/cats-beds"), {
+    parent: CATS,
+    isParent: false,
+  });
+});
+
+test("finds nothing for paths outside the top two levels or not in the menu", () => {
+  for (const path of [
+    DOGS_LEADS.to,
+    "/collections/dog",
+    "/collections/dogs/",
+    "/collections/dogs?sort=price",
+    "",
+  ]) {
+    assert.equal(findMenuBranch(MAIN_MENU, path), null, path);
+  }
+  assert.equal(findMenuBranch([], "/collections/dogs"), null);
+});

@@ -294,6 +294,8 @@ Never write "tested" for something you didn't run.
   Node can't load `.tsx`, so **put testable logic in `app/lib/*.ts`**, not in a component or route file.
 - Mock network calls by stubbing `fetch` or passing a fake `graphql` function (see `storefront.test.ts` and `root-layout.test.ts`).
   Fixtures must match the current query shape. Update them when you change a query.
+- `tsc` (in `npm run check`) type-checks `__test__` too. Type a query fixture as the query's result type
+  (`RootLayoutQueryResult` in `root-layout.test.ts`) so it can't drift from the query.
 - What must have tests:
   - pure logic in `app/lib`: parsing, formatting, cookie and redirect validation, money, menus, design option matching
   - every `api.*.ts` action, happy path and each error path
@@ -461,6 +463,4 @@ and delete its line here in that PR.
   - Five effects call `setState` directly (`CartDrawer.tsx`, `CollectionBrowse.tsx`, `Header.tsx`, `routes/product.tsx`,
     `routes/settings.tsx`). Lint warns (`react-hooks/set-state-in-effect`). See react.dev's "You Might Not Need an Effect".
   - Template leftovers: "Account · CORE" in `routes/account.tsx`, US date format.
-- **§7 tests:**
-  - No tests for the `api.*` actions, `lib/design.ts` or `lib/menu.ts`.
-  - `__test__` isn't in `tsconfig.json`'s `include`, so fixtures aren't type-checked.
+- **§7 tests:** no tests for the `api.*` actions.
