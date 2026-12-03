@@ -15,6 +15,8 @@ registerHooks({
 // Dynamic imports: static imports are linked before this module body registers the hook.
 const {
   NEWSLETTER_MESSAGES,
+  NEWSLETTER_SERVER_BUDGET_MS,
+  NEWSLETTER_TIMEOUT_MS,
   classifyNewsletterFailure,
   customerEmailSearchQuery,
   decideConsent,
@@ -274,7 +276,13 @@ describe("isStaging", () => {
 });
 
 describe("handleNewsletterSignup", () => {
-  type AdminCall = { url: string; token: string | null; query: string; variables: unknown };
+  type AdminCall = {
+    url: string;
+    token: string | null;
+    query: string;
+    variables: unknown;
+    signal: AbortSignal | null | undefined;
+  };
 
   function signupRequest(
     fields: Record<string, string>,
@@ -300,6 +308,7 @@ describe("handleNewsletterSignup", () => {
         token: request.headers.get("x-shopify-access-token"),
         query: String(sent.query),
         variables: sent.variables,
+        signal: init?.signal,
       });
       const next = responses.shift();
       if (next === undefined) throw new Error("Unexpected Admin API call");
@@ -372,6 +381,19 @@ describe("handleNewsletterSignup", () => {
     assert.deepEqual(calls[1].variables, {
       input: { email: EMAIL, emailMarketingConsent: PENDING_CONSENT, tags: ["newsletter"] },
     });
+  });
+
+  test("every Admin API call shares one deadline, which ends before the form gives up", async () => {
+    const calls = stubAdminApi(searchResult(), CREATED);
+
+    assert.deepEqual(await handleNewsletterSignup(signupRequest({ email: EMAIL }), ENV), ACCEPTED);
+
+    assert.equal(calls.length, 2);
+    assert.ok(calls[0].signal instanceof AbortSignal);
+    assert.equal(calls[1].signal, calls[0].signal);
+    assert.equal(calls[0].signal.aborted, false);
+    // Two calls of 10 s each used to take up to 20 s, past the form's 15 s wait.
+    assert.ok(NEWSLETTER_SERVER_BUDGET_MS < NEWSLETTER_TIMEOUT_MS);
   });
 
   test("a near miss in the search is not the customer: a new one is created", async () => {
