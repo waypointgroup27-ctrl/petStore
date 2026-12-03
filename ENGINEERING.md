@@ -442,7 +442,6 @@ and delete its line here in that PR.
   - Every cart quantity field is named just "Quantity".
 - **§5:** the newsletter and search inputs use visually hidden labels (`NewsletterForm.tsx`, `SearchDrawer.tsx`).
 - **§8 security:**
-  - The `redirectTo` check in `routes/settings.tsx` can be bypassed (`/\t/evil.com`). Resolve it with `new URL` and compare origins.
   - `api.newsletter.ts`:
     - no Origin check or bot/rate protection
     - re-subscribes customers who unsubscribed

@@ -3,6 +3,7 @@ import { data, Link, redirect, useLocation, useRouteLoaderData } from "react-rou
 
 import { Wordmark, type WordmarkHandle } from "~/components/Logo";
 import { WORDMARK_OUTLINES } from "~/components/wordmarks.generated";
+import { isCrossSiteRequest } from "~/lib/cross-site";
 import {
   BODY_FONTS,
   clearDesignCookie,
@@ -24,6 +25,7 @@ import {
   type HeroStyleId,
 } from "~/lib/design";
 import { envContext } from "~/lib/env";
+import { safeRedirect } from "~/lib/safe-redirect";
 import { storefrontConfig } from "~/lib/shop";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
@@ -48,17 +50,17 @@ export async function loader({ context }: Route.LoaderArgs) {
   return { storeHandle };
 }
 
-/** Only same-site paths, so the no-JavaScript fallback can't redirect off the store. */
-function safeRedirect(value: FormDataEntryValue | null) {
-  // "//host" and "/\host" are both read by browsers as another site.
-  return typeof value === "string" && /^\/(?![/\\])/.test(value) ? value : "/settings";
-}
-
 /**
  * Saves a preview to this browser's cookie, or clears it ("Reset"). Nothing here
  * changes what other visitors see: store-wide defaults are edited in Shopify admin.
+ * Posts from other sites are refused, so they can't change a visitor's preview or
+ * use the redirect below.
  */
 export async function action({ request }: Route.ActionArgs) {
+  if (isCrossSiteRequest(request)) {
+    throw new Response("Forbidden", { status: 403, statusText: "Forbidden" });
+  }
+
   const form = await request.formData();
   const secure = new URL(request.url).protocol === "https:";
   const headers = new Headers();
@@ -73,7 +75,7 @@ export async function action({ request }: Route.ActionArgs) {
 
   // Script-driven saves stay on the page; plain form posts go back where they came from.
   if (form.get("live") === "1") return data({ ok: true }, { headers });
-  return redirect(safeRedirect(form.get("redirectTo")), { headers });
+  return redirect(safeRedirect(form.get("redirectTo"), request.url, "/settings"), { headers });
 }
 
 function useHydrated() {
