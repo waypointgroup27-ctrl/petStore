@@ -1,11 +1,13 @@
 // Shopify CDN image helpers. The CDN resizes on the fly via the `width` param.
 //
-// The CDN never makes an image bigger than its upload. Asked for more, it returns the upload's own
-// size, and when `crop` would need that, it drops the crop too: an 800 × 800 upload asked for
-// `width=960&height=1200&crop=center` comes back 800 × 800, not 4:5. So a `srcset` that lists
-// widths beyond the upload states sizes the files don't have, and a cropped candidate can arrive
-// the wrong shape and be scaled up by `object-cover`. Pass the upload's size (`source`), from the
-// Storefront API's `Image.width` and `height`, and no request asks for more than it can supply.
+// The CDN never makes an image bigger than its upload. When a request needs more, even one pixel
+// more, it drops the crop and fits the whole upload inside the requested box: an 800 × 800 upload
+// asked for `width=960&height=1200&crop=center` comes back 800 × 800, not 4:5. So a `srcset` that
+// lists widths beyond the upload states sizes the files don't have, and a cropped candidate can
+// arrive the wrong shape and be scaled up by `object-cover`. Pass the upload's size (`source`),
+// from the Storefront API's `Image.width` and `height`, and no request asks for more than it can
+// supply. `largestWidth` rounds down for that reason: the crop height it implies never exceeds the
+// upload's.
 
 /** The upload's size in pixels. Missing or unusable values mean "unknown": nothing is capped. */
 export type SourceSize = { width?: number | null; height?: number | null };

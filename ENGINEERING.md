@@ -390,9 +390,11 @@ Never write "tested" for something you didn't run.
     or `fixedWidthImage` for an image always drawn at one size, such as a thumbnail. Never ask for more than twice the drawn width.
   - In an `object-cover` box, pass the box's aspect (width / height) to those helpers. The CDN then crops to that shape,
     instead of the browser scaling a differently shaped photo up to fill the box, which looks soft.
-  - Pass the image's `width` and `height` from the Storefront API as `source` too (query them). The CDN never enlarges
-    an upload: asked for more, it sends the upload's own size and drops the crop. With `source`, the helpers ask for no
-    more than the upload can give, so every `srcset` width is true and the crop holds.
+  - Pass the image's `width` and `height` from the Storefront API to `imageAtWidth` and `imageSrcSet` as `source` too
+    (query them). The CDN never enlarges an upload: when a request needs more, even by one pixel, it drops the crop and
+    fits the upload inside the box. With `source`, the helpers ask for no more than the upload can give, so every
+    `srcset` width is true and the crop holds. (`fixedWidthImage` thumbnails ask for at most twice a small drawn size,
+    well under any upload.)
   - Set width and height, or use an aspect-ratio box.
   - Use `loading="lazy"` below the fold.
   - Use exactly one `fetchPriority="high"` per page: the LCP image.
@@ -492,7 +494,7 @@ and delete its line here in that PR.
   - `/settings` and its footer link are public. Remove the link before launch (`Footer.tsx`).
   - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
 - **§4 code:**
-  - `as` casts on external data (`CollectionBrowse.tsx`).
+  - `as` casts on external data (`CollectionBrowse.tsx`, and `mediaImage` in `routes/home.tsx`).
   - Six page routes don't re-export `ErrorBoundary`.
   - The `Home` and `Settings` default exports break the `<Name>Route` pattern.
   - Most files have no `//` header.

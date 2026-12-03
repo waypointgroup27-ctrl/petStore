@@ -49,11 +49,29 @@ test("never asks for more than the upload has, so the CDN keeps the crop", () =>
     `${CDN}?width=938&height=1173&crop=center`,
   );
   assert.equal(largestWidth(landscape, 16 / 9), 1639);
+  // Rounding up here would ask for height=1178: one pixel over, and the CDN drops the crop.
+  assert.equal(
+    imageAtWidth(CDN, 2000, 4 / 5, { width: 1600, height: 1177 }),
+    `${CDN}?width=941&height=1176&crop=center`,
+  );
   // Without a crop, only the width limits.
   assert.equal(
     imageSrcSet(CDN, [480, 720, 960, 1200], undefined, square),
     `${CDN}?width=480 480w, ${CDN}?width=720 720w, ${CDN}?width=800 800w`,
   );
+});
+
+test("the largest crop never asks for more height or width than the upload has", () => {
+  for (const aspect of [4 / 5, 1, 16 / 9, 3 / 4, 2.21]) {
+    for (let height = 100; height <= 3000; height += 7) {
+      for (const width of [height - 333, height, height + 451]) {
+        if (width <= 0) continue;
+        const largest = largestWidth({ width, height }, aspect);
+        assert.ok(largest <= width, `width ${largest} > ${width}`);
+        assert.ok(Math.round(largest / aspect) <= height, `${width}x${height} at ${aspect}`);
+      }
+    }
+  }
 });
 
 test("an unknown upload size leaves the widths as asked", () => {
