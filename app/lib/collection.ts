@@ -2,6 +2,7 @@ import { gql, parseCollectionParams, type StorefrontApi } from "@shopify/hydroge
 import type { ProductFilter as StorefrontApiProductFilter } from "@shopify/hydrogen/storefront-api-types";
 
 import { PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
+import { missingRecordResponse } from "~/lib/missing-record";
 import type { CachedStorefrontClient } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 
@@ -104,12 +105,12 @@ export async function loadCollectionPage({
     reverse: browse.reverse || undefined,
   };
 
-  const { data } = await storefrontClient.graphql(COLLECTION_QUERY, {
+  const { data, errors } = await storefrontClient.graphql(COLLECTION_QUERY, {
     variables,
     cache: CATALOGUE_CACHE,
   });
 
-  if (!data?.collection) throw new Response("Collection not found", { status: 404 });
+  if (!data?.collection) throw missingRecordResponse("Collection", errors, { after });
 
   return {
     collection: data.collection,

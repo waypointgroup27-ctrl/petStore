@@ -7,7 +7,9 @@ import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop
 
 import type { Route } from "./+types/collections";
 
-export function meta({ matches }: Route.MetaArgs) {
+export function meta({ error, matches }: Route.MetaArgs) {
+  // On an error the ErrorBoundary renders its own <title>.
+  if (error) return [];
   const shopName = getShopNameFromRootMatch(matches[0]);
   return [
     { title: formatPageTitle("Collections", shopName) },
@@ -120,3 +122,5 @@ export default function CollectionsRoute({ loaderData }: Route.ComponentProps) {
     </main>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";

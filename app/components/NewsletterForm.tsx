@@ -2,17 +2,24 @@
 // fetcher: a fetcher sends a network failure to the root error boundary, which replaces the whole
 // site and loses the typed email (docs/resilience-and-staging.md, row 9). Here a failure stays
 // next to the form, the email stays in the box, and nothing is ever resent automatically,
-// because consent must be a fresh action. Without JavaScript the form still posts natively.
+// because consent must be a fresh action. Without JavaScript the form still posts natively, and
+// the action sends the shopper back to the same page with the outcome in `?newsletter=`, which
+// this form shows (rendered on the server, so that needs no JavaScript either).
 // The copy lives in `lib/newsletter.ts`; nothing here is edited in Shopify admin.
 import { useId, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
 
 import {
   NEWSLETTER_EMAIL_FIELD,
   NEWSLETTER_ENDPOINT,
   NEWSLETTER_HONEYPOT_FIELD,
+  NEWSLETTER_INPUT_ID,
+  NEWSLETTER_OUTCOME_PARAM,
   NEWSLETTER_TIMEOUT_MS,
   classifyNewsletterFailure,
   newsletterFailureMessage,
+  newsletterResult,
+  parseNewsletterOutcome,
   parseNewsletterResult,
 } from "~/lib/newsletter";
 import type { NewsletterResult } from "~/routes/api.newsletter";
@@ -24,10 +31,19 @@ export function NewsletterForm() {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   // State updates land after a render, so a ref blocks a second submit straight away.
   const inFlight = useRef(false);
-  const inputId = useId();
   const honeypotId = useId();
   const errorId = useId();
   const statusId = useId();
+  // A sign-up posted without JavaScript comes back as `?newsletter=<outcome>`. Only a known
+  // outcome shows anything, and the next navigation drops the parameter, so the message goes too.
+  // A submit from this form replaces it.
+  const [searchParams] = useSearchParams();
+  const returned = parseNewsletterOutcome(searchParams.get(NEWSLETTER_OUTCOME_PARAM));
+  const shown: Outcome | null =
+    outcome ??
+    (returned && !pending
+      ? { ...newsletterResult(returned), invalidEmail: returned === "invalidEmail" }
+      : null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,19 +88,22 @@ export function NewsletterForm() {
       onSubmit={handleSubmit}
       className="relative w-full"
     >
-      <label htmlFor={inputId} className="text-on-inverse mb-2 block text-sm font-medium">
+      <label
+        htmlFor={NEWSLETTER_INPUT_ID}
+        className="text-on-inverse mb-2 block text-sm font-medium"
+      >
         Email address
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
-          id={inputId}
+          id={NEWSLETTER_INPUT_ID}
           type="email"
           name={NEWSLETTER_EMAIL_FIELD}
           required
           autoComplete="email"
           aria-describedby={`${errorId} ${statusId}`}
-          aria-invalid={outcome?.invalidEmail || undefined}
-          className="border-on-inverse/60 text-on-inverse focus-visible:outline-on-inverse h-12 flex-1 !rounded-[2px] !border !bg-transparent px-4 !text-base"
+          aria-invalid={shown?.invalidEmail || undefined}
+          className="border-on-inverse/60 text-on-inverse focus-visible:outline-on-inverse h-12 flex-1 scroll-mt-10 !rounded-[2px] !border !bg-transparent px-4 !text-base"
         />
         <button
           type="submit"
@@ -113,10 +132,10 @@ export function NewsletterForm() {
       </div>
       <div className="mt-3 min-h-5 text-sm">
         <p id={errorId} role="alert" className="text-on-inverse">
-          {outcome && !outcome.ok ? outcome.message : ""}
+          {shown && !shown.ok ? shown.message : ""}
         </p>
         <p id={statusId} role="status" className="text-on-inverse/85">
-          {outcome?.ok ? outcome.message : ""}
+          {shown?.ok ? shown.message : ""}
         </p>
       </div>
     </form>

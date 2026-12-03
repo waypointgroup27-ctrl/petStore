@@ -97,7 +97,12 @@ const HOME_QUERY = gql(
   [PRODUCT_CARD_FRAGMENT],
 );
 
-type Image = { url: string; altText: string | null };
+type Image = {
+  url: string;
+  altText: string | null;
+  width: number | null;
+  height: number | null;
+};
 type Panel = { image: Image | null; label: string; to: string };
 type Tile = { id: string; title: string; text: string | null; image: Image | null; to: string };
 type ProductSection = { heading: string; to: string; products: ProductCardData[] };
@@ -112,8 +117,18 @@ type ReferenceField = { reference?: object | null } | null | undefined;
 function mediaImage(field: ReferenceField): Image | null {
   const reference = field?.reference;
   if (!reference || !("image" in reference)) return null;
-  const image = reference.image as { url: string; altText?: string | null } | null | undefined;
-  return image ? { url: image.url, altText: image.altText ?? null } : null;
+  const image = reference.image as
+    | { url: string; altText?: string | null; width?: number | null; height?: number | null }
+    | null
+    | undefined;
+  return image
+    ? {
+        url: image.url,
+        altText: image.altText ?? null,
+        width: image.width ?? null,
+        height: image.height ?? null,
+      }
+    : null;
 }
 
 function collectionPath(field: ReferenceField, fallback: string): string {
@@ -123,7 +138,9 @@ function collectionPath(field: ReferenceField, fallback: string): string {
   return `/collections/${reference.handle}`;
 }
 
-export function meta({ matches }: Route.MetaArgs) {
+export function meta({ error, matches }: Route.MetaArgs) {
+  // On an error the ErrorBoundary renders its own <title>.
+  if (error) return [];
   const shopName = getShopNameFromRootMatch(matches[0]);
   return [
     { title: `${shopName} | A better everyday for pets` },
@@ -238,8 +255,8 @@ function HeroPhoto({
 }) {
   return (
     <img
-      src={imageAtWidth(image.url, 1200)}
-      srcSet={imageSrcSet(image.url, [390, 600, 800, 1000, 1200, 1600, 2000])}
+      src={imageAtWidth(image.url, 1200, undefined, image)}
+      srcSet={imageSrcSet(image.url, [390, 600, 800, 1000, 1200, 1600, 2000], undefined, image)}
       sizes={sizes}
       alt={image.altText ?? ""}
       loading="eager"
@@ -450,8 +467,13 @@ function PanelLink({
     >
       {panel.image ? (
         <img
-          src={imageAtWidth(panel.image.url, 1200)}
-          srcSet={imageSrcSet(panel.image.url, [390, 600, 800, 1000, 1200, 1600])}
+          src={imageAtWidth(panel.image.url, 1200, undefined, panel.image)}
+          srcSet={imageSrcSet(
+            panel.image.url,
+            [390, 600, 800, 1000, 1200, 1600],
+            undefined,
+            panel.image,
+          )}
           sizes={sizes}
           alt={panel.label ? "" : (panel.image.altText ?? "")}
           loading="eager"
@@ -611,8 +633,13 @@ function CollectionTiles({ explore }: { explore: LoaderData["explore"] }) {
             >
               {tile.image ? (
                 <img
-                  src={imageAtWidth(tile.image.url, 960)}
-                  srcSet={imageSrcSet(tile.image.url, [360, 540, 720, 960, 1200])}
+                  src={imageAtWidth(tile.image.url, 960, undefined, tile.image)}
+                  srcSet={imageSrcSet(
+                    tile.image.url,
+                    [360, 540, 720, 960, 1200],
+                    undefined,
+                    tile.image,
+                  )}
                   sizes={
                     index === 0 || index === 3
                       ? "(min-width: 64rem) 50vw, 100vw"
@@ -651,8 +678,8 @@ function Pill({ image }: { image: Image | null }) {
       className="bg-on-surface/10 inline-block h-[0.86em] w-[1.9em] shrink-0 overflow-hidden rounded-full align-middle"
     >
       <img
-        src={imageAtWidth(image.url, 320)}
-        srcSet={imageSrcSet(image.url, [160, 240, 320, 480])}
+        src={imageAtWidth(image.url, 320, undefined, image)}
+        srcSet={imageSrcSet(image.url, [160, 240, 320, 480], undefined, image)}
         sizes="(min-width: 64rem) 200px, 120px"
         alt=""
         loading="lazy"
@@ -789,3 +816,5 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     </main>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";

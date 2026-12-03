@@ -34,12 +34,12 @@ import type { Route } from "./+types/settings";
 /** Every logo outline, so the previews and the header can draw any option at once. */
 export const handle: WordmarkHandle = { wordmarkOutlines: WORDMARK_OUTLINES };
 
-export function meta({ matches }: Route.MetaArgs) {
+export function meta({ error, matches }: Route.MetaArgs) {
+  const robots = { name: "robots", content: "noindex, nofollow" };
+  // On an error the ErrorBoundary renders its own <title>.
+  if (error) return [robots];
   const shopName = getShopNameFromRootMatch(matches[0]);
-  return [
-    { title: formatPageTitle("Design settings", shopName) },
-    { name: "robots", content: "noindex, nofollow" },
-  ];
+  return [{ title: formatPageTitle("Design settings", shopName) }, robots];
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -641,3 +641,5 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
     </main>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";

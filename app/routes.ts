@@ -13,6 +13,7 @@ export default [
   route("settings", "routes/settings.tsx"),
   route("api/newsletter", "routes/api.newsletter.ts"),
   route("api/recently-viewed", "routes/api.recently-viewed.ts"),
+  route("api/products/*", "routes/api.products.ts"),
   route("robots.txt", "routes/robots.ts"),
   route("*", "routes/catchall.tsx"),
 ] satisfies RouteConfig;

@@ -8,7 +8,7 @@ import {
 } from "@shopify/hydrogen";
 import { ShopPayButton } from "@shopify/hydrogen/react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Link, useFetcher, useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import { ArrowIcon, CheckIcon, PlusIcon } from "~/components/Icons";
 import {
@@ -17,11 +17,25 @@ import {
   productDescriptor,
   type ProductCardData,
 } from "~/components/ProductCard";
+import { CheckoutTurnedOff } from "~/components/StagingNotices";
 import { variantSelectedMessage } from "~/lib/announcements";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
+import { tidyMerchantHtml } from "~/lib/merchant-html";
+import { useCart } from "~/lib/cart";
 import { openCartDrawer } from "~/lib/cart-drawer";
+import {
+  cartLineName,
+  cartNetworkMessage,
+  cartWarningMessage,
+  isUnavailableLine,
+} from "~/lib/cart-line";
+import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
+import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { ProductProvider, useProductForm } from "~/lib/product";
+import { readProductCards } from "~/lib/product-card-data";
+import { RECENTLY_VIEWED_ENDPOINT } from "~/lib/recently-viewed";
+import { useIsStaging } from "~/lib/staging";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -183,6 +197,10 @@ const PRODUCT_QUERY = gql(
   [PRODUCT_VARIANT_FRAGMENT, PRODUCT_CARD_FRAGMENT],
 );
 
+// Each gallery slide is a 4:5 box (`aspect-[4/5]`), so the CDN crops to that shape.
+const GALLERY_ASPECT = 4 / 5;
+const GALLERY_WIDTHS = [480, 720, 960, 1200, 1600];
+
 // Breadcrumbs go through the first of these collections that contains the product.
 const BREADCRUMB_COLLECTIONS = ["dogs", "cats", "home-living"];
 
@@ -228,7 +246,8 @@ function parseSpecifications(
 export function meta({ data, matches }: Route.MetaArgs) {
   const shopName = getShopNameFromRootMatch(matches[0]);
   const product = data?.product;
-  if (!product) return [{ title: formatPageTitle("Product", shopName) }];
+  // The loader threw: the ErrorBoundary renders its own <title>.
+  if (!product) return [];
   const descriptor = productDescriptor(product);
   const description =
     product.seo?.description || product.summary?.value || product.description || "";
@@ -253,15 +272,19 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   const selectedOptions = getSelectedProductOptions({
     searchParams: new URL(request.url).searchParams,
   });
-  const { data } = await storefrontClient.graphql(PRODUCT_QUERY, {
+  const { data, errors } = await storefrontClient.graphql(PRODUCT_QUERY, {
     variables: { handle, selectedOptions },
     cache: CATALOGUE_CACHE,
   });
 
-  if (!data?.product) throw new Response("Not Found", { status: 404 });
+  if (!data?.product) throw missingRecordResponse("Product", errors);
 
   // The page needs only the breadcrumb collection, so the list stays on the server.
-  const { collections, ...product } = data.product;
+  const { collections, ...productData } = data.product;
+  const product = {
+    ...productData,
+    descriptionHtml: tidyMerchantHtml(productData.descriptionHtml),
+  };
   const breadcrumbCollection =
     BREADCRUMB_COLLECTIONS.map((wanted) =>
       collections.nodes.find((collection) => collection.handle === wanted),
@@ -448,8 +471,8 @@ function ProductGallery({
             >
               <div className="bg-surface-secondary aspect-[4/5] overflow-hidden">
                 <img
-                  src={imageAtWidth(image.url, 1200)}
-                  srcSet={imageSrcSet(image.url, [480, 720, 960, 1200, 1600])}
+                  src={imageAtWidth(image.url, 1200, GALLERY_ASPECT, image)}
+                  srcSet={imageSrcSet(image.url, GALLERY_WIDTHS, GALLERY_ASPECT, image)}
                   sizes={
                     images.length > 1
                       ? "(min-width: 48rem) 30vw, 100vw"
@@ -609,7 +632,10 @@ function VariantOptions({
   const { options, register } = useProductForm();
   const swatches = useMemo(() => buildSwatchLookup(product), [product]);
   const location = useLocation();
-  const baseParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const baseParams = useMemo(
+    () => withoutNewsletterOutcome(new URLSearchParams(location.search)),
+    [location.search],
+  );
 
   return (
     <div className="swatch-buttons space-y-4">
@@ -743,6 +769,11 @@ function QuantitySelector({
 }) {
   const { register } = useProductForm();
   const clamp = (value: number) => Math.min(99, Math.max(1, value));
+  // aria-disabled, never `disabled`: the press that takes the quantity to 1 or 99 would disable
+  // the focused button and drop focus to <body>. `clamp` makes a further press do nothing.
+  // Only the icon fades at the limit, so the focus ring keeps its contrast.
+  const atMin = quantity <= 1;
+  const atMax = quantity >= 99;
 
   return (
     <div className="shrink-0">
@@ -755,10 +786,10 @@ function QuantitySelector({
       >
         <button
           type="button"
-          className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+          className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
           aria-label="Decrease quantity"
           onClick={() => setQuantity(clamp(quantity - 1))}
-          disabled={quantity <= 1}
+          aria-disabled={atMin || undefined}
         >
           <img src="/icons/icon-minus.svg" alt="" className="size-4" aria-hidden="true" />
         </button>
@@ -777,10 +808,10 @@ function QuantitySelector({
         />
         <button
           type="button"
-          className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+          className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
           aria-label="Increase quantity"
           onClick={() => setQuantity(clamp(quantity + 1))}
-          disabled={quantity >= 99}
+          aria-disabled={atMax || undefined}
         >
           <img src="/icons/icon-plus.svg" alt="" className="size-4" aria-hidden="true" />
         </button>
@@ -800,7 +831,26 @@ function AddToCart({
   setQuantity: (quantity: number) => void;
   selectedVariant: ProductVariant | null;
 }) {
-  const { options, register, formProps, errors, pending } = useProductForm();
+  const { options, register, formProps, errors, pending, matchedLineItem } = useProductForm();
+  const staging = useIsStaging();
+  const lineErrors = useCart((state) => state.errors.lines);
+  const lineWarnings = matchedLineItem ? (lineErrors.get(matchedLineItem.id)?.warnings ?? []) : [];
+  // Counts finished adds. The effect below opens the cart once each result has rendered.
+  const [finishedAdds, setFinishedAdds] = useState(0);
+  const handledAdds = useRef(0);
+  const lineName = cartLineName(
+    product.title,
+    selectedVariant?.selectedOptions.map((option) => option.value),
+  );
+
+  useEffect(() => {
+    if (pending || finishedAdds === handledAdds.current) return;
+    handledAdds.current = finishedAdds;
+    // Shopify adds a variant it can't sell at quantity 0 and explains in a warning, shown under
+    // the button. Stay here, where that's said, rather than open a cart with nothing new in it.
+    if (matchedLineItem && isUnavailableLine(matchedLineItem)) return;
+    openCartDrawer();
+  }, [finishedAdds, pending, matchedLineItem]);
   const addable = canAddToCart(product, options);
   // aria-disabled, never `disabled`: disabling the focused button drops focus to <body>, and
   // the cart drawer then hands focus back to <body> when it closes. A sold-out button also
@@ -815,7 +865,7 @@ function AddToCart({
           beforeSubmit: (event) => {
             if (unavailable) event.preventDefault();
           },
-          afterSubmit: openCartDrawer,
+          afterSubmit: () => setFinishedAdds((count) => count + 1),
         })}
         id="product-form"
       >
@@ -836,7 +886,9 @@ function AddToCart({
           </button>
         </div>
       </form>
-      {selectedVariant ? (
+      {staging ? (
+        <CheckoutTurnedOff className="mt-3" />
+      ) : selectedVariant ? (
         <div className="mt-3">
           <ShopPayButton
             variants={[{ id: selectedVariant.id, quantity }]}
@@ -855,12 +907,13 @@ function AddToCart({
           ))}
           {errors.warnings.map((warning) => (
             <p key={warning.message} className="text-warning">
-              {warning.message}
+              {/* Only this line's own warnings are about this product; cart-wide ones aren't. */}
+              {cartWarningMessage(warning, lineWarnings.includes(warning) ? lineName : undefined)}
             </p>
           ))}
           {errors.networkErrors.map((error) => (
             <p key={error.message} className="text-critical">
-              {error.message}
+              {cartNetworkMessage(error)}
             </p>
           ))}
         </div>
@@ -1216,14 +1269,16 @@ function ProductJsonLd({ product, origin }: { product: ProductData; origin: stri
 
 const RECENTLY_VIEWED_KEY = "pawven:recently-viewed";
 
+/**
+ * Products this browser viewed before, newest first. It loads with a plain `fetch` in try/catch,
+ * not a fetcher: a fetcher sends a failure to the route's error boundary, which would replace the
+ * product page the shopper is reading (docs/resilience-and-staging.md, row 11). Any failure here
+ * just leaves the row out.
+ */
 function RecentlyViewed({ currentHandle }: { currentHandle: string }) {
-  const fetcher = useFetcher<{ products: ProductCardData[] }>();
-  const loadedFor = useRef<string | null>(null);
+  const [recent, setRecent] = useState<{ for: string; products: ProductCardData[] } | null>(null);
 
   useEffect(() => {
-    if (loadedFor.current === currentHandle) return;
-    loadedFor.current = currentHandle;
-
     let handles: string[] = [];
     try {
       const stored: unknown = JSON.parse(localStorage.getItem(RECENTLY_VIEWED_KEY) ?? "[]");
@@ -1242,12 +1297,25 @@ function RecentlyViewed({ currentHandle }: { currentHandle: string }) {
       // Storage unavailable (private mode): nothing to record.
     }
 
-    if (others.length > 0) {
-      void fetcher.load(`/api/recently-viewed?handles=${encodeURIComponent(others.join(","))}`);
-    }
-  }, [currentHandle, fetcher]);
+    if (others.length === 0) return;
+    // Dropped when the shopper moves to another product first, so a slow answer can't land late.
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch(
+          `${RECENTLY_VIEWED_ENDPOINT}?handles=${encodeURIComponent(others.join(","))}`,
+          { signal: controller.signal, headers: { Accept: "application/json" } },
+        );
+        const products = response.ok ? readProductCards(await response.json()) : null;
+        if (products) setRecent({ for: currentHandle, products });
+      } catch {
+        // Offline, aborted or an unreadable answer: the row stays hidden.
+      }
+    })();
+    return () => controller.abort();
+  }, [currentHandle]);
 
-  const products = fetcher.data?.products ?? [];
+  const products = recent?.for === currentHandle ? recent.products : [];
   if (products.length === 0) return null;
 
   return (
@@ -1321,7 +1389,7 @@ export default function ProductRoute({ loaderData }: Route.ComponentProps) {
             product,
             result.selectedOptions,
             result.selectedVariant?.product?.handle,
-            new URLSearchParams(location.search),
+            withoutNewsletterOutcome(new URLSearchParams(location.search)),
           ),
         );
         void navigate(url, {

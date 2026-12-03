@@ -60,7 +60,7 @@
 
   /* Semantic states (success/warning darkened from the theme source to meet WCAG AA 4.5:1 as text on white and as badge fills behind white text) */
   --color-success: #047857;
-  --color-warning: #b45309;
+  --color-warning: #92400e; /* 5.58:1 or more on every light scheme's surfaces (was #b45309, 3.95:1) */
   --color-critical: var(--color-sale);
   --color-info: #2563eb;
 

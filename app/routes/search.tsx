@@ -16,14 +16,17 @@ import {
   Toolbar,
   useLoadMore,
 } from "~/components/CollectionBrowse";
-import { ProductCard } from "~/components/ProductCard";
+import { ProductCard, type ProductCardData } from "~/components/ProductCard";
+import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { loadSearchPage, type SearchPageData } from "~/lib/search";
 import { storefrontClientContext } from "~/lib/storefront";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/search";
 
-export function meta({ matches }: Route.MetaArgs) {
+export function meta({ error, matches }: Route.MetaArgs) {
+  // On an error the ErrorBoundary renders its own <title>.
+  if (error) return [];
   const shopName = getShopNameFromRootMatch(matches[0]);
   return [
     { title: formatPageTitle("Search", shopName) },
@@ -40,7 +43,6 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 }
 
 type PerformedSearchData = Extract<SearchPageData, { performed: true }>;
-type ProductNode = PerformedSearchData["products"][number];
 
 function SearchViewedTracker({
   searchTerm,
@@ -159,7 +161,10 @@ function searchTermHiddenInput(term: string) {
   return <input type="hidden" name="q" value={term} />;
 }
 
-function ProductGrid({ products }: { products: readonly ProductNode[] }) {
+// The grid's widest layout has three columns (`lg:grid-cols-3`), so its first row is three cards.
+const FIRST_ROW_CARDS = 3;
+
+function ProductGrid({ products }: { products: readonly ProductCardData[] }) {
   return (
     <div className="px-1 contain-paint">
       <ul
@@ -170,7 +175,7 @@ function ProductGrid({ products }: { products: readonly ProductNode[] }) {
       >
         {products.map((product, index) => (
           <li key={`${product.handle}-${index}`}>
-            <ProductCard product={product} priority={index === 0} />
+            <ProductCard product={product} eager={index < FIRST_ROW_CARDS} priority={index === 0} />
           </li>
         ))}
       </ul>
@@ -196,13 +201,13 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
     navigation.state === "loading" &&
     navigation.location?.pathname === location.pathname &&
     navigation.location.search !== location.search;
-  const { nodes, pageInfo, announcement, isLoading, loadMore } = useLoadMore(
+  const countText = (count: number) => `${count} results found for “${loaderData.searchTerm}”`;
+  const { nodes, pageInfo, announcement, failure, isLoading, loadMore } = useLoadMore(
     loaderData.products,
     loaderData.pageInfo,
-    loaderData.dataSearch,
+    countText(loaderData.products.length),
   );
   const defaultSortValue = getSortByValue("RELEVANCE", false);
-  const countText = `${nodes.length} results found for “${loaderData.searchTerm}”`;
   const searchPath = `/search?q=${encodeURIComponent(loaderData.searchTerm)}`;
   const hiddenQuery = searchTermHiddenInput(loaderData.searchTerm);
 
@@ -223,7 +228,7 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
         </aside>
         <div>
           <Toolbar
-            countText={countText}
+            countText={countText(nodes.length)}
             sortOptions={SEARCH_SORT_OPTIONS}
             defaultSortValue={defaultSortValue}
             extraHiddenInputs={hiddenQuery}
@@ -241,11 +246,13 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
             <ProductGrid products={nodes} />
           </div>
           <LoadMore
+            basePath="/search"
             pageInfo={pageInfo}
             loadedCount={nodes.length}
             countLabel={`Showing ${nodes.length} of ${loaderData.totalCount} results`}
             isLoading={isLoading}
             announcement={announcement}
+            failure={failure}
             onLoad={loadMore}
           />
         </div>
@@ -268,7 +275,9 @@ export default function SearchRoute({ loaderData }: Route.ComponentProps) {
       data={{ handle: `search:${loaderData.searchTerm}`, dataSearch: loaderData.dataSearch }}
       urlSearch={searchParams.toString()}
       onChange={(search) => {
-        const nextParams = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+        const nextParams = withoutNewsletterOutcome(
+          new URLSearchParams(search.startsWith("?") ? search.slice(1) : search),
+        );
         if (loaderData.searchTerm && !nextParams.has("q"))
           nextParams.set("q", loaderData.searchTerm);
         nextParams.delete("after");
@@ -299,3 +308,5 @@ export default function SearchRoute({ loaderData }: Route.ComponentProps) {
     </CollectionProvider>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";

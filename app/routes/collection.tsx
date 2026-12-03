@@ -23,6 +23,7 @@ import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { findMenuBranch, type NavItem } from "~/lib/menu";
+import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { storefrontClientContext } from "~/lib/storefront";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 import type { loader as rootLoader } from "~/root";
@@ -32,7 +33,8 @@ import type { Route } from "./+types/collection";
 export function meta({ data, matches }: Route.MetaArgs) {
   const shopName = getShopNameFromRootMatch(matches[0]);
   const collection = data?.collection;
-  if (!collection) return [{ title: formatPageTitle("Collection", shopName) }];
+  // The loader threw: the ErrorBoundary renders its own <title>.
+  if (!collection) return [];
   const description =
     collection.seo?.description ||
     collection.description ||
@@ -213,8 +215,8 @@ function CollectionHeader({
         {collection.image ? (
           <div className="bg-surface-secondary aspect-landscape rounded-card overflow-hidden">
             <img
-              src={imageAtWidth(collection.image.url, 768, 16 / 9)}
-              srcSet={imageSrcSet(collection.image.url, HERO_WIDTHS, 16 / 9)}
+              src={imageAtWidth(collection.image.url, 768, 16 / 9, collection.image)}
+              srcSet={imageSrcSet(collection.image.url, HERO_WIDTHS, 16 / 9, collection.image)}
               sizes={HERO_SIZES}
               alt={collection.image.altText ?? collection.title}
               width={collection.image.width ?? undefined}
@@ -230,6 +232,9 @@ function CollectionHeader({
     </div>
   );
 }
+
+// The grid's widest layout has three columns (`lg:grid-cols-3`), so its first row is three cards.
+const FIRST_ROW_CARDS = 3;
 
 function ProductGrid({
   products,
@@ -254,7 +259,11 @@ function ProductGrid({
       >
         {products.map((product, index) => (
           <li key={`${product.handle}-${index}`}>
-            <ProductCard product={product} priority={priorityFirst && index === 0} />
+            <ProductCard
+              product={product}
+              eager={index < FIRST_ROW_CARDS}
+              priority={priorityFirst && index === 0}
+            />
           </li>
         ))}
       </ul>
@@ -288,18 +297,18 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
     navigation.location?.pathname === location.pathname &&
     navigation.location.search !== location.search;
   const collectionPath = `/collections/${loaderData.collection.handle}`;
-  const { nodes, pageInfo, announcement, isLoading, loadMore } = useLoadMore(
+  const countText = (count: number) => `Showing ${count}`;
+  const { nodes, pageInfo, announcement, failure, isLoading, loadMore } = useLoadMore(
     loaderData.products,
     loaderData.pageInfo,
-    loaderData.dataSearch,
+    countText(loaderData.products.length),
   );
-  const countText = `Showing ${nodes.length}`;
   const defaultSortValue = getSortByValue("COLLECTION_DEFAULT", false);
 
   return (
     <>
       <Toolbar
-        countText={countText}
+        countText={countText(nodes.length)}
         sortOptions={COLLECTION_SORT_OPTIONS}
         defaultSortValue={defaultSortValue}
       />
@@ -320,11 +329,13 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
         )}
       </div>
       <LoadMore
+        basePath={collectionPath}
         pageInfo={pageInfo}
         loadedCount={nodes.length}
         countLabel={`Showing ${nodes.length} products`}
         isLoading={isLoading}
         announcement={announcement}
+        failure={failure}
         onLoad={loadMore}
       />
       <FilterDrawer
@@ -344,7 +355,9 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
       data={{ handle: loaderData.collection.handle, dataSearch: loaderData.dataSearch }}
       urlSearch={searchParams.toString()}
       onChange={(search) => {
-        const nextParams = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+        const nextParams = withoutNewsletterOutcome(
+          new URLSearchParams(search.startsWith("?") ? search.slice(1) : search),
+        );
         nextParams.delete("after");
         const nextSearch = nextParams.toString();
         void navigate(

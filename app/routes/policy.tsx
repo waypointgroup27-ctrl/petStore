@@ -1,5 +1,7 @@
 import { gql } from "@shopify/hydrogen";
 
+import { tidyMerchantHtml } from "~/lib/merchant-html";
+import { missingRecordResponse } from "~/lib/missing-record";
 import { policyQueryFlags } from "~/lib/policy";
 import { storefrontClientContext } from "~/lib/storefront";
 import { SHOP_CACHE } from "~/lib/storefront-cache";
@@ -33,8 +35,9 @@ const POLICY_QUERY = gql(`
 `);
 
 export function meta({ data, matches }: Route.MetaArgs) {
-  const shopName = getShopNameFromRootMatch(matches[0]);
-  return [{ title: formatPageTitle(data?.policy.title ?? "Policy", shopName) }];
+  // The loader threw: the ErrorBoundary renders its own <title>.
+  if (!data) return [];
+  return [{ title: formatPageTitle(data.policy.title, getShopNameFromRootMatch(matches[0])) }];
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {
@@ -42,7 +45,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   if (!flags) throw new Response("Not Found", { status: 404 });
 
   const storefrontClient = context.get(storefrontClientContext);
-  const { data } = await storefrontClient.graphql(POLICY_QUERY, {
+  const { data, errors } = await storefrontClient.graphql(POLICY_QUERY, {
     variables: flags,
     cache: SHOP_CACHE,
   });
@@ -55,9 +58,9 @@ export async function loader({ context, params }: Route.LoaderArgs) {
     shop?.subscriptionPolicy,
   ].find((candidate) => candidate?.handle === params.handle);
 
-  // Policies that haven't been written in admin don't exist; show a real 404.
-  if (!policy) throw new Response("Not Found", { status: 404 });
-  return { policy: { title: policy.title, body: policy.body } };
+  // A policy that hasn't been written in admin doesn't exist: 404. A failed query: 503.
+  if (!policy) throw missingRecordResponse("Policy", errors);
+  return { policy: { title: policy.title, body: tidyMerchantHtml(policy.body) } };
 }
 
 export default function PolicyRoute({ loaderData }: Route.ComponentProps) {

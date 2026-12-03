@@ -27,6 +27,8 @@ export const PRODUCT_CARD_FRAGMENT = /* @__PURE__ */ gql(`
       nodes {
         url
         altText
+        width
+        height
       }
     }
     availableForSale
@@ -65,8 +67,15 @@ export type ProductCardData = StorefrontApi.ResultOf<
   typeof PRODUCT_CARD_SHAPE_QUERY
 >["products"]["nodes"][number];
 
+// The image box is 4:5 (`aspect-[4/5]`), so the CDN crops to that shape.
+const CARD_ASPECT = 4 / 5;
+const CARD_WIDTHS = [360, 540, 720, 960];
+
 type ProductCardProps = {
   product: ProductCardData;
+  /** The card is in the first row of a grid: load its image straight away, not lazily. */
+  eager?: boolean;
+  /** The card's image is the page's LCP image: fetch it at high priority. Implies `eager`. */
   priority?: boolean;
 };
 
@@ -133,7 +142,7 @@ function QuickAdd({ product }: { product: ProductCardData }) {
   );
 }
 
-export function ProductCard({ product, priority = false }: ProductCardProps) {
+export function ProductCard({ product, eager = false, priority = false }: ProductCardProps) {
   const primaryImage = product.featuredImage ?? product.images.nodes[0] ?? null;
   const hoverImage = product.images.nodes[1] ?? null;
   const price = product.priceRange.minVariantPrice;
@@ -154,17 +163,12 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         {primaryImage ? (
           <div className="h-full w-full motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-[1.025]">
             <img
-              src={`${primaryImage.url}${primaryImage.url.includes("?") ? "&" : "?"}width=720`}
-              srcSet={[360, 540, 720, 960]
-                .map(
-                  (width) =>
-                    `${primaryImage.url}${primaryImage.url.includes("?") ? "&" : "?"}width=${width} ${width}w`,
-                )
-                .join(", ")}
+              src={imageAtWidth(primaryImage.url, 720, CARD_ASPECT, primaryImage)}
+              srcSet={imageSrcSet(primaryImage.url, CARD_WIDTHS, CARD_ASPECT, primaryImage)}
               sizes="(min-width: 64rem) 25vw, 50vw"
               alt=""
               className="h-full w-full object-cover"
-              loading={priority ? "eager" : "lazy"}
+              loading={eager || priority ? "eager" : "lazy"}
               fetchPriority={priority ? "high" : "auto"}
             />
           </div>
@@ -172,8 +176,8 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         {hoverImage ? (
           <div className="pointer-events-none absolute inset-0 opacity-0 motion-safe:transition-opacity motion-safe:duration-300 motion-safe:group-hover:opacity-100">
             <img
-              src={imageAtWidth(hoverImage.url, 720, 4 / 5)}
-              srcSet={imageSrcSet(hoverImage.url, [360, 540, 720, 960], 4 / 5)}
+              src={imageAtWidth(hoverImage.url, 720, CARD_ASPECT, hoverImage)}
+              srcSet={imageSrcSet(hoverImage.url, CARD_WIDTHS, CARD_ASPECT, hoverImage)}
               sizes="(min-width: 64rem) 25vw, 50vw"
               alt=""
               className="h-full w-full object-cover"

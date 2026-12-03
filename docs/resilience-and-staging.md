@@ -157,6 +157,28 @@ There's no service worker, web app manifest or `online`/`offline` listener anywh
 
 #### Phase 1: fail softly (no persistence), about 2–3 days
 
+> **Status (2026-12-03):** 3 is done, and 4 except `/settings`. 2 was done earlier, as
+> `missingRecordResponse` (`lib/missing-record.ts`). Checked in a browser with forced loader errors and
+> offline mode.
+>
+> - **3, error boundaries.** All ten page routes re-export `RouteErrorBoundary`. It tells "not found",
+>   "offline" and "unavailable" apart (`lib/route-error.ts`). Try again is a link to the current URL: with
+>   JavaScript it's a client navigation to the same URL, which re-runs the loaders; without it, a reload.
+>   `useRevalidator` isn't used. The root boundary has plain copy, Try again and a home link, both plain `<a>`s.
+> - **Found while testing:** offline, a client navigation reached the *root* boundary (no header or footer),
+>   even on routes with their own. React Router fetches every loader in one `.data` request, and the root's
+>   share of the failure went to the root. So row 12's "inside the layout" was only true for server errors.
+>   The root loader now re-runs only after an action (`shouldRevalidate` in `root.tsx`).
+> - **4, widgets.** The newsletter was done earlier. Recently viewed: the loader returns an empty list when the
+>   Storefront API fails (`lib/recently-viewed.ts`), and the product page fetches it with a plain `fetch`.
+>   Load more fetches JSON from `/api/products/<page path>` with a plain `fetch`. A failure stays next to the
+>   button, and the products already shown stay. A plain `fetch` of a resource route does get JSON: React
+>   Router answers a returned object with `Response.json`.
+> - **Not done:** design changes still save through a fetcher. On `/settings` a failed save shows its error
+>   page inside the layout, with Try again. The announcement bar's "Reset to store defaults" uses the same
+>   fetcher on every page: offline, on a page that hasn't loaded `/settings` yet, React Router reloads to
+>   fetch that route's code, so the browser shows its own offline page. Items 1, 5 and 6 are still to do.
+
 1. **`app/lib/network-errors.ts`** (pure, tested).
    - `classifyFailure(error: unknown): "offline" | "timeout" | "server" | "rejected" | "unknown"`. It recognises:
      - `TypeError` fetch failures ("Failed to fetch", "Load failed", "NetworkError when attempting…") together
@@ -476,11 +498,24 @@ owner's approval (ENGINEERING.md:76).
 
 All of these sit behind `APP_ENV === "staging"`:
 
-> **Status (2026-12-03):** 1, 2 and 4 are done. `isStaging` is in `lib/env.ts` (#16). The newsletter guard is in
-> `lib/newsletter.server.ts` (#16). `X-Robots-Tag` is set in `server.ts`, so it covers every response the
-> worker sends, including redirects and errors, and the staging robots body is in `lib/staging.ts`.
-> 3 (no checkout) and 5 (banner) are still to do. None of it takes effect until `APP_ENV=staging` is set on the
-> Staging environment (§2c).
+> **Status (2026-12-03):** 1 to 5 and 7 are done. 6 is a working practice, not code.
+>
+> - `isStaging` is in `lib/env.ts` (#16), and the root loader passes `staging` to the client.
+> - The newsletter guard is in `lib/newsletter.server.ts` (#16).
+> - `X-Robots-Tag` is set in `server.ts`, so it covers every response the worker sends, including redirects and
+>   errors. The staging robots body is in `lib/staging.ts`.
+> - No checkout: the cart drawer, `/cart` and the product page show "Checkout is turned off on staging." in
+>   place of the Checkout link and the Shop Pay buttons (`components/StagingNotices.tsx`). The root middleware
+>   also answers `/checkout`, cart permalinks (`/cart/<id>:<qty>`) and buy links (`/buy/…`) with a 403, instead
+>   of Hydrogen's redirect into checkout (`isCheckoutRedirectPath` in `lib/staging.ts`).
+> - The banner, "Staging: not the live shop", sits above the announcement bar on every page.
+>
+> **This guards against accidents. It doesn't enforce anything.** The cart's `checkoutUrl` still comes from the
+> Storefront API, so a tester could still reach Shopify's checkout from Shopify's own URLs. A signed-in tester
+> can also open an order's status page from `/account`, which is Shopify's, and may offer "Buy again". Test
+> checkout on production, as item 3 says.
+>
+> None of it takes effect until `APP_ENV=staging` is set on the Staging environment (§2c).
 
 1. **Env.** Add `APP_ENV?: string` to `Env` (`app/lib/env.ts:3-14`) and an `isStaging(env)` helper. The root
    loader passes `isStaging` to the client.
@@ -488,21 +523,26 @@ All of these sit behind `APP_ENV === "staging"`:
    - Add `X-Robots-Tag: noindex, nofollow` to every response in the root middleware (`root.tsx:74-88`).
    - Make `robots.ts` return `Disallow: /` on staging.
    - This is defence in depth: the environment is private anyway, but it might be made public later.
-3. **No checkout.** On staging, replace the Checkout link and the Shop Pay buttons (`CartDrawer.tsx:260-270`,
-   `cart.tsx:60-70`, `product.tsx:756-765`) with "Checkout is turned off on staging". Carts can still be
+3. **No checkout.** On staging, replace the Checkout link and the Shop Pay buttons (`CartDrawer.tsx`,
+   `routes/cart.tsx`, `routes/product.tsx`) with "Checkout is turned off on staging". Carts can still be
    created; that's harmless.
    - Test checkout on production after a release, with a low-value order that's then refunded, or a staff-only
      discount *(inferred practice)*.
 4. **No newsletter writes.** `api.newsletter.ts` returns `{ ok: false, message: "Sign-up is turned off on
    staging." }` before calling the Admin API. That's a second lock on top of removing the token in admin
    step 2.
-5. **Visible banner.** `AnnouncementBar` shows "Staging: not the live shop", so screenshots and testers can't
-   mistake it for production.
+5. **Visible banner.** A banner shows "Staging: not the live shop", so screenshots and testers can't
+   mistake it for production. It sits above `AnnouncementBar`, so it stays up while a design preview
+   replaces the announcements.
 6. **Content edits are shared.** Admin changes to metaobjects and menus appear in production immediately.
    Preview content changes in admin *before* saving. If that becomes painful, have staging read
    staging-specific entries (for example metaobject handle `home-staging`) behind the same flag.
-7. **Tests.** Unit-test `isStaging`, the robots body and the newsletter short-circuit (move the guard into
-   `lib`). Add a line to ENGINEERING.md §1 pointing at this section.
+7. **Tests.** Unit-test `isStaging`, the robots body, the newsletter short-circuit (move the guard into
+   `lib`) and the checkout path guard. `__test__/staging.test.ts` checks the guard's paths against
+   Hydrogen's own `handleShopifyRoutes`. It fails if Hydrogen stops redirecting a listed path, or starts
+   redirecting a listed near miss; a pattern widened to some other path would pass, so recheck the patterns
+   in `lib/staging.ts` when Hydrogen is upgraded. Add a
+   line to ENGINEERING.md §1 pointing at this section.
 
 Customer sign-in on staging uses real customer accounts. That's acceptable, because only staff can reach a
 private environment.

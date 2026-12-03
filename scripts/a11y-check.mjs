@@ -328,6 +328,8 @@ const pages = [
   ["Home (mobile)", "/", 390],
   ["Collection", "/collections/all", 1440],
   ["Collection (mobile)", "/collections/all", 390],
+  ["Collections", "/collections", 1440],
+  ["Collections (mobile)", "/collections", 390],
   ...product([
     ["Product", productPath, 1440],
     ["Product (mobile)", productPath, 390],
@@ -357,7 +359,7 @@ for (const [label, path, width, options] of pages) {
     [...violations.filter((v) => !failing.includes(v)).map(describe), ...keys.warnings],
   );
 }
-for (const path of ["/", "/collections/all", "/cart", ...product([productPath])]) {
+for (const path of ["/", "/collections/all", "/collections", "/cart", ...product([productPath])]) {
   report(`Reflow at 320px ${path}`, await reflowAt320(path), []);
 }
 await browser.close();

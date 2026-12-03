@@ -78,9 +78,15 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - Merged feature branches are deleted automatically.
 - Staging reads the **same Shopify store** as production; there is no separate database.
   Don't place real orders or sign up real emails from staging. With `APP_ENV=staging` set on that environment,
-  `isStaging(env)` (`lib/env.ts`) turns on the safeguards: `noindex` and a block-all robots.txt
-  (`lib/staging.ts`, `server.ts`) and no newsletter writes. Status and the rest of the plan:
-  `docs/resilience-and-staging.md` §2d.
+  `isStaging(env)` (`lib/env.ts`) turns on the safeguards:
+  - `noindex` and a block-all robots.txt (`lib/staging.ts`, `server.ts`);
+  - no newsletter writes;
+  - no checkout buttons, and a 403 for this site's checkout redirects (`/checkout`, `/cart/<id>:<qty>`, `/buy/…`);
+  - a "Staging: not the live shop" banner on every page (`components/StagingNotices.tsx`).
+
+  Components read the flag with `useIsStaging()` (`lib/staging.ts`). These guard against accidents. They don't
+  stop someone who goes to Shopify's checkout URL directly, so test checkout on production. Status and the rest
+  of the plan: `docs/resilience-and-staging.md` §2d.
 - Never edit the deploy workflow, branch protection or Oxygen settings without the owner's explicit approval.
 
 ---
@@ -96,7 +102,7 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - Dialogs: `openDialog` and `closeDialog` (`lib/cart-drawer.ts`).
   - Page titles: `formatPageTitle` and `getShopNameFromRootMatch` (`lib/storefront-shop.ts`).
   - Menus: `normalizeMenu` and `findMenuBranch` (`lib/menu.ts`).
-  - Not found: `RouteErrorBoundary` (`components/NotFound.tsx`).
+  - Not found: `missingRecordResponse` (`lib/missing-record.ts`) and `RouteErrorBoundary` (`components/NotFound.tsx`).
 - For anything bigger than a one-file fix, write the plan first: the files, the approach, how you'll verify it.
 - If the change needs Shopify admin data (metaobject fields, menus, tags), check that the data exists before coding against it.
 
@@ -188,13 +194,26 @@ Never write "tested" for something you didn't run.
 - **Loaders and actions:**
   - Get the client with `context.get(storefrontClientContext)` and env with `context.get(envContext)` (`lib/storefront.ts`, `lib/env.ts`).
   - Helpers take `Pick<Env, …>`, not the whole env.
-  - Missing resources `throw new Response("Not Found", { status: 404 })`.
+  - A query that returns no record throws `missingRecordResponse(record, errors)` (`lib/missing-record.ts`): 404 when
+    the record doesn't exist, 503 when the query failed. Never answer a failed query with a 404: search engines drop
+    the page. A bad URL parameter, before any query, throws `new Response("Not Found", { status: 404 })`.
   - Page routes re-export `export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";`.
-  - `meta` uses `formatPageTitle(title, getShopNameFromRootMatch(matches[0]))`.
+    It renders inside the layout and tells "not found", "offline" and "unavailable" apart
+    (`lib/route-error.ts`), with a Try again link to the current URL.
+  - `meta` uses `formatPageTitle(title, getShopNameFromRootMatch(matches[0]))`. When the loader threw (`error`
+    is set, or `data` is missing), `meta` returns no title: the error boundary renders its own `<title>`.
+  - The root loader doesn't re-run on navigation, only after an action (`shouldRevalidate` in `root.tsx`). Keep it
+    that way: if the root's share of a failed request errors, the root boundary replaces the whole layout.
   - Actions return `data<T>()` with an exported result type that the component imports (`api.newsletter.ts` ↔ `NewsletterForm.tsx`).
+    A form that must also work without JavaScript gets a 303 back to its page for a native post (`Accept: text/html`),
+    carrying only a fixed outcome key, never what was typed (`wantsPage` and `newsletterReturnPath` in `lib/newsletter.server.ts`).
 - **Errors:**
   - Check GraphQL `errors` and empty `data`. Never render a half-empty page silently.
   - Show the user a clear message. Log server-side without personal data.
+  - A part of a page that makes its own request (a widget, a footer form, Load more) must not take the page down
+    when that request fails. Use a plain `fetch` in try/catch to an `api.*` route and validate the JSON, as
+    `NewsletterForm.tsx`, "Recently viewed" (`routes/product.tsx`) and `useLoadMore` (`CollectionBrowse.tsx`) do.
+    A React Router fetcher sends its failures to the route's error boundary, which replaces the page.
 - **Types:**
   - No `any`.
   - No `as` casts on external data (request bodies, cookies, API responses). Validate the data instead.
@@ -262,7 +281,7 @@ Never write "tested" for something you didn't run.
 - Respect `prefers-reduced-motion`: animate with `motion-safe:` classes. The global fallback is in `app/app.css`.
 
 **Testing.** Automated checks are the floor, not proof.
-1. `npm run a11y` (with `npm run dev` running) covers 13 page views (light and dark, desktop and mobile). It runs:
+1. `npm run a11y` (with `npm run dev` running) covers 15 page views (light and dark, desktop and mobile). It runs:
    - axe WCAG 2.2 A/AA: serious or critical violations fail; best-practice rules only warn
    - structure: one h1, heading order, one `<main>`, named navs, alt attributes, lang, title
    - a keyboard sweep: every tab stop must look visibly different focused than unfocused
@@ -388,6 +407,11 @@ Never write "tested" for something you didn't run.
     or `fixedWidthImage` for an image always drawn at one size, such as a thumbnail. Never ask for more than twice the drawn width.
   - In an `object-cover` box, pass the box's aspect (width / height) to those helpers. The CDN then crops to that shape,
     instead of the browser scaling a differently shaped photo up to fill the box, which looks soft.
+  - Pass the image's `width` and `height` from the Storefront API to `imageAtWidth` and `imageSrcSet` as `source` too
+    (query them). The CDN never enlarges an upload: when a request needs more, even by one pixel, it drops the crop and
+    fits the upload inside the box. With `source`, the helpers ask for no more than the upload can give, so every
+    `srcset` width is true and the crop holds. (`fixedWidthImage` thumbnails ask for at most twice a small drawn size,
+    well under any upload.)
   - Set width and height, or use an aspect-ratio box.
   - Use `loading="lazy"` below the fold.
   - Use exactly one `fetchPriority="high"` per page: the LCP image.
@@ -464,27 +488,46 @@ Same checklist as `.github/pull_request_template.md`:
 The code doesn't meet every rule above yet. Don't copy these patterns. Fix each one in its own PR,
 and delete its line here in that PR.
 
-- **§5:** the search input uses a visually hidden label (`SearchDrawer.tsx`).
+- **§5:** inputs without a visible label:
+  - the search input (`SearchDrawer.tsx`) and the product page's quantity field (`routes/product.tsx`): visually
+    hidden labels;
+  - each cart line's quantity field (`CartDrawer.tsx`) and the price filter's Min and Max (`CollectionBrowse.tsx`):
+    `aria-label` only, plus a placeholder on the price fields;
+  - the colour swatch checkboxes (`CollectionBrowse.tsx`): the colour is shown, but its name only in a hover `title`.
+- **§6:** a product gallery image with no alt text in admin falls back to the product title, so every slide reads the
+  same (`routes/product.tsx`). Write alt text in admin, and fall back to `alt=""` plus the slide's position.
 - **§9 images:**
-  - A card's `priority` (`ProductCard.tsx`) makes its image both eager and high priority, so collection and search
-    pages load only the first card eagerly and the rest of the first row lazily. Split it into separate props.
-  - `ProductCard.tsx`'s main image doesn't pass its box's aspect (4 / 5), so a landscape photo is scaled up to fill the
-    portrait card (up to 1.7× on a 1440px screen) and looks soft. Use `imageAtWidth` and `imageSrcSet` with the aspect,
-    as its hover image does.
+  - The arch hero photo (4 / 5) and pill images on the homepage (`routes/home.tsx`) keep one shape but don't pass it.
+    The CDN only crops at the centre, and both use an off-centre `object-position`, so passing the aspect would
+    reframe them. Fix: a focal point in admin, or accept the centre crop.
+  - The other homepage images sit in boxes that change shape at each breakpoint (e.g. `aspect-[4/5] sm:aspect-[16/9]
+    md:aspect-auto`), so they need a `<picture>` with one cropped source per shape.
 - **Product stock:** the storefront's token lacks the `unauthenticated_read_product_inventory` scope, so `routes/product.tsx`
   skips `quantityAvailable` (`@include(if: false)`) and the "Only N left" message never shows. Asking for it anyway
   fails every product query and stops the page being cached. Grant the scope in admin, then remove the directive.
 - **§8 security:**
-  - `api.newsletter.ts` has an Origin check and a honeypot but no rate limiting: the workers have no shared
-    storage to count requests in.
+  - The newsletter's rate limit (5 attempts per IP, or per IPv6 /64, in 10 minutes; `lib/newsletter.server.ts`) is
+    best effort. The workers have no shared storage, so each isolate counts on its own and starts empty when Oxygen
+    replaces it. It slows a naive script hitting one isolate, not one spread across isolates or addresses. Closing
+    that needs a shared counter (see "rate-limit counters" in `docs/resilience-and-staging.md`) or a bot challenge.
+  - The newsletter answers no sooner than 2 s after a request arrives (`NEWSLETTER_MIN_RESPONSE_MS`), so the response
+    time doesn't show whether an address is already subscribed (one Admin API call) or new (two), or that the
+    honeypot caught a bot (none). That narrows the timing channel; it doesn't close it. When the Admin API is slower
+    than the floor, a new address still answers later than a subscribed one.
+  - Without JavaScript, a newsletter sign-up comes back to its page as `?newsletter=<outcome>#newsletter-email`.
+    After "invalid email" the typed address is gone, because only a fixed outcome may go in the URL, and the message
+    shows again if the shopper reloads. Screen readers hear it as the description of the email input, which the
+    `#newsletter-email` anchor focuses (checked in Chrome only); nothing announces it on its own.
   - `/settings` and its footer link are public. Remove the link before launch (`Footer.tsx`).
   - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
 - **§4 code:**
-  - `as` casts on external data (`CollectionBrowse.tsx`).
-  - Six page routes don't re-export `ErrorBoundary`.
+  - `routes/home.tsx` and `lib/collections.ts` don't read GraphQL `errors`. During a Storefront API outage the homepage
+    shows its fallback hero with no products, and `/collections` an empty grid, both answering 200. Throw
+    `missingRecordResponse` when their data is missing and `errors` is set.
+  - `as` casts on external data (`CollectionBrowse.tsx`: the filter JSON in `filterValueInputParamEntries`; `mediaImage` in
+    `routes/home.tsx`).
   - The `Home` and `Settings` default exports break the `<Name>Route` pattern.
   - Most files have no `//` header.
   - `BreadcrumbJsonLd` is duplicated three times.
   - Five effects call `setState` directly (`CartDrawer.tsx`, `CollectionBrowse.tsx`, `Header.tsx`, `routes/product.tsx`,
     `routes/settings.tsx`). Lint warns (`react-hooks/set-state-in-effect`). See react.dev's "You Might Not Need an Effect".
-- **§7 tests:** no tests for the `api.recently-viewed.ts` loader.

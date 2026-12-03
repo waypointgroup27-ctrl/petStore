@@ -20,6 +20,8 @@ export const COLLECTION_CARD_FRAGMENT = /* @__PURE__ */ gql(`
         featuredImage {
           url
           altText
+          width
+          height
         }
       }
     }
@@ -53,7 +55,7 @@ const CARD_WIDTHS = [360, 540, 720, 960, 1200];
 export function collectionCardImage(
   collection: CollectionCardData,
   useProductImageFallback = true,
-): { url: string } | null {
+): { url: string; width?: number | null; height?: number | null } | null {
   const fallbackImage = useProductImageFallback
     ? (collection.products.nodes[0]?.featuredImage ?? null)
     : null;
@@ -67,26 +69,24 @@ export function CollectionCard({
   useProductImageFallback = true,
 }: CollectionCardProps) {
   const image = collectionCardImage(collection, useProductImageFallback);
-  const imageWidth = collection.image?.width ?? undefined;
-  const imageHeight = collection.image?.height ?? undefined;
 
   return (
     <Link
       to={`/collections/${collection.handle}`}
       className="card group rounded-card focus-visible:outline-accent relative block overflow-hidden no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-      aria-label={collection.title}
+      // No aria-label: the link takes its name from the title and product count it shows.
       data-testid="collection-card"
     >
       <div className="bg-surface-secondary relative block aspect-square overflow-hidden">
         {image ? (
           <div className="h-full w-full motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.04]">
             <img
-              src={imageAtWidth(image.url, 720, 1)}
-              srcSet={imageSrcSet(image.url, CARD_WIDTHS, 1)}
+              src={imageAtWidth(image.url, 720, 1, image)}
+              srcSet={imageSrcSet(image.url, CARD_WIDTHS, 1, image)}
               sizes={CARD_SIZES}
               alt=""
-              width={imageWidth}
-              height={imageHeight}
+              width={image.width ?? undefined}
+              height={image.height ?? undefined}
               className="h-full w-full object-cover"
               loading={priority ? "eager" : "lazy"}
               fetchPriority={priority ? "high" : "auto"}
