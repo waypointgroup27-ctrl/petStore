@@ -600,11 +600,11 @@ export function designFromCookie(
 
 export function serializeDesignCookie(settings: DesignSettings, secure: boolean) {
   const value = encodeURIComponent(new URLSearchParams(settings).toString());
-  return `${DESIGN_COOKIE}=${value}; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax${secure ? "; Secure" : ""}`;
+  return `${DESIGN_COOKIE}=${value}; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax; HttpOnly${secure ? "; Secure" : ""}`;
 }
 
 export function clearDesignCookie(secure: boolean) {
-  return `${DESIGN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure ? "; Secure" : ""}`;
+  return `${DESIGN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly${secure ? "; Secure" : ""}`;
 }
 
 export function resolveDesign(

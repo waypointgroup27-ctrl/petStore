@@ -196,13 +196,13 @@ test("a preview cookie reads back as the settings it was written from", () => {
   }
 });
 
-test("writes a site-wide, one-year, SameSite=Lax cookie that is Secure only over HTTPS", () => {
+test("writes a site-wide, one-year, SameSite=Lax, HttpOnly cookie that is Secure only over HTTPS", () => {
   const secure = serializeDesignCookie(FALLBACK_DESIGN, true);
   const insecure = serializeDesignCookie(FALLBACK_DESIGN, false);
 
   assert.ok(secure.startsWith(`${DESIGN_COOKIE}=`));
   for (const setCookie of [secure, insecure]) {
-    for (const attribute of ["Path=/", "Max-Age=31536000", "SameSite=Lax"]) {
+    for (const attribute of ["Path=/", "Max-Age=31536000", "SameSite=Lax", "HttpOnly"]) {
       assert.ok(attributes(setCookie).includes(attribute), `${attribute} in ${setCookie}`);
     }
   }
@@ -216,6 +216,7 @@ test("clearing the cookie expires it on the same path, and the empty value isn't
     assert.equal(sentBack(cleared), `${DESIGN_COOKIE}=`);
     assert.ok(attributes(cleared).includes("Max-Age=0"));
     assert.ok(attributes(cleared).includes("Path=/"));
+    assert.ok(attributes(cleared).includes("HttpOnly"));
     assert.equal(attributes(cleared).includes("Secure"), secure);
     assert.equal(resolveDesign(STORE_DEFAULTS, sentBack(cleared)).previewing, false);
   }
