@@ -18,7 +18,7 @@ Work through it in order and keep notes as you go, because the last step turns t
 
 ## 2. Automated accessibility check
 
-Run `npm run a11y` in a second terminal. It covers 14 page views (light and dark, desktop and mobile) plus 320px reflow.
+Run `npm run a11y` in a second terminal. It covers 15 page views (light and dark, desktop and mobile) plus 320px reflow.
 
 - Every `FAIL` must be fixed before you push. A failure on a page you didn't touch still counts.
   To see whether it's already on `staging`, check out `staging` in a separate worktree
