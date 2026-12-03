@@ -23,6 +23,7 @@ import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { findMenuBranch, type NavItem } from "~/lib/menu";
+import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { storefrontClientContext } from "~/lib/storefront";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 import type { loader as rootLoader } from "~/root";
@@ -351,7 +352,9 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
       data={{ handle: loaderData.collection.handle, dataSearch: loaderData.dataSearch }}
       urlSearch={searchParams.toString()}
       onChange={(search) => {
-        const nextParams = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+        const nextParams = withoutNewsletterOutcome(
+          new URLSearchParams(search.startsWith("?") ? search.slice(1) : search),
+        );
         nextParams.delete("after");
         const nextSearch = nextParams.toString();
         void navigate(

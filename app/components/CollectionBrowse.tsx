@@ -15,6 +15,7 @@ import { Link, useFetcher, useLocation } from "react-router";
 
 import { loadedMoreMessage } from "~/lib/announcements";
 import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
+import { withoutNewsletterOutcome } from "~/lib/newsletter";
 
 export type SortOption = {
   label: string;
@@ -806,7 +807,7 @@ export function LoadMore({
 }) {
   const location = useLocation();
   const endCursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
-  const params = new URLSearchParams(location.search);
+  const params = withoutNewsletterOutcome(new URLSearchParams(location.search));
   if (endCursor) params.set("after", endCursor);
   const nextSearch = params.toString();
   const href = `${location.pathname}?${nextSearch}`;

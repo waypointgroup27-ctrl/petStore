@@ -1,7 +1,7 @@
 // Newsletter sign-up rules shared by the footer form (`components/NewsletterForm.tsx`) and the
 // `api/newsletter` action (`lib/newsletter.server.ts`): input checks, abuse checks, the Admin API
-// customer search, the consent decision and the copy. Pure, with no secrets, so it runs in the
-// browser, the worker and `node:test`. Nothing here is edited in Shopify admin.
+// customer search, the consent decision, the outcomes and their copy. Pure, with no secrets, so
+// it runs in the browser, the worker and `node:test`. Nothing here is edited in Shopify admin.
 import { isCrossSiteRequest } from "~/lib/cross-site";
 
 /** What the action answers with (as JSON), and what the form shows. */
@@ -21,6 +21,19 @@ export const NEWSLETTER_TIMEOUT_MS = 15_000;
  * harmless, because a pending customer is left as they are.
  */
 export const NEWSLETTER_SERVER_BUDGET_MS = 12_000;
+/**
+ * The soonest the server answers a sign-up that got as far as the Admin API, or that the honeypot
+ * caught, counted from when the request arrived. An address already on the list takes one Admin
+ * API call and a new one takes two, and a caught bot takes none, so without a floor the response
+ * time would tell a script which addresses are subscribed, or that it was caught. Two calls
+ * usually finish well inside 2 s, so most answers leave at exactly 2 s whatever happened.
+ *
+ * This narrows the timing channel; it doesn't close it. When the Admin API is slower than the
+ * floor, the answer leaves when the calls finish, and a two-call sign-up is then still slower
+ * than a one-call one. The floor stays far below `NEWSLETTER_SERVER_BUDGET_MS`, so a slow Admin
+ * API still answers before the form gives up.
+ */
+export const NEWSLETTER_MIN_RESPONSE_MS = 2_000;
 
 /**
  * Every message the sign-up can show. `accepted` is deliberately the same whether or not the
@@ -31,6 +44,7 @@ export const NEWSLETTER_MESSAGES = {
     "Thank you. If you're not already on our list, we've emailed you a link to confirm your subscription.",
   invalidEmail: "Please enter a valid email address.",
   crossSite: "Please sign up using the form on our website.",
+  rateLimited: "Too many sign-up attempts. Please wait a few minutes and try again.",
   staging: "Sign-up is turned off on staging.",
   unavailable: "Sign-up isn't available just yet. Please check back soon.",
   failed: "Something went wrong. Please try again in a moment.",
@@ -39,6 +53,75 @@ export const NEWSLETTER_MESSAGES = {
   timeout: "That took too long. Please press Subscribe to try again.",
   network: "We couldn't reach the shop just now. Please press Subscribe to try again.",
 } as const;
+
+/**
+ * Every answer the action can give, with its HTTP status. The key is also what a sign-up without
+ * JavaScript carries back to the page in `?newsletter=`, so only these fixed words ever reach the
+ * URL, never the email or anything else the shopper typed.
+ */
+const NEWSLETTER_OUTCOMES = {
+  accepted: { status: 200, ok: true },
+  invalidEmail: { status: 400, ok: false },
+  crossSite: { status: 403, ok: false },
+  rateLimited: { status: 429, ok: false },
+  failed: { status: 502, ok: false },
+  staging: { status: 503, ok: false },
+  unavailable: { status: 503, ok: false },
+} as const satisfies Record<string, { status: number; ok: boolean }>;
+
+/** One of the action's answers, such as `accepted` or `rateLimited`. */
+export type NewsletterOutcome = keyof typeof NEWSLETTER_OUTCOMES;
+
+/** The query parameter that carries an outcome back to the page after a sign-up without JavaScript. */
+export const NEWSLETTER_OUTCOME_PARAM = "newsletter";
+/**
+ * The email input's `id`. A sign-up without JavaScript returns to `#newsletter-email`, so the
+ * browser scrolls to the form and focuses the input, whose description is the outcome message.
+ * Fixed rather than `useId`, so it must stay the only newsletter form on a page.
+ */
+export const NEWSLETTER_INPUT_ID = "newsletter-email";
+
+/** The HTTP status of an outcome. */
+export function newsletterStatus(outcome: NewsletterOutcome): number {
+  return NEWSLETTER_OUTCOMES[outcome].status;
+}
+
+/** What the form shows for an outcome. */
+export function newsletterResult(outcome: NewsletterOutcome): NewsletterResult {
+  return { ok: NEWSLETTER_OUTCOMES[outcome].ok, message: NEWSLETTER_MESSAGES[outcome] };
+}
+
+/**
+ * The outcome named in a `?newsletter=` value, or `null` for anything that isn't exactly one of
+ * the known keys. Anyone can write the URL, so this is the only way its value reaches the page.
+ */
+export function parseNewsletterOutcome(value: unknown): NewsletterOutcome | null {
+  return typeof value === "string" && isNewsletterOutcome(value) ? value : null;
+}
+
+// Own keys only, so `constructor` or `__proto__` in the URL is not an outcome.
+function isNewsletterOutcome(value: string): value is NewsletterOutcome {
+  return Object.hasOwn(NEWSLETTER_OUTCOMES, value);
+}
+
+/**
+ * True when a page URL carries `?newsletter=`, whatever its value. Such a page is a copy of the
+ * page without it, so it's served `noindex` to keep it out of search results.
+ */
+export function hasNewsletterOutcomeParam(url: string): boolean {
+  return new URL(url).searchParams.has(NEWSLETTER_OUTCOME_PARAM);
+}
+
+/**
+ * A copy of `params` without the sign-up outcome. Links built from the current URL (variant
+ * picks, filters, Load more, the design-preview reset) use it, so the message doesn't follow the
+ * shopper to the next page.
+ */
+export function withoutNewsletterOutcome(params: URLSearchParams): URLSearchParams {
+  const copy = new URLSearchParams(params);
+  copy.delete(NEWSLETTER_OUTCOME_PARAM);
+  return copy;
+}
 
 // RFC 5321 limits.
 const MAX_EMAIL_LENGTH = 254;
@@ -67,7 +150,7 @@ export function normaliseEmail(value: unknown): string | null {
  * Unlike that shared check, it also refuses a request with neither `Origin` nor `Sec-Fetch-Site`:
  * every current browser sends one of them on a POST, so such a request is a script, and this
  * public write endpoint has no use for scripts. Scripts can still forge the headers, which is
- * why the honeypot exists and why rate limiting is listed as a known gap.
+ * why the honeypot and the per-IP rate limit (`lib/newsletter.server.ts`) exist.
  */
 export function isSignupFromThisSite(request: Request): boolean {
   if (isCrossSiteRequest(request)) return false;

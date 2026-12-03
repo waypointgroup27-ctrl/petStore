@@ -17,6 +17,7 @@ import {
   useLoadMore,
 } from "~/components/CollectionBrowse";
 import { ProductCard } from "~/components/ProductCard";
+import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { loadSearchPage, type SearchPageData } from "~/lib/search";
 import { storefrontClientContext } from "~/lib/storefront";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -271,7 +272,9 @@ export default function SearchRoute({ loaderData }: Route.ComponentProps) {
       data={{ handle: `search:${loaderData.searchTerm}`, dataSearch: loaderData.dataSearch }}
       urlSearch={searchParams.toString()}
       onChange={(search) => {
-        const nextParams = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+        const nextParams = withoutNewsletterOutcome(
+          new URLSearchParams(search.startsWith("?") ? search.slice(1) : search),
+        );
         if (loaderData.searchTerm && !nextParams.has("q"))
           nextParams.set("q", loaderData.searchTerm);
         nextParams.delete("after");

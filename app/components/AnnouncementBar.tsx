@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { Link, useLocation } from "react-router";
 
 import { useDesignState, useSubmitDesign } from "~/lib/design";
+import { withoutNewsletterOutcome } from "~/lib/newsletter";
 
 interface Announcement {
   content: ReactElement;
@@ -20,6 +21,8 @@ const barLink =
 function DesignPreviewNotice() {
   const submit = useSubmitDesign();
   const location = useLocation();
+  // Reset returns to this page, without a newsletter sign-up message the URL may still carry.
+  const returnSearch = withoutNewsletterOutcome(new URLSearchParams(location.search)).toString();
 
   return (
     <div
@@ -48,7 +51,11 @@ function DesignPreviewNotice() {
             </Link>
           )}
           <input type="hidden" name="intent" value="reset" />
-          <input type="hidden" name="redirectTo" value={location.pathname + location.search} />
+          <input
+            type="hidden"
+            name="redirectTo"
+            value={`${location.pathname}${returnSearch ? `?${returnSearch}` : ""}`}
+          />
           <button type="submit" className={barLink}>
             Reset to store defaults
           </button>

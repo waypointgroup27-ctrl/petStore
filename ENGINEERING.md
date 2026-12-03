@@ -200,6 +200,8 @@ Never write "tested" for something you didn't run.
   - Page routes re-export `export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";`.
   - `meta` uses `formatPageTitle(title, getShopNameFromRootMatch(matches[0]))`.
   - Actions return `data<T>()` with an exported result type that the component imports (`api.newsletter.ts` ↔ `NewsletterForm.tsx`).
+    A form that must also work without JavaScript gets a 303 back to its page for a native post (`Accept: text/html`),
+    carrying only a fixed outcome key, never what was typed (`wantsPage` and `newsletterReturnPath` in `lib/newsletter.server.ts`).
 - **Errors:**
   - Check GraphQL `errors` and empty `data`. Never render a half-empty page silently.
   - Show the user a clear message. Log server-side without personal data.
@@ -495,8 +497,18 @@ and delete its line here in that PR.
   skips `quantityAvailable` (`@include(if: false)`) and the "Only N left" message never shows. Asking for it anyway
   fails every product query and stops the page being cached. Grant the scope in admin, then remove the directive.
 - **§8 security:**
-  - `api.newsletter.ts` has an Origin check and a honeypot but no rate limiting: the workers have no shared
-    storage to count requests in.
+  - The newsletter's rate limit (5 attempts per IP, or per IPv6 /64, in 10 minutes; `lib/newsletter.server.ts`) is
+    best effort. The workers have no shared storage, so each isolate counts on its own and starts empty when Oxygen
+    replaces it. It slows a naive script hitting one isolate, not one spread across isolates or addresses. Closing
+    that needs a shared counter (see "rate-limit counters" in `docs/resilience-and-staging.md`) or a bot challenge.
+  - The newsletter answers no sooner than 2 s after a request arrives (`NEWSLETTER_MIN_RESPONSE_MS`), so the response
+    time doesn't show whether an address is already subscribed (one Admin API call) or new (two), or that the
+    honeypot caught a bot (none). That narrows the timing channel; it doesn't close it. When the Admin API is slower
+    than the floor, a new address still answers later than a subscribed one.
+  - Without JavaScript, a newsletter sign-up comes back to its page as `?newsletter=<outcome>#newsletter-email`.
+    After "invalid email" the typed address is gone, because only a fixed outcome may go in the URL, and the message
+    shows again if the shopper reloads. Screen readers hear it as the description of the email input, which the
+    `#newsletter-email` anchor focuses (checked in Chrome only); nothing announces it on its own.
   - `/settings` and its footer link are public. Remove the link before launch (`Footer.tsx`).
   - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
 - **§4 code:**
