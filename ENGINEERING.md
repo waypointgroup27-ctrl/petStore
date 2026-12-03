@@ -390,6 +390,9 @@ Never write "tested" for something you didn't run.
     or `fixedWidthImage` for an image always drawn at one size, such as a thumbnail. Never ask for more than twice the drawn width.
   - In an `object-cover` box, pass the box's aspect (width / height) to those helpers. The CDN then crops to that shape,
     instead of the browser scaling a differently shaped photo up to fill the box, which looks soft.
+  - Pass the image's `width` and `height` from the Storefront API as `source` too (query them). The CDN never enlarges
+    an upload: asked for more, it sends the upload's own size and drops the crop. With `source`, the helpers ask for no
+    more than the upload can give, so every `srcset` width is true and the crop holds.
   - Set width and height, or use an aspect-ratio box.
   - Use `loading="lazy"` below the fold.
   - Use exactly one `fetchPriority="high"` per page: the LCP image.
@@ -475,14 +478,11 @@ and delete its line here in that PR.
 - **§6:** a product gallery image with no alt text in admin falls back to the product title, so every slide reads the
   same (`routes/product.tsx`). Write alt text in admin, and fall back to `alt=""` plus the slide's position.
 - **§9 images:**
-  - Images in boxes that keep one shape at every width don't pass it to `imageAtWidth` and `imageSrcSet`: the product
-    gallery (`routes/product.tsx`, 4 / 5), and the arch hero photo (4 / 5) and pill images on the homepage
-    (`routes/home.tsx`; `HeroPhoto` needs an `aspect` prop).
+  - The arch hero photo (4 / 5) and pill images on the homepage (`routes/home.tsx`) keep one shape but don't pass it.
+    The CDN only crops at the centre, and both use an off-centre `object-position`, so passing the aspect would
+    reframe them. Fix: a focal point in admin, or accept the centre crop.
   - The other homepage images sit in boxes that change shape at each breakpoint (e.g. `aspect-[4/5] sm:aspect-[16/9]
     md:aspect-auto`), so they need a `<picture>` with one cropped source per shape.
-  - `ProductCard.tsx`'s main image doesn't pass its box's aspect (4 / 5), so a landscape photo is scaled up to fill the
-    portrait card (up to 1.7× on a 1440px screen) and looks soft. Use `imageAtWidth` and `imageSrcSet` with the aspect,
-    as its hover image does.
 - **Product stock:** the storefront's token lacks the `unauthenticated_read_product_inventory` scope, so `routes/product.tsx`
   skips `quantityAvailable` (`@include(if: false)`) and the "Only N left" message never shows. Asking for it anyway
   fails every product query and stops the page being cached. Grant the scope in admin, then remove the directive.

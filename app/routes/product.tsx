@@ -185,6 +185,10 @@ const PRODUCT_QUERY = gql(
   [PRODUCT_VARIANT_FRAGMENT, PRODUCT_CARD_FRAGMENT],
 );
 
+// Each gallery slide is a 4:5 box (`aspect-[4/5]`), so the CDN crops to that shape.
+const GALLERY_ASPECT = 4 / 5;
+const GALLERY_WIDTHS = [480, 720, 960, 1200, 1600];
+
 // Breadcrumbs go through the first of these collections that contains the product.
 const BREADCRUMB_COLLECTIONS = ["dogs", "cats", "home-living"];
 
@@ -454,8 +458,8 @@ function ProductGallery({
             >
               <div className="bg-surface-secondary aspect-[4/5] overflow-hidden">
                 <img
-                  src={imageAtWidth(image.url, 1200)}
-                  srcSet={imageSrcSet(image.url, [480, 720, 960, 1200, 1600])}
+                  src={imageAtWidth(image.url, 1200, GALLERY_ASPECT, image)}
+                  srcSet={imageSrcSet(image.url, GALLERY_WIDTHS, GALLERY_ASPECT, image)}
                   sizes={
                     images.length > 1
                       ? "(min-width: 48rem) 30vw, 100vw"
