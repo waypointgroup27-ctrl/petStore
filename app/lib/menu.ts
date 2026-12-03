@@ -23,28 +23,48 @@ type RawMenuItem = {
   items?: readonly RawMenuItem[] | null;
 };
 
+const HOME = { to: "/", external: false };
+
+/** A placeholder origin for resolving root-relative paths. It's never shown or fetched. */
+const PATH_BASE = "https://storefront.invalid";
+
+/** Schemes an external menu link may use. `javascript:`, `data:` and the rest go home. */
+const LINK_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
+
 /**
  * Converts a Storefront API menu URL to a link target. Menu URLs are absolute and
  * point at the shop's own domain (myshopify.com or the primary domain); those become
- * root-relative paths so they route inside Hydrogen. Anything else stays external.
+ * root-relative paths so they route inside Hydrogen. Other http(s), mailto and tel
+ * links stay external. Anything else, or anything that can't be parsed, goes home.
+ *
+ * Paths are parsed, not prefix-checked: browsers read `//host`, `/\host` and
+ * `/<tab>/host` as another site, so those must never come back as internal paths.
  */
 export function toLinkTarget(
   url: string | null | undefined,
   shopHosts: readonly string[],
 ): { to: string; external: boolean } {
-  if (!url) return { to: "/", external: false };
-  if (url.startsWith("/")) return { to: url, external: false };
+  if (!url) return HOME;
 
+  let parsed: URL;
   try {
-    const parsed = new URL(url);
-    const host = parsed.hostname.toLowerCase();
-    const internal = host.endsWith(".myshopify.com") || shopHosts.includes(host);
-    if (internal)
-      return { to: `${parsed.pathname}${parsed.search}${parsed.hash}`, external: false };
-    return { to: url, external: true };
+    parsed = url.startsWith("/") ? new URL(url, PATH_BASE) : new URL(url);
   } catch {
-    return { to: "/", external: false };
+    return HOME;
   }
+
+  const path = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  const isWeb = parsed.protocol === "http:" || parsed.protocol === "https:";
+  const host = parsed.hostname.toLowerCase();
+  const internal =
+    parsed.origin === PATH_BASE ||
+    (isWeb && (host.endsWith(".myshopify.com") || shopHosts.includes(host)));
+
+  // A path starting `//` is another site to the browser, so it can't be an internal link.
+  if (internal) return path.startsWith("//") ? HOME : { to: path, external: false };
+  if (!LINK_PROTOCOLS.has(parsed.protocol)) return HOME;
+  // A protocol-relative input (`//host/x`) is made absolute; absolute inputs are kept as given.
+  return { to: url.startsWith("/") ? parsed.href : url, external: true };
 }
 
 export function normalizeMenu(
