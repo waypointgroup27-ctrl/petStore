@@ -60,7 +60,12 @@ export default function CartRoute() {
             <p className="text-on-surface-secondary mt-3 text-xs">
               Taxes and shipping calculated at checkout
             </p>
-            {staging ? (
+            {cart.totalQuantity === 0 ? (
+              // Lines Shopify couldn't sell stay in the cart at quantity 0 (see CartLineItem).
+              <p className="text-on-surface mt-4 text-sm">
+                Nothing in your cart is available to buy.
+              </p>
+            ) : staging ? (
               <CheckoutTurnedOff className="mt-4" />
             ) : cart.checkoutUrl ? (
               <div className="mt-4 grid gap-3">

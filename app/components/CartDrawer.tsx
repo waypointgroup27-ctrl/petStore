@@ -4,7 +4,7 @@ import { Link } from "react-router";
 
 import { useCart, useCartForm } from "~/lib/cart";
 import { closeCartDrawer, configureOpenCartAction, CART_DRAWER_ID } from "~/lib/cart-drawer";
-import { cartLineName } from "~/lib/cart-line";
+import { cartLineName, cartWarningMessage, isUnavailableLine } from "~/lib/cart-line";
 import { fixedWidthImage } from "~/lib/image";
 import { formatPrice } from "~/lib/money";
 import { useIsStaging } from "~/lib/staging";
@@ -14,20 +14,44 @@ import { CheckoutTurnedOff } from "./StagingNotices";
 
 function CartErrorBanner() {
   const errors = useCart((state) => state.errors);
+  const lines = useCart((state) => state.data.lines.nodes);
   const [dismissedAt, setDismissedAt] = useState(0);
-  const messages = useMemo(() => {
-    const lines = [...errors.lines.values()].flatMap((group) => group.userErrors);
-    return [...errors.network, ...errors.cart.userErrors, ...lines].map((error) => error.message);
-  }, [errors]);
+  const { errorMessages, warningMessages } = useMemo(() => {
+    const lineErrors = [...errors.lines.values()].flatMap((group) => group.userErrors);
+    // Shopify adds a line it can't sell at quantity 0 and says why only in a warning, so the
+    // warnings matter as much as the errors. A line's warnings name it; a line no longer in the
+    // cart has nothing left to explain.
+    const lineWarnings = lines.flatMap((line) =>
+      (errors.lines.get(line.id)?.warnings ?? []).map((warning) =>
+        cartWarningMessage(warning, lineNameFor(line)),
+      ),
+    );
+    return {
+      errorMessages: unique(
+        [...errors.network, ...errors.cart.userErrors, ...lineErrors].map((error) => error.message),
+      ),
+      warningMessages: unique([
+        ...errors.cart.warnings.map((warning) => cartWarningMessage(warning)),
+        ...lineWarnings,
+      ]),
+    };
+  }, [errors, lines]);
 
-  if (messages.length === 0 || errors.lastUpdatedAt <= dismissedAt) return null;
+  if (errorMessages.length + warningMessages.length === 0 || errors.lastUpdatedAt <= dismissedAt) {
+    return null;
+  }
 
   return (
     <div className="border-border bg-surface-secondary mx-4 mb-2 rounded p-3 text-sm" role="alert">
       <div className="flex items-start justify-between gap-3">
         <div className="grid gap-1">
-          {messages.map((message) => (
+          {errorMessages.map((message) => (
             <p key={message} className="text-critical">
+              {message}
+            </p>
+          ))}
+          {warningMessages.map((message) => (
+            <p key={message} className="text-on-surface">
               {message}
             </p>
           ))}
@@ -42,6 +66,10 @@ function CartErrorBanner() {
       </div>
     </div>
   );
+}
+
+function unique(messages: string[]): string[] {
+  return [...new Set(messages)];
 }
 
 function hasPendingCost(pending: {
@@ -81,6 +109,13 @@ type CartLineView = {
   } | null;
 };
 
+function lineNameFor(line: CartLineView): string {
+  return cartLineName(
+    line.merchandise?.product?.title ?? line.merchandise?.title,
+    line.merchandise?.selectedOptions?.map((option) => option.value),
+  );
+}
+
 export function CartLineItem({
   line,
   emptyCartFocusId,
@@ -94,13 +129,11 @@ export function CartLineItem({
   const merchandise = line.merchandise;
   const product = merchandise?.product;
   const pending = pendingLines.has(line.id);
+  const unavailable = isUnavailableLine(line);
   const optionText = merchandise?.selectedOptions
     ?.map((option: { name: string; value: string }) => option.value)
     .join(" / ");
-  const lineName = cartLineName(
-    product?.title ?? merchandise?.title,
-    merchandise?.selectedOptions?.map((option: { value: string }) => option.value),
-  );
+  const lineName = lineNameFor(line);
   const errorId = `cart-line-error-${line.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 
   // Removing a line unmounts the control that holds focus. Move focus to the same
@@ -158,40 +191,47 @@ export function CartLineItem({
               {attr.key}: {attr.value}
             </p>
           ))}
-        <p className={`text-on-surface mt-2 text-sm ${pending ? "opacity-50" : ""}`}>
-          {formatPrice(line.cost.totalAmount)}
-        </p>
+        {unavailable ? (
+          // Shopify keeps a line it can't sell at quantity 0. Say so, rather than show £0.00.
+          <p className="text-on-surface mt-2 text-sm font-medium">Unavailable</p>
+        ) : (
+          <p className={`text-on-surface mt-2 text-sm ${pending ? "opacity-50" : ""}`}>
+            {formatPrice(line.cost.totalAmount)}
+          </p>
+        )}
         <form
           {...formProps({ beforeSubmit: moveFocusBeforeRemoval })}
           className="mt-3 flex items-center gap-2"
         >
           <button {...register("set")} />
           <input type="hidden" {...register("lineId", { value: line.id })} />
-          <div className="quantity-selector-outlined rounded-input inline-flex items-center">
-            <button
-              type="submit"
-              {...register("decrease")}
-              className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
-              aria-label={`Decrease quantity for ${lineName}`}
-            >
-              <img src="/icons/icon-minus.svg" alt="" className="size-4" aria-hidden="true" />
-            </button>
-            <input
-              {...register("quantity", { value: line.quantity, interactive: true })}
-              className={`number-reset text-on-surface h-11 w-12 rounded-none border-0 bg-transparent p-0 text-center text-sm ${pending ? "opacity-50" : ""}`}
-              aria-label={`Quantity for ${lineName}`}
-              aria-describedby={lineError?.userErrors.length ? errorId : undefined}
-              aria-invalid={lineError?.userErrors.length ? true : undefined}
-            />
-            <button
-              type="submit"
-              {...register("increase")}
-              className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
-              aria-label={`Increase quantity for ${lineName}`}
-            >
-              <img src="/icons/icon-plus.svg" alt="" className="size-4" aria-hidden="true" />
-            </button>
-          </div>
+          {unavailable ? null : (
+            <div className="quantity-selector-outlined rounded-input inline-flex items-center">
+              <button
+                type="submit"
+                {...register("decrease")}
+                className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+                aria-label={`Decrease quantity for ${lineName}`}
+              >
+                <img src="/icons/icon-minus.svg" alt="" className="size-4" aria-hidden="true" />
+              </button>
+              <input
+                {...register("quantity", { value: line.quantity, interactive: true })}
+                className={`number-reset text-on-surface h-11 w-12 rounded-none border-0 bg-transparent p-0 text-center text-sm ${pending ? "opacity-50" : ""}`}
+                aria-label={`Quantity for ${lineName}`}
+                aria-describedby={lineError?.userErrors.length ? errorId : undefined}
+                aria-invalid={lineError?.userErrors.length ? true : undefined}
+              />
+              <button
+                type="submit"
+                {...register("increase")}
+                className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+                aria-label={`Increase quantity for ${lineName}`}
+              >
+                <img src="/icons/icon-plus.svg" alt="" className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
           <button
             type="submit"
             {...register("remove")}
@@ -245,6 +285,9 @@ function CartFooter() {
   const revalidating = useCart((state) => "revalidating" in state && state.revalidating === true);
   const staging = useIsStaging();
   const hasLines = cart.lines.nodes.length > 0;
+  // Lines Shopify couldn't sell stay in the cart at quantity 0, so a cart can have lines and
+  // nothing to buy.
+  const canCheckOut = cart.totalQuantity > 0;
   const isPending = hasPendingCost(pending) || revalidating;
 
   if (!hasLines) return null;
@@ -266,7 +309,9 @@ function CartFooter() {
         <p className="text-on-surface-secondary text-xs">
           Taxes and shipping calculated at checkout
         </p>
-        {staging ? (
+        {!canCheckOut ? (
+          <p className="text-on-surface text-sm">Nothing in your cart is available to buy.</p>
+        ) : staging ? (
           <CheckoutTurnedOff />
         ) : cart.checkoutUrl ? (
           <>
