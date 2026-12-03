@@ -1,6 +1,6 @@
 // Cart line helpers: the accessible names for each line's controls (quantity field, +, − and
 // remove), and what to say when Shopify can't sell a line. Nothing here is edited in admin.
-import type { CartErrorState, CartWarning } from "@shopify/hydrogen";
+import type { CartErrorState, CartNetworkEntry, CartWarning } from "@shopify/hydrogen";
 
 /** The option value Shopify gives a product that has no options. It names nothing. */
 const DEFAULT_VARIANT_VALUE = "Default Title";
@@ -76,8 +76,30 @@ export function nameOfCartLine(line: NameableCartLine): string {
   );
 }
 
-/** One message in the cart's alert banner. `key` stays the same while the cause does. */
-export type CartBannerMessage = { key: string; kind: "error" | "warning"; text: string };
+/** Said for a cart request that never reached the shop. */
+export const CART_CONNECTION_MESSAGE =
+  "We couldn't reach the shop. Check your connection and try again.";
+
+/**
+ * Copy for a failed cart request. With an HTTP status, Hydrogen's message is already plain
+ * ("Something went wrong updating your cart…"). Without one it's the browser's own, such as
+ * "Failed to fetch" or "Load failed", so say what that means instead.
+ */
+export function cartNetworkMessage(entry: CartNetworkEntry): string {
+  return entry.status === undefined ? CART_CONNECTION_MESSAGE : entry.message;
+}
+
+/**
+ * One message in the cart's alert banner. A warning's `key` stays the same while its cause does.
+ * An error's `sources` are the error entries behind it: Hydrogen records each new failure as a
+ * new entry, and keeps an old one until its line changes again.
+ */
+export type CartBannerMessage = {
+  key: string;
+  kind: "error" | "warning";
+  text: string;
+  sources: readonly object[];
+};
 
 /**
  * Everything the cart's alert banner can say: errors first, then warnings. A line's warnings name
@@ -88,21 +110,30 @@ export function cartBannerMessages(
   errors: CartErrorState,
   lines: readonly NameableCartLine[],
 ): CartBannerMessage[] {
-  const errorTexts = [
-    ...errors.network,
-    ...errors.cart.userErrors,
-    ...[...errors.lines.values()].flatMap((group) => group.userErrors),
-  ].map((error) => error.message);
-  const messages: CartBannerMessage[] = errorTexts.map((text) => ({
+  const errorsByText = new Map<string, object[]>();
+  const addError = (source: object, text: string) => {
+    const sources = errorsByText.get(text);
+    if (sources) sources.push(source);
+    else errorsByText.set(text, [source]);
+  };
+  for (const entry of errors.network) addError(entry, cartNetworkMessage(entry));
+  for (const error of errors.cart.userErrors) addError(error, error.message);
+  for (const group of errors.lines.values()) {
+    for (const error of group.userErrors) addError(error, error.message);
+  }
+
+  const messages: CartBannerMessage[] = [...errorsByText].map(([text, sources]) => ({
     key: `error:${text}`,
     kind: "error",
     text,
+    sources,
   }));
   for (const warning of errors.cart.warnings) {
     messages.push({
       key: `cart:${warning.code}:${warning.message}`,
       kind: "warning",
       text: cartWarningMessage(warning),
+      sources: [],
     });
   }
   for (const line of lines) {
@@ -111,6 +142,7 @@ export function cartBannerMessages(
         key: `${line.id}:${warning.code}`,
         kind: "warning",
         text: cartWarningMessage(warning, nameOfCartLine(line)),
+        sources: [],
       });
     }
   }
@@ -122,23 +154,41 @@ export function cartBannerMessages(
   });
 }
 
-/** What the shopper has dismissed: errors up to a time, and warnings by key. */
-export type CartBannerDismissal = { errorsBefore: number; warnings: ReadonlySet<string> };
+/** What the shopper has dismissed: error entries, and warnings by key. */
+export type CartBannerDismissal = {
+  errors: ReadonlySet<object>;
+  warnings: ReadonlySet<string>;
+};
+
+/** Nothing dismissed yet. */
+export const NOTHING_DISMISSED: CartBannerDismissal = { errors: new Set(), warnings: new Set() };
 
 /**
- * The messages still to show after a dismissal. An error shows again only when a new one has been
- * recorded since (`lastUpdatedAt`). A warning is hidden by its key: Shopify repeats a sold-out
- * line's warning in every cart response, which re-stamps the time, so a time alone would bring
- * it back on every change.
+ * The messages still to show after a dismissal. An error shows again only for a new failure, a
+ * new entry. A warning is hidden by its key: Shopify repeats a sold-out line's warning in every
+ * cart response, so it comes back as a new object each time.
  */
 export function visibleCartBannerMessages(
   messages: readonly CartBannerMessage[],
-  lastUpdatedAt: number,
   dismissal: CartBannerDismissal,
 ): CartBannerMessage[] {
   return messages.filter((message) =>
     message.kind === "warning"
       ? !dismissal.warnings.has(message.key)
-      : lastUpdatedAt > dismissal.errorsBefore,
+      : message.sources.some((source) => !dismissal.errors.has(source)),
   );
+}
+
+/** `dismissal` plus everything in `shown`, for the banner's Dismiss button. */
+export function dismissCartBannerMessages(
+  dismissal: CartBannerDismissal,
+  shown: readonly CartBannerMessage[],
+): CartBannerDismissal {
+  return {
+    errors: new Set([...dismissal.errors, ...shown.flatMap((message) => message.sources)]),
+    warnings: new Set([
+      ...dismissal.warnings,
+      ...shown.filter((message) => message.kind === "warning").map((message) => message.key),
+    ]),
+  };
 }

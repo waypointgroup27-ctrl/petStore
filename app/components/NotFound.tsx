@@ -7,6 +7,7 @@ import { Link, useLocation, useNavigation, useRouteError, useRouteLoaderData } f
 
 import {
   ROUTE_ERROR_COPY,
+  noteRetry,
   routeErrorKind,
   STILL_FAILING_MESSAGE,
   useOnline,
@@ -79,7 +80,10 @@ function TryAgain({ error }: { error: unknown }) {
       <Link
         to={`${location.pathname}${location.search}`}
         replace
-        onClick={() => setRetried({ error })}
+        onClick={() => {
+          setRetried({ error });
+          noteRetry();
+        }}
         className="rounded-button button-primary focus-visible:outline-accent inline-flex h-11 items-center justify-center px-5 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
       >
         Try again
@@ -98,12 +102,24 @@ function TryAgain({ error }: { error: unknown }) {
 export function RouteErrorBoundary() {
   const error = useRouteError();
   const location = useLocation();
-  const kind = routeErrorKind(error, useOnline());
+  const online = useOnline();
+  // Whether the shopper was online when this error happened. Reconnecting later doesn't turn
+  // "You're offline" into "Something went wrong": the page still failed for being offline.
+  const [seen, setSeen] = useState({ error, online });
+  if (seen.error !== error) setSeen({ error, online });
+  const kind = routeErrorKind(error, seen.error === error ? seen.online : online);
   const notFound = kind === "not-found";
   // Once per error in the browser, not on every render. The server logs its own errors.
   useEffect(() => {
     if (!notFound) console.error(error);
   }, [error, notFound]);
+  // After a client-side navigation the error page replaces the main content and focus falls to
+  // <body>, so a screen reader says nothing: move it to the page. Not on a first page load
+  // (`location.key` is "default"), where focus belongs at the top, before the skip link.
+  useEffect(() => {
+    if (location.key === "default" || document.activeElement !== document.body) return;
+    document.getElementById("main-content")?.focus();
+  }, [error, location.key]);
   return (
     <ErrorPage
       kind={kind}

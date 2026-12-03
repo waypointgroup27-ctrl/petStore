@@ -49,7 +49,7 @@ export default function CartRoute() {
       {lines.length > 0 ? (
         <div className="grid gap-8 lg:grid-cols-[2fr_1fr]">
           <div className="lg:col-span-2 empty:hidden">
-            <CartErrorBanner />
+            <CartErrorBanner focusAfterDismiss="cart-page-title" />
           </div>
           <ul role="list" className="divide-border divide-y">
             {lines.map((line) => (

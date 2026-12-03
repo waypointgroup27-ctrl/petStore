@@ -521,6 +521,9 @@ and delete its line here in that PR.
   - `/settings` and its footer link are public. Remove the link before launch (`Footer.tsx`).
   - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
 - **§4 code:**
+  - `routes/home.tsx` and `lib/collections.ts` don't read GraphQL `errors`. During a Storefront API outage the homepage
+    shows its fallback hero with no products, and `/collections` an empty grid, both answering 200. Throw
+    `missingRecordResponse` when their data is missing and `errors` is set.
   - `as` casts on external data (`CollectionBrowse.tsx`: the filter JSON in `filterValueInputParamEntries`; `mediaImage` in
     `routes/home.tsx`).
   - The `Home` and `Settings` default exports break the `<Name>Route` pattern.

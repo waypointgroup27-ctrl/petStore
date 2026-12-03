@@ -41,6 +41,26 @@ export const ROUTE_ERROR_COPY = {
   },
 } as const satisfies Record<RouteErrorKind, RouteErrorCopy>;
 
+// Set when Try again is pressed, read by the root layout after the next navigation (see
+// `takeRetryFocus`). Module state, not React state: the error page that sets it is gone by then.
+let retryPressed = false;
+
+/** Notes that Try again was pressed, so a successful retry can move focus to the new page. */
+export function noteRetry(): void {
+  retryPressed = true;
+}
+
+/**
+ * True once after Try again was pressed. The root layout calls it after each navigation: if the
+ * retry worked, the error page and its focused link are gone, focus has fallen to <body>, and
+ * the new page's main content should take it.
+ */
+export function takeRetryFocus(): boolean {
+  const pressed = retryPressed;
+  retryPressed = false;
+  return pressed;
+}
+
 /** Said after Try again, when the page still couldn't load. */
 export const STILL_FAILING_MESSAGE = "Still couldn't load this page.";
 

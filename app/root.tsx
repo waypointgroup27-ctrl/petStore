@@ -1,6 +1,6 @@
 import { handleShopifyRedirects, handleShopifyRoutes } from "@shopify/hydrogen";
 import { ShopifyScripts } from "@shopify/hydrogen/react";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 import {
   Links,
   Meta,
@@ -28,7 +28,7 @@ import { fontFamilies, resolveDesign, schemeTone, useDesign } from "~/lib/design
 import { envContext, isStaging } from "~/lib/env";
 import { predictiveSearchHandlers } from "~/lib/predictive-search-handlers";
 import { loadRootLayout } from "~/lib/root-layout";
-import { ROUTE_ERROR_COPY, routeErrorKind, useOnline } from "~/lib/route-error";
+import { ROUTE_ERROR_COPY, routeErrorKind, takeRetryFocus, useOnline } from "~/lib/route-error";
 import { routeTemplates } from "~/lib/route-templates";
 import { wordmarksFor } from "~/lib/wordmarks.server";
 import { createEphemeralSessionManager } from "~/lib/session";
@@ -189,6 +189,14 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {
+  const location = useLocation();
+  // A Try again that worked replaces the error page, and its focused link, with the page.
+  useEffect(() => {
+    if (takeRetryFocus() && document.activeElement === document.body) {
+      document.getElementById("main-content")?.focus();
+    }
+  }, [location.key]);
+
   return (
     <CartProvider initialData={loaderData.cartData}>
       <PageViewedTracker />
