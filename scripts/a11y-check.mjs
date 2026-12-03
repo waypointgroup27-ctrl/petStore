@@ -328,6 +328,7 @@ const pages = [
   ["Home (mobile)", "/", 390],
   ["Collection", "/collections/all", 1440],
   ["Collection (mobile)", "/collections/all", 390],
+  ["Collections", "/collections", 1440],
   ...product([
     ["Product", productPath, 1440],
     ["Product (mobile)", productPath, 390],

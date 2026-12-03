@@ -264,7 +264,7 @@ Never write "tested" for something you didn't run.
 - Respect `prefers-reduced-motion`: animate with `motion-safe:` classes. The global fallback is in `app/app.css`.
 
 **Testing.** Automated checks are the floor, not proof.
-1. `npm run a11y` (with `npm run dev` running) covers 13 page views (light and dark, desktop and mobile). It runs:
+1. `npm run a11y` (with `npm run dev` running) covers 14 page views (light and dark, desktop and mobile). It runs:
    - axe WCAG 2.2 A/AA: serious or critical violations fail; best-practice rules only warn
    - structure: one h1, heading order, one `<main>`, named navs, alt attributes, lang, title
    - a keyboard sweep: every tab stop must look visibly different focused than unfocused

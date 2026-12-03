@@ -74,7 +74,7 @@ export function CollectionCard({
     <Link
       to={`/collections/${collection.handle}`}
       className="card group rounded-card focus-visible:outline-accent relative block overflow-hidden no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-      aria-label={collection.title}
+      // No aria-label: the link takes its name from the title and product count it shows.
       data-testid="collection-card"
     >
       <div className="bg-surface-secondary relative block aspect-square overflow-hidden">
