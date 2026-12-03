@@ -33,7 +33,8 @@ import type { Route } from "./+types/collection";
 export function meta({ data, matches }: Route.MetaArgs) {
   const shopName = getShopNameFromRootMatch(matches[0]);
   const collection = data?.collection;
-  if (!collection) return [{ title: formatPageTitle("Collection", shopName) }];
+  // The loader threw: the ErrorBoundary renders its own <title>.
+  if (!collection) return [];
   const description =
     collection.seo?.description ||
     collection.description ||
@@ -296,18 +297,19 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
     navigation.location?.pathname === location.pathname &&
     navigation.location.search !== location.search;
   const collectionPath = `/collections/${loaderData.collection.handle}`;
-  const { nodes, pageInfo, announcement, isLoading, loadMore } = useLoadMore(
+  const countText = (count: number) => `Showing ${count}`;
+  const { nodes, pageInfo, announcement, failure, isLoading, loadMore } = useLoadMore(
     loaderData.products,
     loaderData.pageInfo,
     loaderData.dataSearch,
+    countText(loaderData.products.length),
   );
-  const countText = `Showing ${nodes.length}`;
   const defaultSortValue = getSortByValue("COLLECTION_DEFAULT", false);
 
   return (
     <>
       <Toolbar
-        countText={countText}
+        countText={countText(nodes.length)}
         sortOptions={COLLECTION_SORT_OPTIONS}
         defaultSortValue={defaultSortValue}
       />
@@ -333,6 +335,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
         countLabel={`Showing ${nodes.length} products`}
         isLoading={isLoading}
         announcement={announcement}
+        failure={failure}
         onLoad={loadMore}
       />
       <FilterDrawer

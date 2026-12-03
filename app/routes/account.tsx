@@ -52,7 +52,9 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZ
 const buttonClass =
   "rounded-button focus-visible:outline-accent inline-flex h-11 items-center justify-center px-5 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]";
 
-export function meta({ matches }: Route.MetaArgs) {
+export function meta({ error, matches }: Route.MetaArgs) {
+  // On an error the ErrorBoundary renders its own <title>.
+  if (error) return [];
   return [{ title: formatPageTitle("Account", getShopNameFromRootMatch(matches[0])) }];
 }
 
@@ -254,3 +256,5 @@ function formatStatus(status: string | null | undefined) {
   const text = status.toLowerCase().replaceAll("_", " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";

@@ -12,7 +12,9 @@ import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop
 
 import type { Route } from "./+types/cart";
 
-export function meta({ matches }: Route.MetaArgs) {
+export function meta({ error, matches }: Route.MetaArgs) {
+  // On an error the ErrorBoundary renders its own <title>.
+  if (error) return [];
   return [{ title: formatPageTitle("Cart", getShopNameFromRootMatch(matches[0])) }];
 }
 
@@ -87,3 +89,5 @@ export default function CartRoute() {
     </main>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";

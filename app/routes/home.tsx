@@ -138,7 +138,9 @@ function collectionPath(field: ReferenceField, fallback: string): string {
   return `/collections/${reference.handle}`;
 }
 
-export function meta({ matches }: Route.MetaArgs) {
+export function meta({ error, matches }: Route.MetaArgs) {
+  // On an error the ErrorBoundary renders its own <title>.
+  if (error) return [];
   const shopName = getShopNameFromRootMatch(matches[0]);
   return [
     { title: `${shopName} | A better everyday for pets` },
@@ -814,3 +816,5 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     </main>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";

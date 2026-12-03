@@ -35,8 +35,9 @@ const POLICY_QUERY = gql(`
 `);
 
 export function meta({ data, matches }: Route.MetaArgs) {
-  const shopName = getShopNameFromRootMatch(matches[0]);
-  return [{ title: formatPageTitle(data?.policy.title ?? "Policy", shopName) }];
+  // The loader threw: the ErrorBoundary renders its own <title>.
+  if (!data) return [];
+  return [{ title: formatPageTitle(data.policy.title, getShopNameFromRootMatch(matches[0])) }];
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {
