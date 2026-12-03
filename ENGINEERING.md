@@ -497,5 +497,4 @@ and delete its line here in that PR.
   - `BreadcrumbJsonLd` is duplicated three times.
   - Five effects call `setState` directly (`CartDrawer.tsx`, `CollectionBrowse.tsx`, `Header.tsx`, `routes/product.tsx`,
     `routes/settings.tsx`). Lint warns (`react-hooks/set-state-in-effect`). See react.dev's "You Might Not Need an Effect".
-  - Template leftovers: "Account · CORE" in `routes/account.tsx`, US date format.
 - **§7 tests:** no tests for the `api.recently-viewed.ts` loader.
