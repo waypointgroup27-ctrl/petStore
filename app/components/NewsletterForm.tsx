@@ -103,7 +103,7 @@ export function NewsletterForm() {
           autoComplete="email"
           aria-describedby={`${errorId} ${statusId}`}
           aria-invalid={shown?.invalidEmail || undefined}
-          className="border-on-inverse/60 text-on-inverse focus-visible:outline-on-inverse h-12 flex-1 scroll-mt-10 !rounded-[2px] !border !bg-transparent px-4 !text-base"
+          className="border-on-inverse/60 text-on-inverse focus-visible:outline-on-inverse h-12 scroll-mt-10 sm:flex-1 !rounded-[2px] !border !bg-transparent px-4 !text-base"
         />
         <button
           type="submit"

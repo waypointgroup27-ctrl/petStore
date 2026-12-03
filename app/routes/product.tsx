@@ -781,17 +781,17 @@ function QuantitySelector({
         Quantity
       </label>
       <div
-        className="quantity-selector-outlined rounded-input border-border-control inline-flex h-12 items-center"
+        className="quantity-selector-outlined rounded-input border-border-control inline-flex items-center"
         data-testid="quantity-stepper"
       >
         <button
           type="button"
-          className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
+          className="text-on-surface-secondary hover:text-on-surface inline-flex size-12 items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
           aria-label="Decrease quantity"
           onClick={() => setQuantity(clamp(quantity - 1))}
           aria-disabled={atMin || undefined}
         >
-          <img src="/icons/icon-minus.svg" alt="" className="size-4" aria-hidden="true" />
+          <img src="/icons/icon-minus.svg" alt="" className="size-5" aria-hidden="true" />
         </button>
         <input
           type="number"
@@ -800,7 +800,7 @@ function QuantitySelector({
           min={1}
           max={99}
           step={1}
-          className="number-reset text-on-surface h-11 w-12 rounded-none border-0 bg-transparent p-0 text-center text-sm"
+          className="number-reset text-on-surface h-12 w-12 rounded-none border-0 bg-transparent p-0 text-center text-sm"
           aria-label="Quantity"
           onChange={(event) =>
             setQuantity(clamp(Number.parseInt(event.currentTarget.value, 10) || 1))
@@ -808,12 +808,12 @@ function QuantitySelector({
         />
         <button
           type="button"
-          className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
+          className="text-on-surface-secondary hover:text-on-surface inline-flex size-12 items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
           aria-label="Increase quantity"
           onClick={() => setQuantity(clamp(quantity + 1))}
           aria-disabled={atMax || undefined}
         >
-          <img src="/icons/icon-plus.svg" alt="" className="size-4" aria-hidden="true" />
+          <img src="/icons/icon-plus.svg" alt="" className="size-5" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -933,7 +933,10 @@ function Breadcrumbs({
     <nav aria-label="Breadcrumb">
       <ol className="text-on-surface-secondary flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
         <li>
-          <Link to="/" className="hover:text-on-surface rounded-sm py-1 no-underline">
+          <Link
+            to="/"
+            className="hover:text-on-surface inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm no-underline"
+          >
             Home
           </Link>
         </li>
@@ -943,7 +946,7 @@ function Breadcrumbs({
             <li>
               <Link
                 to={`/collections/${collection.handle}`}
-                className="hover:text-on-surface rounded-sm py-1 no-underline"
+                className="hover:text-on-surface inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm no-underline"
               >
                 {collection.title}
               </Link>
@@ -1115,7 +1118,7 @@ function ProductInfo({
     <div className="flex flex-col gap-6 md:sticky md:top-24 md:self-start">
       <div className="pt-2 md:pt-4">
         <Breadcrumbs product={product} collection={breadcrumbCollection} />
-        <h1 className="font-heading text-on-surface mt-4 text-[clamp(2rem,3.4vw,2.75rem)] leading-[1.04] font-semibold tracking-[-0.025em]">
+        <h1 className="font-heading text-on-surface mt-4 text-[clamp(2rem,0.765rem_+_2.55vw,2.75rem)] leading-[1.04] font-semibold tracking-[-0.025em]">
           {product.title}
         </h1>
         {descriptor ? (
@@ -1325,7 +1328,7 @@ function RecentlyViewed({ currentHandle }: { currentHandle: string }) {
     >
       <h2
         id="recently-viewed-heading"
-        className="font-heading text-on-surface mb-8 text-[clamp(1.5rem,2.2vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"
+        className="font-heading text-on-surface mb-8 text-[clamp(1.5rem,0.495rem_+_1.65vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"
       >
         Recently viewed
       </h2>
@@ -1347,10 +1350,10 @@ function RelatedProducts({ products }: { products: RelatedProduct[] }) {
     <section className="pt-4 pb-16" aria-labelledby="related-products-heading">
       <div className="max-w-page px-margin mx-auto">
         <div className="border-border border-t pt-14">
-          <div className="mb-8 flex items-end justify-between gap-6">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <h2
               id="related-products-heading"
-              className="font-heading text-on-surface text-[clamp(1.5rem,2.2vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"
+              className="font-heading text-on-surface text-[clamp(1.5rem,0.495rem_+_1.65vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"
             >
               You may also like
             </h2>

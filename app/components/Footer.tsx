@@ -9,7 +9,7 @@ import { NewsletterForm } from "./NewsletterForm";
 import { PaymentMethodIcon } from "./PaymentMethodIcon";
 
 const linkClass =
-  "text-on-inverse/80 hover:text-on-inverse focus-visible:outline-on-inverse inline-flex min-h-9 items-center text-[0.9375rem] no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]";
+  "text-on-inverse/80 hover:text-on-inverse focus-visible:outline-on-inverse inline-flex min-h-11 items-center text-[0.9375rem] no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]";
 
 function FooterMenu({ id, heading, items }: { id: string; heading: string; items: NavItem[] }) {
   if (items.length === 0) return null;
@@ -58,7 +58,7 @@ export function Footer({
         <div className="max-w-xl">
           <h2
             id="newsletter-heading"
-            className="font-heading text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.05] font-semibold tracking-tight text-balance"
+            className="font-heading text-[clamp(1.75rem,0.675rem_+_2.25vw,2.5rem)] leading-[1.05] font-semibold tracking-tight text-balance"
           >
             Join the <span className="whitespace-nowrap">Skye & Yogi</span> community.
           </h2>
@@ -75,7 +75,7 @@ export function Footer({
             <Link
               to="/"
               aria-label={`${shopInfo.name} home`}
-              className="text-on-inverse focus-visible:outline-on-inverse inline-flex items-center rounded-sm py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="text-on-inverse focus-visible:outline-on-inverse inline-flex min-h-12 items-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <Wordmark className="h-5 w-auto" decorative />
             </Link>
@@ -118,7 +118,7 @@ export function Footer({
               <li key={policy.handle}>
                 <Link
                   to={`/policies/${policy.handle}`}
-                  className="hover:text-on-inverse inline-flex min-h-8 items-center no-underline"
+                  className="hover:text-on-inverse inline-flex min-h-11 items-center no-underline"
                 >
                   {policy.title}
                 </Link>
@@ -128,7 +128,7 @@ export function Footer({
             <li>
               <Link
                 to="/settings"
-                className="hover:text-on-inverse inline-flex min-h-8 items-center no-underline"
+                className="hover:text-on-inverse inline-flex min-h-11 items-center no-underline"
               >
                 Design settings
               </Link>

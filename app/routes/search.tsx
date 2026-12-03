@@ -93,7 +93,7 @@ function Breadcrumb() {
         <li>
           <Link
             to="/"
-            className="hover:text-on-surface rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-[color,background-color]"
+            className="hover:text-on-surface inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-[color,background-color]"
           >
             Home
           </Link>
@@ -140,15 +140,15 @@ function SearchHeader({ term }: { term: string }) {
             id="search-q"
             defaultValue={term}
             placeholder="Search"
-            className="peer h-11 w-full ps-10 pe-14"
+            className="peer h-12 w-full ps-10 pe-14"
           />
           {term ? (
             <Link
               to="/search"
               aria-label="Clear search"
-              className="text-on-surface-secondary hover:text-on-surface focus-visible:outline-accent min-h-touch-target min-w-touch-target absolute end-1 top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]"
+              className="text-on-surface-secondary hover:text-on-surface focus-visible:outline-accent absolute end-0 top-1/2 size-12 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]"
             >
-              <img src="/icons/icon-x.svg" alt="" className="size-4" aria-hidden="true" />
+              <img src="/icons/icon-x.svg" alt="" className="size-5" aria-hidden="true" />
             </Link>
           ) : null}
         </div>
