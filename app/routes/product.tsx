@@ -8,7 +8,7 @@ import {
 } from "@shopify/hydrogen";
 import { ShopPayButton } from "@shopify/hydrogen/react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Link, useFetcher, useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import { ArrowIcon, CheckIcon, PlusIcon } from "~/components/Icons";
 import {
@@ -27,6 +27,8 @@ import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { ProductProvider, useProductForm } from "~/lib/product";
+import { readProductCards } from "~/lib/product-card-data";
+import { RECENTLY_VIEWED_ENDPOINT } from "~/lib/recently-viewed";
 import { useIsStaging } from "~/lib/staging";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
@@ -238,7 +240,8 @@ function parseSpecifications(
 export function meta({ data, matches }: Route.MetaArgs) {
   const shopName = getShopNameFromRootMatch(matches[0]);
   const product = data?.product;
-  if (!product) return [{ title: formatPageTitle("Product", shopName) }];
+  // The loader threw: the ErrorBoundary renders its own <title>.
+  if (!product) return [];
   const descriptor = productDescriptor(product);
   const description =
     product.seo?.description || product.summary?.value || product.description || "";
@@ -1257,14 +1260,16 @@ function ProductJsonLd({ product, origin }: { product: ProductData; origin: stri
 
 const RECENTLY_VIEWED_KEY = "pawven:recently-viewed";
 
+/**
+ * Products this browser viewed before, newest first. It loads with a plain `fetch` in try/catch,
+ * not a fetcher: a fetcher sends a failure to the route's error boundary, which would replace the
+ * product page the shopper is reading (docs/resilience-and-staging.md, row 11). Any failure here
+ * just leaves the row out.
+ */
 function RecentlyViewed({ currentHandle }: { currentHandle: string }) {
-  const fetcher = useFetcher<{ products: ProductCardData[] }>();
-  const loadedFor = useRef<string | null>(null);
+  const [recent, setRecent] = useState<{ for: string; products: ProductCardData[] } | null>(null);
 
   useEffect(() => {
-    if (loadedFor.current === currentHandle) return;
-    loadedFor.current = currentHandle;
-
     let handles: string[] = [];
     try {
       const stored: unknown = JSON.parse(localStorage.getItem(RECENTLY_VIEWED_KEY) ?? "[]");
@@ -1283,12 +1288,25 @@ function RecentlyViewed({ currentHandle }: { currentHandle: string }) {
       // Storage unavailable (private mode): nothing to record.
     }
 
-    if (others.length > 0) {
-      void fetcher.load(`/api/recently-viewed?handles=${encodeURIComponent(others.join(","))}`);
-    }
-  }, [currentHandle, fetcher]);
+    if (others.length === 0) return;
+    // Dropped when the shopper moves to another product first, so a slow answer can't land late.
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch(
+          `${RECENTLY_VIEWED_ENDPOINT}?handles=${encodeURIComponent(others.join(","))}`,
+          { signal: controller.signal, headers: { Accept: "application/json" } },
+        );
+        const products = response.ok ? readProductCards(await response.json()) : null;
+        if (products) setRecent({ for: currentHandle, products });
+      } catch {
+        // Offline, aborted or an unreadable answer: the row stays hidden.
+      }
+    })();
+    return () => controller.abort();
+  }, [currentHandle]);
 
-  const products = fetcher.data?.products ?? [];
+  const products = recent?.for === currentHandle ? recent.products : [];
   if (products.length === 0) return null;
 
   return (

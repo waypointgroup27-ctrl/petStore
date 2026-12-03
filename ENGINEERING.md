@@ -198,13 +198,22 @@ Never write "tested" for something you didn't run.
     the record doesn't exist, 503 when the query failed. Never answer a failed query with a 404: search engines drop
     the page. A bad URL parameter, before any query, throws `new Response("Not Found", { status: 404 })`.
   - Page routes re-export `export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";`.
-  - `meta` uses `formatPageTitle(title, getShopNameFromRootMatch(matches[0]))`.
+    It renders inside the layout and tells "not found", "offline" and "unavailable" apart
+    (`lib/route-error.ts`), with a Try again link to the current URL.
+  - `meta` uses `formatPageTitle(title, getShopNameFromRootMatch(matches[0]))`. When the loader threw (`error`
+    is set, or `data` is missing), `meta` returns no title: the error boundary renders its own `<title>`.
+  - The root loader doesn't re-run on navigation, only after an action (`shouldRevalidate` in `root.tsx`). Keep it
+    that way: if the root's share of a failed request errors, the root boundary replaces the whole layout.
   - Actions return `data<T>()` with an exported result type that the component imports (`api.newsletter.ts` ↔ `NewsletterForm.tsx`).
     A form that must also work without JavaScript gets a 303 back to its page for a native post (`Accept: text/html`),
     carrying only a fixed outcome key, never what was typed (`wantsPage` and `newsletterReturnPath` in `lib/newsletter.server.ts`).
 - **Errors:**
   - Check GraphQL `errors` and empty `data`. Never render a half-empty page silently.
   - Show the user a clear message. Log server-side without personal data.
+  - A part of a page that makes its own request (a widget, a footer form, Load more) must not take the page down
+    when that request fails. Use a plain `fetch` in try/catch to an `api.*` route and validate the JSON, as
+    `NewsletterForm.tsx`, "Recently viewed" (`routes/product.tsx`) and `useLoadMore` (`CollectionBrowse.tsx`) do.
+    A React Router fetcher sends its failures to the route's error boundary, which replaces the page.
 - **Types:**
   - No `any`.
   - No `as` casts on external data (request bodies, cookies, API responses). Validate the data instead.
@@ -512,11 +521,10 @@ and delete its line here in that PR.
   - `/settings` and its footer link are public. Remove the link before launch (`Footer.tsx`).
   - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
 - **§4 code:**
-  - `as` casts on external data (`CollectionBrowse.tsx`, and `mediaImage` in `routes/home.tsx`).
-  - Six page routes don't re-export `ErrorBoundary`.
+  - `as` casts on external data (`CollectionBrowse.tsx`: the filter JSON in `filterValueInputParamEntries`; `mediaImage` in
+    `routes/home.tsx`).
   - The `Home` and `Settings` default exports break the `<Name>Route` pattern.
   - Most files have no `//` header.
   - `BreadcrumbJsonLd` is duplicated three times.
   - Five effects call `setState` directly (`CartDrawer.tsx`, `CollectionBrowse.tsx`, `Header.tsx`, `routes/product.tsx`,
     `routes/settings.tsx`). Lint warns (`react-hooks/set-state-in-effect`). See react.dev's "You Might Not Need an Effect".
-- **§7 tests:** no tests for the `api.recently-viewed.ts` loader.

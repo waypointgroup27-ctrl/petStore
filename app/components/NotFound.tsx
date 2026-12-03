@@ -1,4 +1,19 @@
-import { isRouteErrorResponse, Link, useRouteError } from "react-router";
+// Error pages rendered inside the normal layout, so the header, footer and skip link stay
+// available (WCAG 3.2.3 consistent navigation). `NotFound` is the catch-all route's 404, and
+// `RouteErrorBoundary` is every page route's ErrorBoundary. The copy is in `lib/route-error.ts`;
+// nothing here is edited in Shopify admin.
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useLocation, useNavigation, useRouteError, useRouteLoaderData } from "react-router";
+
+import {
+  ROUTE_ERROR_COPY,
+  routeErrorKind,
+  STILL_FAILING_MESSAGE,
+  useOnline,
+  type RouteErrorKind,
+} from "~/lib/route-error";
+import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import type { loader as rootLoader } from "~/root";
 
 import { ArrowIcon } from "./Icons";
 
@@ -9,21 +24,22 @@ const SUGGESTIONS = [
   { to: "/collections/home-living", label: "Home & Living" },
 ];
 
-/**
- * Not-found / error view rendered inside the normal layout, so the header,
- * footer and skip link stay available (WCAG 3.2.3 consistent navigation).
- */
-export function NotFound({ title = "Page not found" }: { title?: string }) {
+function ErrorPage({ kind, actions }: { kind: RouteErrorKind; actions?: ReactNode }) {
+  const rootData = useRouteLoaderData<typeof rootLoader>("root");
+  const copy = ROUTE_ERROR_COPY[kind];
+
   return (
     <main id="main-content" tabIndex={-1} className="flex-1">
-      <title>{`${title} · PAWVEN`}</title>
+      {/* The only <title> on an error page: route `meta` functions return none when they error. */}
+      <title>
+        {formatPageTitle(copy.title, getShopNameFromRootMatch({ loaderData: rootData }))}
+      </title>
       <div className="max-w-page px-margin mx-auto w-full py-20 md:py-32">
-        <h1 className="type-display text-on-surface">{title}</h1>
+        <h1 className="type-display text-on-surface">{copy.title}</h1>
         <p className="text-on-surface/80 mt-4 max-w-[48ch] text-lg leading-relaxed">
-          {title === "Page not found"
-            ? "The page you were looking for has moved or no longer exists."
-            : "Something went wrong loading this page. Please try again."}
+          {copy.message}
         </p>
+        {actions}
         <nav aria-label="Suggested pages" className="mt-10">
           <ul role="list" className="flex flex-wrap gap-x-8 gap-y-4">
             {SUGGESTIONS.map((item) => (
@@ -40,10 +56,65 @@ export function NotFound({ title = "Page not found" }: { title?: string }) {
   );
 }
 
-/** Route ErrorBoundary: 404s and other errors render inside the layout. */
+/** The 404 page, inside the layout. */
+export function NotFound() {
+  return <ErrorPage kind="not-found" />;
+}
+
+/**
+ * Try again: a real link to the current URL. With JavaScript it's a client navigation to the
+ * same URL, which re-runs the page's loaders and, if they succeed, replaces this error page
+ * while keeping the layout. Without JavaScript it reloads the page.
+ */
+function TryAgain({ error }: { error: unknown }) {
+  const location = useLocation();
+  const navigation = useNavigation();
+  // The error on screen when Try again was pressed. A different one means the retry failed too.
+  const [retried, setRetried] = useState<{ error: unknown } | null>(null);
+  const retrying = retried?.error === error && navigation.state !== "idle";
+  const failedAgain = retried !== null && retried.error !== error;
+
+  return (
+    <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <Link
+        to={`${location.pathname}${location.search}`}
+        replace
+        onClick={() => setRetried({ error })}
+        className="rounded-button button-primary focus-visible:outline-accent inline-flex h-11 items-center justify-center px-5 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
+      >
+        Try again
+      </Link>
+      <p role="status" className="text-on-surface-secondary text-sm">
+        {retrying ? "Trying again…" : failedAgain ? STILL_FAILING_MESSAGE : ""}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Route ErrorBoundary: not found, offline or unavailable, inside the layout. The HTTP status is
+ * whatever the loader threw (404, 502, 503 …); this only chooses what the shopper reads.
+ */
 export function RouteErrorBoundary() {
   const error = useRouteError();
-  const notFound = isRouteErrorResponse(error) && error.status === 404;
-  if (!notFound) console.error(error);
-  return <NotFound title={notFound ? "Page not found" : "Something went wrong"} />;
+  const location = useLocation();
+  const kind = routeErrorKind(error, useOnline());
+  const notFound = kind === "not-found";
+  // Once per error in the browser, not on every render. The server logs its own errors.
+  useEffect(() => {
+    if (!notFound) console.error(error);
+  }, [error, notFound]);
+  return (
+    <ErrorPage
+      kind={kind}
+      actions={
+        ROUTE_ERROR_COPY[kind].canRetry ? (
+          // Keyed by URL: React keeps this boundary mounted from /collections/a to /collections/b,
+          // and "Still couldn't load" must not follow the shopper there. Not location.key, which
+          // Try again's own navigation changes.
+          <TryAgain key={`${location.pathname}${location.search}`} error={error} />
+        ) : null
+      }
+    />
+  );
 }

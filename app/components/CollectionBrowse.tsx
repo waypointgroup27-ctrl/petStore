@@ -11,11 +11,14 @@ import {
 } from "@shopify/hydrogen";
 import { useCollection, useCollectionForm } from "@shopify/hydrogen/react";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Link, useFetcher, useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 
 import { loadedMoreMessage } from "~/lib/announcements";
+import { loadMoreEndpoint, loadMoreFailureMessage, readLoadMorePage } from "~/lib/load-more";
 import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
+
+import type { ProductCardData } from "./ProductCard";
 
 export type SortOption = {
   label: string;
@@ -66,12 +69,6 @@ export type BrowseFilter = {
 export type BrowsePageInfo = {
   hasNextPage: boolean;
   endCursor?: string | null;
-};
-
-type LoadMoreResponse<T> = {
-  products: readonly T[];
-  pageInfo: BrowsePageInfo;
-  dataSearch: string;
 };
 
 const FILTER_DRAWER_ID = "collection-filter-drawer";
@@ -557,9 +554,8 @@ export function Toolbar({
           </span>
           Filters
         </button>
-        <span className="text-on-surface-secondary min-w-0 text-sm break-words" aria-live="polite">
-          {countText}
-        </span>
+        {/* Not a live region: LoadMore's status announces new results, once. */}
+        <span className="text-on-surface-secondary min-w-0 text-sm break-words">{countText}</span>
       </div>
       <form {...formProps()} method="get" className="flex min-w-0 items-center gap-2">
         {hiddenInputsFromParams(hiddenParams)}
@@ -726,39 +722,81 @@ export function ActiveFilterChips({
   );
 }
 
-export function useLoadMore<T>(
-  initialNodes: readonly T[],
+/**
+ * The product list of a collection or search page, plus Load more. The next page is fetched as
+ * JSON in try/catch (`lib/load-more.ts`), so a failure leaves the products already shown and
+ * puts a message next to the button.
+ *
+ * One polite status says what changed, once: `resultsMessage` (the toolbar's count for the
+ * loader's products) after a filter, sort or page change, or "N more products loaded".
+ */
+export function useLoadMore(
+  initialNodes: readonly ProductCardData[],
   initialPageInfo: BrowsePageInfo,
-  dataSearch: string,
+  resultsMessage: string,
 ) {
-  const fetcher = useFetcher();
-  const [nodes, setNodes] = useState<readonly T[]>(initialNodes);
+  const [nodes, setNodes] = useState<readonly ProductCardData[]>(initialNodes);
   const [pageInfo, setPageInfo] = useState<BrowsePageInfo>(initialPageInfo);
   const [announcement, setAnnouncement] = useState("");
-  const requestedSearch = useRef<string | null>(null);
-  const appendedSearches = useRef(new Set<string>());
+  const [failure, setFailure] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  // The loader's products on screen. A new array means new results (a filter, sort or page change).
+  const shownNodes = useRef(initialNodes);
   // Set by loadMore: the index the next page starts at, and what had focus when it was asked for.
   const pendingFocus = useRef<{ index: number; from: Element | null } | null>(null);
 
   useEffect(() => {
+    // New results replace the list, so a page still loading for the old ones is dropped.
+    request.current?.abort();
+    request.current = null;
+    setIsLoading(false);
+    setFailure("");
     setNodes(initialNodes);
     setPageInfo(initialPageInfo);
-    requestedSearch.current = null;
-    appendedSearches.current.clear();
     pendingFocus.current = null;
-  }, [dataSearch, initialNodes, initialPageInfo]);
+    if (shownNodes.current !== initialNodes) {
+      shownNodes.current = initialNodes;
+      setAnnouncement(resultsMessage);
+    }
+  }, [initialNodes, initialPageInfo, resultsMessage]);
 
-  useEffect(() => {
-    const data = fetcher.data as LoadMoreResponse<T> | undefined;
-    if (!data || data.dataSearch !== requestedSearch.current) return;
-    if (appendedSearches.current.has(data.dataSearch)) return;
+  useEffect(() => () => request.current?.abort(), []);
 
-    appendedSearches.current.add(data.dataSearch);
-    requestedSearch.current = null;
-    setNodes((current) => [...current, ...data.products]);
-    setPageInfo(data.pageInfo);
-    setAnnouncement(loadedMoreMessage(data.products.length));
-  }, [fetcher.data]);
+  async function loadMore(endpoint: string) {
+    // The link stays focusable while loading (aria-disabled), so guard here.
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    pendingFocus.current = { index: nodes.length, from: document.activeElement };
+    setIsLoading(true);
+    // Empty both regions first, so the same message is announced again if it repeats.
+    setFailure("");
+    setAnnouncement("");
+
+    try {
+      const response = await fetch(endpoint, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      });
+      // An error answers with its status, sometimes as plain text: not a page of products.
+      const page = response.ok ? readLoadMorePage(await response.json()) : null;
+      if (!page) throw new Error(`Load more answered ${response.status}`);
+      setNodes((current) => [...current, ...page.products]);
+      setPageInfo(page.pageInfo);
+      setAnnouncement(loadedMoreMessage(page.products.length));
+    } catch {
+      // Aborted: new results replaced the list, or the page is gone. Nothing to say.
+      if (controller.signal.aborted) return;
+      pendingFocus.current = null;
+      setFailure(loadMoreFailureMessage(navigator.onLine));
+    } finally {
+      if (request.current === controller) {
+        request.current = null;
+        setIsLoading(false);
+      }
+    }
+  }
 
   // Take keyboard users to the first new product, as if they had tabbed on from the last one.
   // Without this, focus falls to <body> when the last page removes the Load more link. If they
@@ -774,43 +812,42 @@ export function useLoadMore<T>(
     firstNew?.querySelector<HTMLElement>("a[href]:not([tabindex='-1'])")?.focus();
   }, [nodes]);
 
-  return {
-    nodes,
-    pageInfo,
-    announcement,
-    isLoading: fetcher.state !== "idle",
-    loadMore: (href: string, nextDataSearch: string) => {
-      requestedSearch.current = nextDataSearch;
-      pendingFocus.current = { index: nodes.length, from: document.activeElement };
-      // Empty the status first so the same count is announced again on the next page.
-      setAnnouncement("");
-      fetcher.load(href);
-    },
-  };
+  return { nodes, pageInfo, announcement, failure, isLoading, loadMore };
 }
 
 export function LoadMore({
+  basePath,
   pageInfo,
   loadedCount,
   countLabel,
   isLoading,
   announcement,
+  failure,
   onLoad,
 }: {
+  /**
+   * The listing's own path, such as `/collections/dogs` or `/search`. Not `location.pathname`:
+   * pages match case-insensitively, but the JSON endpoint is matched as written.
+   */
+  basePath: string;
   pageInfo: BrowsePageInfo;
   loadedCount: number;
   countLabel?: string;
   isLoading: boolean;
   /** From useLoadMore, e.g. "24 more products loaded". */
   announcement: string;
-  onLoad: (href: string, nextDataSearch: string) => void;
+  /** From useLoadMore: why the last Load more failed, or "". */
+  failure: string;
+  /** Called with the JSON endpoint for the next page. */
+  onLoad: (endpoint: string) => void;
 }) {
   const location = useLocation();
   const endCursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
   const params = withoutNewsletterOutcome(new URLSearchParams(location.search));
   if (endCursor) params.set("after", endCursor);
   const nextSearch = params.toString();
-  const href = `${location.pathname}?${nextSearch}`;
+  // Without JavaScript, the link opens the next page on its own.
+  const href = `${basePath}?${nextSearch}`;
 
   return (
     <>
@@ -830,11 +867,15 @@ export function LoadMore({
             className={`button-outline rounded-button focus-visible:outline-accent inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97] ${isLoading ? "pointer-events-none opacity-50" : ""}`}
             onClick={(event) => {
               event.preventDefault();
-              if (!isLoading) onLoad(href, nextSearch);
+              if (!isLoading) onLoad(loadMoreEndpoint(basePath, nextSearch));
             }}
           >
             {isLoading ? "Loading…" : "Load more"}
           </Link>
+          {/* Always rendered, so a failure is announced when its text arrives. */}
+          <p role="alert" className="text-critical text-center text-sm">
+            {failure}
+          </p>
         </div>
       ) : null}
     </>

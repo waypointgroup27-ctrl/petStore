@@ -2,14 +2,15 @@ import { handleShopifyRedirects, handleShopifyRoutes } from "@shopify/hydrogen";
 import { ShopifyScripts } from "@shopify/hydrogen/react";
 import type { CSSProperties, ReactNode } from "react";
 import {
-  isRouteErrorResponse,
   Links,
   Meta,
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
   useNavigate,
   useRouteLoaderData,
+  type ShouldRevalidateFunction,
 } from "react-router";
 
 import { CartAnalyticsTracker, PageViewedTracker } from "~/components/AnalyticsTrackers";
@@ -27,6 +28,7 @@ import { fontFamilies, resolveDesign, schemeTone, useDesign } from "~/lib/design
 import { envContext, isStaging } from "~/lib/env";
 import { predictiveSearchHandlers } from "~/lib/predictive-search-handlers";
 import { loadRootLayout } from "~/lib/root-layout";
+import { ROUTE_ERROR_COPY, routeErrorKind, useOnline } from "~/lib/route-error";
 import { routeTemplates } from "~/lib/route-templates";
 import { wordmarksFor } from "~/lib/wordmarks.server";
 import { createEphemeralSessionManager } from "~/lib/session";
@@ -120,6 +122,20 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   };
 }
 
+/**
+ * The root loader runs again only after an action, such as a design change from /settings. Its
+ * data doesn't depend on the URL: the cart store reads `cartData` once, and the rest changes
+ * with the design cookie or in Shopify admin. Not re-running it on navigation also keeps a
+ * failed navigation (offline, say) on the page route's error boundary, inside the layout:
+ * React Router fetches every loader in one request, and an error on the root's share of it
+ * would show the root boundary instead, with no header or footer. That includes Try again,
+ * which navigates to the same URL.
+ */
+export const shouldRevalidate: ShouldRevalidateFunction = ({
+  formMethod,
+  defaultShouldRevalidate,
+}) => (formMethod && formMethod !== "GET" ? defaultShouldRevalidate : false);
+
 export function Layout({ children }: { children: ReactNode }) {
   const nonce = useNonce();
   const navigate = useNavigate();
@@ -191,19 +207,18 @@ export default function App({ loaderData }: Route.ComponentProps) {
   );
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
-  let stack: string | undefined;
+const rootErrorLinkClass =
+  "rounded-button focus-visible:outline-accent inline-flex h-11 items-center justify-center px-5 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]";
 
-  if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
-    details =
-      error.status === 404 ? "The requested page could not be found." : error.statusText || details;
-  } else if (import.meta.env.DEV && error && error instanceof Error) {
-    details = error.message;
-    stack = error.stack;
-  }
+/**
+ * The last resort, when the app shell itself failed (the root loader or the layout), so there's
+ * no header or footer. Both links are plain `<a>`s: a full page load works even if the app's
+ * JavaScript is what broke. Page routes have their own boundary (`components/NotFound.tsx`).
+ */
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const location = useLocation();
+  const copy = ROUTE_ERROR_COPY[routeErrorKind(error, useOnline())];
+  const stack = import.meta.env.DEV && error instanceof Error ? error.stack : undefined;
 
   return (
     <main
@@ -211,13 +226,25 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       tabIndex={-1}
       className="max-w-page px-margin mx-auto w-full flex-1 py-12"
     >
-      <title>{message === "404" ? "Page not found" : "Something went wrong"}</title>
-      <h1 className="type-display text-on-surface">
-        {message === "404" ? "Page not found" : message}
-      </h1>
-      <p className="text-on-surface-secondary mt-4">{details}</p>
+      <title>{copy.title}</title>
+      <h1 className="type-display text-on-surface">{copy.title}</h1>
+      <p className="text-on-surface-secondary mt-4 max-w-[48ch]">{copy.message}</p>
+      <div className="mt-8 flex flex-wrap gap-4">
+        {copy.canRetry ? (
+          <a
+            href={`${location.pathname}${location.search}`}
+            className={`button-primary ${rootErrorLinkClass}`}
+          >
+            Try again
+          </a>
+        ) : null}
+        <a href="/" className={`button-outline ${rootErrorLinkClass}`}>
+          Go to the homepage
+        </a>
+      </div>
       {stack ? (
-        <pre className="border-border mt-6 w-full overflow-x-auto rounded border p-4 text-sm">
+        // Wrapped, not scrolled: a scrolling box would need to take keyboard focus.
+        <pre className="border-border mt-6 w-full rounded border p-4 text-sm break-words whitespace-pre-wrap">
           <code>{stack}</code>
         </pre>
       ) : null}
