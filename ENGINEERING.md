@@ -335,6 +335,9 @@ Never write "tested" for something you didn't run.
   - Dependabot (`.github/dependabot.yml`) runs this weekly: PRs into `staging`, a 30-day cooldown, minor and patch updates
     grouped into one PR. Security updates skip the cooldown. It can't enforce the 3-month limit,
     so check the release date of anything it proposes.
+  - Dependabot ignores majors of `react-router`, `@react-router/*`, `typescript`, `graphql` and `@shopify/cli`. Hydrogen
+    2026.10 is built against React Router 7, TypeScript 5, GraphQL 16 and Shopify CLI 4, so those majors move only as
+    part of a Hydrogen upgrade, in its own PR, after reading Hydrogen's changelog.
   - Before each release, `npm audit --omit=dev` shows no high or critical advisories. GitHub Actions stay pinned to a commit SHA.
 - **Claims:** never publish fake reviews, policies, stock levels or delivery promises. Delivery times must match the supplier's real times.
 
@@ -447,8 +450,6 @@ and delete its line here in that PR.
     - no Origin check or bot/rate protection
     - re-subscribes customers who unsubscribed
     - doesn't escape or confirm the email in its customer search
-  - Dependabot alerts and security updates are off in the repo settings, so Dependabot opens no security PRs yet.
-    Turn both on in Settings › Code security.
   - The design cookie isn't `HttpOnly`.
   - `/settings` and its footer link are public. Remove the link before launch (`Footer.tsx`).
   - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
