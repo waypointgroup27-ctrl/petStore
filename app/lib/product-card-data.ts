@@ -44,7 +44,14 @@ const PRODUCT_CARD_FIELDS: Record<string, Check> = {
       height: isNullableNumber,
     }),
   ),
-  images: isNodes((value) => hasFields(value, { url: isString, altText: isNullableString })),
+  images: isNodes((value) =>
+    hasFields(value, {
+      url: isString,
+      altText: isNullableString,
+      width: isNullableNumber,
+      height: isNullableNumber,
+    }),
+  ),
   availableForSale: isBoolean,
   variants: isNodes((value) => hasFields(value, { id: isString, availableForSale: isBoolean })),
   priceRange: (value) => hasFields(value, { minVariantPrice: isMoney, maxVariantPrice: isMoney }),

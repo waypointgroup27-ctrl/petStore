@@ -14,7 +14,9 @@ const CARD: ProductCardData = {
   productType: "Harness",
   descriptor: { value: "Padded dog harness" },
   featuredImage: { url: "https://cdn.shopify.com/a.jpg", altText: null, width: 800, height: 1000 },
-  images: { nodes: [{ url: "https://cdn.shopify.com/a.jpg", altText: "Front" }] },
+  images: {
+    nodes: [{ url: "https://cdn.shopify.com/a.jpg", altText: "Front", width: 800, height: 1000 }],
+  },
   availableForSale: true,
   variants: { nodes: [{ id: "gid://shopify/ProductVariant/1", availableForSale: true }] },
   priceRange: { minVariantPrice: money, maxVariantPrice: money },
