@@ -11,6 +11,20 @@ export type Env = {
   PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID?: string;
   SESSION_SECRET?: string;
   SHOP_ID?: string;
+  /**
+   * Which deployment this is. Set to `staging` (Staging environment only) in Shopify admin's
+   * Hydrogen environment variables; unset elsewhere. See docs/resilience-and-staging.md §2d.
+   */
+  APP_ENV?: string;
 };
 
 export const envContext = createContext<Env>();
+
+/**
+ * True on the staging deployment, which reads the production store: anything that writes to
+ * real customers or orders must check this first. Case and surrounding spaces are ignored, so a
+ * value typed in admin as "Staging " still switches those writes off.
+ */
+export function isStaging(env: Pick<Env, "APP_ENV">): boolean {
+  return env.APP_ENV?.trim().toLowerCase() === "staging";
+}

@@ -435,7 +435,7 @@ and delete its line here in that PR.
 
   Also, `CollectionCard.tsx` counts products with `first: 100`, and several pages mark more than one image `fetchPriority="high"`.
 - **§6 keyboard:**
-  - Add to cart (`routes/product.tsx`), `ProductCard.tsx` and `NewsletterForm.tsx` disable the button while it has focus.
+  - Add to cart (`routes/product.tsx`) and `ProductCard.tsx` disable the button while it has focus.
   - Tailwind's `transition-colors` animates focus rings in about 10 places.
   - Load more (`CollectionBrowse.tsx`) doesn't move focus or announce new products.
   - Shopify's cookie banner button has no focus ring (`KNOWN_NO_FOCUS_RING` in `scripts/a11y-check.mjs`).
@@ -445,17 +445,15 @@ and delete its line here in that PR.
   - The header cart link's name doesn't start with its visible text.
   - The product gallery has a focusable element with no name (lint warns: `jsx-a11y/no-noninteractive-tabindex`).
   - Every cart quantity field is named just "Quantity".
-- **§5:** the newsletter and search inputs use visually hidden labels (`NewsletterForm.tsx`, `SearchDrawer.tsx`).
+- **§5:** the search input uses a visually hidden label (`SearchDrawer.tsx`).
 - **§8 security:**
-  - `api.newsletter.ts`:
-    - no Origin check or bot/rate protection
-    - re-subscribes customers who unsubscribed
-    - doesn't escape or confirm the email in its customer search
+  - `api.newsletter.ts` has an Origin check and a honeypot but no rate limiting: the workers have no shared
+    storage to count requests in.
   - The design cookie isn't `HttpOnly`.
   - `/settings` and its footer link are public. Remove the link before launch (`Footer.tsx`).
   - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
 - **§4 code:**
-  - `as` casts on external data (`CollectionBrowse.tsx`, `api.newsletter.ts`).
+  - `as` casts on external data (`CollectionBrowse.tsx`).
   - Six page routes don't re-export `ErrorBoundary`.
   - The `Home` and `Settings` default exports break the `<Name>Route` pattern.
   - Most files have no `//` header.
@@ -463,4 +461,4 @@ and delete its line here in that PR.
   - Five effects call `setState` directly (`CartDrawer.tsx`, `CollectionBrowse.tsx`, `Header.tsx`, `routes/product.tsx`,
     `routes/settings.tsx`). Lint warns (`react-hooks/set-state-in-effect`). See react.dev's "You Might Not Need an Effect".
   - Template leftovers: "Account · CORE" in `routes/account.tsx`, US date format.
-- **§7 tests:** no tests for the `api.*` actions.
+- **§7 tests:** no tests for the `api.recently-viewed.ts` loader.
