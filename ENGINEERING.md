@@ -464,7 +464,6 @@ Same checklist as `.github/pull_request_template.md`:
 The code doesn't meet every rule above yet. Don't copy these patterns. Fix each one in its own PR,
 and delete its line here in that PR.
 
-- **§6 screen readers:** every cart quantity field is named just "Quantity".
 - **§5:** the search input uses a visually hidden label (`SearchDrawer.tsx`).
 - **§9 images:**
   - A card's `priority` (`ProductCard.tsx`) makes its image both eager and high priority, so collection and search
