@@ -400,22 +400,37 @@ function ProductGallery({
   const images = useGalleryImages(product, selectedVariant);
   const primaryImageUrl = images[0]?.url;
   const [activeIndex, setActiveIndex] = useState(0);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [scrollable, setScrollable] = useState(false);
 
   useEffect(() => setActiveIndex(0), [primaryImageUrl]);
 
+  // The track is a tab stop only while it scrolls (phones, more than one image), so keyboard
+  // users can scroll it with the arrow keys. On desktop the images sit in a grid, where a tab
+  // stop would lead nowhere.
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const observer = new ResizeObserver(() => setScrollable(track.scrollWidth > track.clientWidth));
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [images.length]);
+
   return (
     <div data-testid="product-gallery">
-      <div
-        role="region"
-        aria-roledescription="carousel"
-        aria-label={product.title}
-        className="relative grid"
-      >
+      <div className="relative grid">
         <div
+          ref={trackRef}
           data-product-gallery-track
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Product images"
           className={`flex snap-x snap-mandatory gap-2 overflow-x-auto md:grid md:overflow-visible ${images.length > 1 ? "md:grid-cols-2" : "md:grid-cols-1"}`}
           style={{ scrollbarWidth: "none" }}
-          tabIndex={0}
+          // A scroll container is the documented exception to this rule: without a tab stop,
+          // keyboard users in Safari and Firefox can't scroll it.
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={scrollable ? 0 : undefined}
           onScroll={(event) => {
             const track = event.currentTarget;
             if (track.clientWidth > 0) {
@@ -456,8 +471,7 @@ function ProductGallery({
           <div className="absolute inset-x-0 bottom-4 z-10 flex items-center justify-center gap-3 md:hidden">
             <div
               data-slideshow-dots
-              role="group"
-              aria-label="Slideshow pagination"
+              aria-hidden="true"
               className="flex items-center justify-center gap-2"
             >
               {images.map((image, index) => (
