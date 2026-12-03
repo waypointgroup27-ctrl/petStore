@@ -205,7 +205,6 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
   const { nodes, pageInfo, announcement, failure, isLoading, loadMore } = useLoadMore(
     loaderData.products,
     loaderData.pageInfo,
-    loaderData.dataSearch,
     countText(loaderData.products.length),
   );
   const defaultSortValue = getSortByValue("RELEVANCE", false);

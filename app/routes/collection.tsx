@@ -301,7 +301,6 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
   const { nodes, pageInfo, announcement, failure, isLoading, loadMore } = useLoadMore(
     loaderData.products,
     loaderData.pageInfo,
-    loaderData.dataSearch,
     countText(loaderData.products.length),
   );
   const defaultSortValue = getSortByValue("COLLECTION_DEFAULT", false);

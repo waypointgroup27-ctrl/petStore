@@ -733,7 +733,6 @@ export function ActiveFilterChips({
 export function useLoadMore(
   initialNodes: readonly ProductCardData[],
   initialPageInfo: BrowsePageInfo,
-  dataSearch: string,
   resultsMessage: string,
 ) {
   const [nodes, setNodes] = useState<readonly ProductCardData[]>(initialNodes);
@@ -742,7 +741,7 @@ export function useLoadMore(
   const [failure, setFailure] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const request = useRef<AbortController | null>(null);
-  // The loader's products on screen, to tell new results from the first render.
+  // The loader's products on screen. A new array means new results (a filter, sort or page change).
   const shownNodes = useRef(initialNodes);
   // Set by loadMore: the index the next page starts at, and what had focus when it was asked for.
   const pendingFocus = useRef<{ index: number; from: Element | null } | null>(null);
@@ -760,7 +759,7 @@ export function useLoadMore(
       shownNodes.current = initialNodes;
       setAnnouncement(resultsMessage);
     }
-  }, [dataSearch, initialNodes, initialPageInfo, resultsMessage]);
+  }, [initialNodes, initialPageInfo, resultsMessage]);
 
   useEffect(() => () => request.current?.abort(), []);
 

@@ -174,8 +174,10 @@ There's no service worker, web app manifest or `online`/`offline` listener anywh
 >   Load more fetches JSON from `/api/products/<page path>` with a plain `fetch`. A failure stays next to the
 >   button, and the products already shown stay. A plain `fetch` of a resource route does get JSON: React
 >   Router answers a returned object with `Response.json`.
-> - **Not done:** `/settings` still saves through a fetcher. A failure there shows its error page inside the
->   layout, with Try again. Items 1, 5 and 6 are still to do.
+> - **Not done:** design changes still save through a fetcher. On `/settings` a failed save shows its error
+>   page inside the layout, with Try again. The announcement bar's "Reset to store defaults" uses the same
+>   fetcher on every page: offline, on a page that hasn't loaded `/settings` yet, React Router reloads to
+>   fetch that route's code, so the browser shows its own offline page. Items 1, 5 and 6 are still to do.
 
 1. **`app/lib/network-errors.ts`** (pure, tested).
    - `classifyFailure(error: unknown): "offline" | "timeout" | "server" | "rejected" | "unknown"`. It recognises:

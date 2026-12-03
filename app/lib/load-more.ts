@@ -1,9 +1,9 @@
 // Load more on collection and search pages (`useLoadMore` in `components/CollectionBrowse.tsx`).
 // With JavaScript, the next page comes as JSON from `routes/api.products.ts`, fetched in
-// try/catch: a failure stays next to the button and the products already shown stay. (A React
-// Router fetcher would send it to the route's error boundary and lose them: docs/
-// resilience-and-staging.md, row 8.) Without JavaScript, Load more is a link to the next page.
-// The copy lives here; nothing is edited in Shopify admin.
+// try/catch: a failure stays next to the button and the products already shown stay. A React
+// Router fetcher would send the failure to the route's error boundary and lose them
+// (`docs/resilience-and-staging.md`, row 8). Without JavaScript, Load more is a link to the next
+// page. The copy lives here; nothing is edited in Shopify admin.
 import type { BrowsePageInfo } from "~/components/CollectionBrowse";
 import type { ProductCardData } from "~/components/ProductCard";
 import { readProductCards } from "~/lib/product-card-data";

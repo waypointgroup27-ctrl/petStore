@@ -210,10 +210,10 @@ Never write "tested" for something you didn't run.
 - **Errors:**
   - Check GraphQL `errors` and empty `data`. Never render a half-empty page silently.
   - Show the user a clear message. Log server-side without personal data.
-  - A part of a page that loads on its own (a widget, Load more) must not take the page down when it fails. Load
-    it with a plain `fetch` in try/catch from an `api.*` route, and validate the JSON, as `NewsletterForm.tsx`,
-    "Recently viewed" (`routes/product.tsx`) and `useLoadMore` (`CollectionBrowse.tsx`) do. A React Router
-    fetcher sends its failures to the route's error boundary, which replaces the page.
+  - A part of a page that makes its own request (a widget, a footer form, Load more) must not take the page down
+    when that request fails. Use a plain `fetch` in try/catch to an `api.*` route and validate the JSON, as
+    `NewsletterForm.tsx`, "Recently viewed" (`routes/product.tsx`) and `useLoadMore` (`CollectionBrowse.tsx`) do.
+    A React Router fetcher sends its failures to the route's error boundary, which replaces the page.
 - **Types:**
   - No `any`.
   - No `as` casts on external data (request bodies, cookies, API responses). Validate the data instead.
