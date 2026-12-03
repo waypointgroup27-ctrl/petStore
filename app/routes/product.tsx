@@ -744,6 +744,11 @@ function QuantitySelector({
 }) {
   const { register } = useProductForm();
   const clamp = (value: number) => Math.min(99, Math.max(1, value));
+  // aria-disabled, never `disabled`: the press that takes the quantity to 1 or 99 would disable
+  // the focused button and drop focus to <body>. `clamp` makes a further press do nothing.
+  // Only the icon fades at the limit, so the focus ring keeps its contrast.
+  const atMin = quantity <= 1;
+  const atMax = quantity >= 99;
 
   return (
     <div className="shrink-0">
@@ -756,10 +761,10 @@ function QuantitySelector({
       >
         <button
           type="button"
-          className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+          className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
           aria-label="Decrease quantity"
           onClick={() => setQuantity(clamp(quantity - 1))}
-          disabled={quantity <= 1}
+          aria-disabled={atMin || undefined}
         >
           <img src="/icons/icon-minus.svg" alt="" className="size-4" aria-hidden="true" />
         </button>
@@ -778,10 +783,10 @@ function QuantitySelector({
         />
         <button
           type="button"
-          className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+          className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
           aria-label="Increase quantity"
           onClick={() => setQuantity(clamp(quantity + 1))}
-          disabled={quantity >= 99}
+          aria-disabled={atMax || undefined}
         >
           <img src="/icons/icon-plus.svg" alt="" className="size-4" aria-hidden="true" />
         </button>
