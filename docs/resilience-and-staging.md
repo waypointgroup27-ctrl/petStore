@@ -157,6 +157,26 @@ There's no service worker, web app manifest or `online`/`offline` listener anywh
 
 #### Phase 1: fail softly (no persistence), about 2–3 days
 
+> **Status (2026-12-03):** 3 is done, and 4 except `/settings`. 2 was done earlier, as
+> `missingRecordResponse` (`lib/missing-record.ts`). Checked in a browser with forced loader errors and
+> offline mode.
+>
+> - **3, error boundaries.** All ten page routes re-export `RouteErrorBoundary`. It tells "not found",
+>   "offline" and "unavailable" apart (`lib/route-error.ts`). Try again is a link to the current URL: with
+>   JavaScript it's a client navigation to the same URL, which re-runs the loaders; without it, a reload.
+>   `useRevalidator` isn't used. The root boundary has plain copy, Try again and a home link, both plain `<a>`s.
+> - **Found while testing:** offline, a client navigation reached the *root* boundary (no header or footer),
+>   even on routes with their own. React Router fetches every loader in one `.data` request, and the root's
+>   share of the failure went to the root. So row 12's "inside the layout" was only true for server errors.
+>   The root loader now re-runs only after an action (`shouldRevalidate` in `root.tsx`).
+> - **4, widgets.** The newsletter was done earlier. Recently viewed: the loader returns an empty list when the
+>   Storefront API fails (`lib/recently-viewed.ts`), and the product page fetches it with a plain `fetch`.
+>   Load more fetches JSON from `/api/products/<page path>` with a plain `fetch`. A failure stays next to the
+>   button, and the products already shown stay. A plain `fetch` of a resource route does get JSON: React
+>   Router answers a returned object with `Response.json`.
+> - **Not done:** `/settings` still saves through a fetcher. A failure there shows its error page inside the
+>   layout, with Try again. Items 1, 5 and 6 are still to do.
+
 1. **`app/lib/network-errors.ts`** (pure, tested).
    - `classifyFailure(error: unknown): "offline" | "timeout" | "server" | "rejected" | "unknown"`. It recognises:
      - `TypeError` fetch failures ("Failed to fetch", "Load failed", "NetworkError when attempting…") together
