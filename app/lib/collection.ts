@@ -110,7 +110,7 @@ export async function loadCollectionPage({
     cache: CATALOGUE_CACHE,
   });
 
-  if (!data?.collection) throw missingRecordResponse("Collection", errors);
+  if (!data?.collection) throw missingRecordResponse("Collection", errors, { after });
 
   return {
     collection: data.collection,

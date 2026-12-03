@@ -34,3 +34,25 @@ test("error messages stay in the server log, out of the response body", async (t
 
   assert.doesNotMatch(await response.text(), /secretThing/);
 });
+
+test("a broken ?after= cursor is a bad URL: 404, and not logged", (t) => {
+  // Found in release review: Shopify answers a tampered cursor with this error and no data, which
+  // read as an outage (503 and a log line on every request).
+  const log = t.mock.method(console, "error", () => {});
+  const malformed = [{ message: "Malformed cursor" }];
+
+  assert.equal(missingRecordResponse("Collection", malformed, { after: "garbage" }).status, 404);
+  assert.equal(log.mock.callCount(), 0);
+});
+
+test("a malformed-cursor error without a cursor, or mixed with others, is still an outage", (t) => {
+  t.mock.method(console, "error", () => {});
+  const malformed = { message: "Malformed cursor" };
+
+  assert.equal(missingRecordResponse("Collection", [malformed]).status, 503);
+  assert.equal(missingRecordResponse("Collection", [malformed], { after: "" }).status, 503);
+  assert.equal(
+    missingRecordResponse("Search", [malformed, { message: "Throttled" }], { after: "x" }).status,
+    503,
+  );
+});

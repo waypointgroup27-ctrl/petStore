@@ -2,6 +2,7 @@ import { gql, parseCollectionParams, type StorefrontApi } from "@shopify/hydroge
 import type { ProductFilter as StorefrontApiProductFilter } from "@shopify/hydrogen/storefront-api-types";
 
 import { PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
+import { missingRecordResponse } from "~/lib/missing-record";
 import type { CachedStorefrontClient } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 
@@ -146,13 +147,8 @@ export async function loadSearchPage({
     cache: CATALOGUE_CACHE,
   });
 
-  if (!data?.search) {
-    // Shopify's messages only, never the search term.
-    console.error(
-      `Search query failed: ${errors?.map(({ message }) => message).join("; ") ?? "no data"}`,
-    );
-    throw new Response("Search unavailable", { status: 502 });
-  }
+  // Logs Shopify's messages only, never the search term.
+  if (!data?.search) throw missingRecordResponse("Search", errors, { after });
 
   const products = data.search.nodes.filter(
     (node): node is SearchProductNode => node.__typename === "Product",
