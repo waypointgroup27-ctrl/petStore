@@ -1,23 +1,31 @@
 import { gql } from "@shopify/hydrogen";
 
+import { policyQueryFlags } from "~/lib/policy";
 import { storefrontClientContext } from "~/lib/storefront";
+import { SHOP_CACHE } from "~/lib/storefront-cache";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/policy";
 
-const POLICIES_QUERY = gql(`
-  query PawvenPolicies {
+// The `@include` flags (from `policyQueryFlags`) select the one policy the page shows.
+const POLICY_QUERY = gql(`
+  query PawvenPolicy(
+    $privacy: Boolean!
+    $terms: Boolean!
+    $refund: Boolean!
+    $shipping: Boolean!
+    $subscription: Boolean!
+  ) {
     shop {
-      privacyPolicy { ...PolicyFields }
-      termsOfService { ...PolicyFields }
-      refundPolicy { ...PolicyFields }
-      shippingPolicy { ...PolicyFields }
-      subscriptionPolicy { id title handle body }
+      privacyPolicy @include(if: $privacy) { ...PolicyFields }
+      termsOfService @include(if: $terms) { ...PolicyFields }
+      refundPolicy @include(if: $refund) { ...PolicyFields }
+      shippingPolicy @include(if: $shipping) { ...PolicyFields }
+      subscriptionPolicy @include(if: $subscription) { title handle body }
     }
   }
 
   fragment PolicyFields on ShopPolicy {
-    id
     title
     handle
     body
@@ -30,8 +38,14 @@ export function meta({ data, matches }: Route.MetaArgs) {
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {
+  const flags = policyQueryFlags(params.handle);
+  if (!flags) throw new Response("Not Found", { status: 404 });
+
   const storefrontClient = context.get(storefrontClientContext);
-  const { data } = await storefrontClient.graphql(POLICIES_QUERY);
+  const { data } = await storefrontClient.graphql(POLICY_QUERY, {
+    variables: flags,
+    cache: SHOP_CACHE,
+  });
   const shop = data?.shop;
   const policy = [
     shop?.privacyPolicy,

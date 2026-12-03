@@ -1,9 +1,11 @@
 import { gql, type StorefrontApi } from "@shopify/hydrogen";
 import { Link } from "react-router";
 
-export const COLLECTION_CARD_PRODUCT_COUNT_LIMIT = 100;
+import { formatProductCount } from "~/lib/collection-count";
+import { imageAtWidth, imageSrcSet } from "~/lib/image";
 
-export const COLLECTION_CARD_FRAGMENT = gql(`
+// Pure, so the browser bundle drops the query text: only loaders use it.
+export const COLLECTION_CARD_FRAGMENT = /* @__PURE__ */ gql(`
   fragment CollectionCard on Collection {
     handle
     title
@@ -21,19 +23,11 @@ export const COLLECTION_CARD_FRAGMENT = gql(`
         }
       }
     }
-    productCountProbe: products(first: 100) {
-      nodes {
-        id
-      }
-      pageInfo {
-        hasNextPage
-      }
-    }
   }
 `);
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- only its type is used, below
-const COLLECTION_CARD_SHAPE_QUERY = gql(
+const COLLECTION_CARD_SHAPE_QUERY = /* @__PURE__ */ gql(
   `query CollectionCardShape { collections(first: 1) { nodes { ...CollectionCard } } }`,
   [COLLECTION_CARD_FRAGMENT],
 );
@@ -44,34 +38,35 @@ export type CollectionCardData = StorefrontApi.ResultOf<
 
 export type CollectionCardProps = {
   collection: CollectionCardData;
+  /** From `countProbedProducts` in the loader. */
+  productCount: number;
   priority?: boolean;
-  productCount?: number;
   useProductImageFallback?: boolean;
 };
 
-function productCountText(collection: CollectionCardData, productCount?: number) {
-  if (typeof productCount === "number") {
-    return `${productCount} ${productCount === 1 ? "product" : "products"}`;
-  }
+// The card's width in the /collections grid: one, two, then three columns inside the page width.
+const CARD_SIZES =
+  "(min-width: 90rem) 28rem, (min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw";
+const CARD_WIDTHS = [360, 540, 720, 960, 1200];
 
-  if (collection.productCountProbe.pageInfo.hasNextPage) {
-    return `${COLLECTION_CARD_PRODUCT_COUNT_LIMIT}+ products`;
-  }
-
-  const count = collection.productCountProbe.nodes.length;
-  return `${count} ${count === 1 ? "product" : "products"}`;
+/** The image a card shows: the collection's own, else its first product's, else none. */
+export function collectionCardImage(
+  collection: CollectionCardData,
+  useProductImageFallback = true,
+): { url: string } | null {
+  const fallbackImage = useProductImageFallback
+    ? (collection.products.nodes[0]?.featuredImage ?? null)
+    : null;
+  return collection.image ?? fallbackImage;
 }
 
 export function CollectionCard({
   collection,
-  priority = false,
   productCount,
+  priority = false,
   useProductImageFallback = true,
 }: CollectionCardProps) {
-  const fallbackImage = useProductImageFallback
-    ? (collection.products.nodes[0]?.featuredImage ?? null)
-    : null;
-  const image = collection.image ?? fallbackImage;
+  const image = collectionCardImage(collection, useProductImageFallback);
   const imageWidth = collection.image?.width ?? undefined;
   const imageHeight = collection.image?.height ?? undefined;
 
@@ -86,7 +81,9 @@ export function CollectionCard({
         {image ? (
           <div className="h-full w-full motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.04]">
             <img
-              src={image.url}
+              src={imageAtWidth(image.url, 720, 1)}
+              srcSet={imageSrcSet(image.url, CARD_WIDTHS, 1)}
+              sizes={CARD_SIZES}
               alt=""
               width={imageWidth}
               height={imageHeight}
@@ -100,9 +97,7 @@ export function CollectionCard({
       <div className="overlay-dark pointer-events-none absolute inset-0" />
       <div className="text-interactive-text absolute inset-x-0 bottom-0 z-10 p-4 text-left">
         <h3 className="type-body-lg font-medium">{collection.title}</h3>
-        <p className="type-body-sm mt-0.5 opacity-80">
-          {productCountText(collection, productCount)}
-        </p>
+        <p className="type-body-sm mt-0.5 opacity-80">{formatProductCount(productCount)}</p>
       </div>
     </Link>
   );

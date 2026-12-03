@@ -7,6 +7,7 @@ import { useDesign } from "~/lib/design";
 import { ProductCard, PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { storefrontClientContext } from "~/lib/storefront";
+import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/home";
@@ -135,7 +136,9 @@ export function meta({ matches }: Route.MetaArgs) {
 
 export async function loader({ context }: Route.LoaderArgs) {
   const storefrontClient = context.get(storefrontClientContext);
-  const { data } = await storefrontClient.graphql(HOME_QUERY);
+  // The metaobject is merchant content, but the query also returns product cards, so it takes
+  // the catalogue cache that keeps price and stock fresh. Admin edits show within seconds.
+  const { data } = await storefrontClient.graphql(HOME_QUERY, { cache: CATALOGUE_CACHE });
   const home = data?.home;
 
   const panels: Panel[] = [
@@ -335,7 +338,11 @@ function EditorialHero({ hero }: { hero: HeroData }) {
         >
           {panels.map((panel, index) => (
             <li key={panel.to + index} className="min-w-0">
-              <PanelLink panel={panel} sizes={count === 2 ? "50vw" : "100vw"} />
+              <PanelLink
+                panel={panel}
+                sizes={count === 2 ? "50vw" : "100vw"}
+                priority={index === 0}
+              />
             </li>
           ))}
         </ul>
@@ -423,13 +430,16 @@ function FullBleedHero({ hero }: { hero: HeroData }) {
   );
 }
 
+/** A hero panel. Both panels load eagerly, but only the first (`priority`) at high priority. */
 function PanelLink({
   panel,
   sizes,
+  priority,
   large = false,
 }: {
   panel: Panel;
   sizes: string;
+  priority: boolean;
   large?: boolean;
 }) {
   return (
@@ -445,7 +455,7 @@ function PanelLink({
           sizes={sizes}
           alt={panel.label ? "" : (panel.image.altText ?? "")}
           loading="eager"
-          fetchPriority="high"
+          fetchPriority={priority ? "high" : "auto"}
           className="absolute inset-0 size-full object-cover object-[center_60%]"
         />
       ) : null}
@@ -484,7 +494,12 @@ function ShopByPetHero({ hero }: { hero: HeroData }) {
       >
         {hero.panels.map((panel, index) => (
           <li key={panel.to + index} className="min-w-0">
-            <PanelLink panel={panel} sizes={count === 2 ? "50vw" : "100vw"} large />
+            <PanelLink
+              panel={panel}
+              sizes={count === 2 ? "50vw" : "100vw"}
+              priority={index === 0}
+              large
+            />
           </li>
         ))}
       </ul>

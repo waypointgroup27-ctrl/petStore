@@ -3,11 +3,13 @@ import { Link } from "react-router";
 
 import { useCart, useCartForm } from "~/lib/cart";
 import { openCartDrawer } from "~/lib/cart-drawer";
+import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { compareMoney, formatPrice } from "~/lib/money";
 
 import { BagPlusIcon } from "./Icons";
 
-export const PRODUCT_CARD_FRAGMENT = gql(`
+// Pure, so the browser bundle drops the query text: only loaders use it.
+export const PRODUCT_CARD_FRAGMENT = /* @__PURE__ */ gql(`
   fragment ProductCard on Product {
     handle
     title
@@ -54,7 +56,7 @@ export const PRODUCT_CARD_FRAGMENT = gql(`
 `);
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- only its type is used, below
-const PRODUCT_CARD_SHAPE_QUERY = gql(
+const PRODUCT_CARD_SHAPE_QUERY = /* @__PURE__ */ gql(
   `query ProductCardShape { products(first: 1) { nodes { ...ProductCard } } }`,
   [PRODUCT_CARD_FRAGMENT],
 );
@@ -159,7 +161,9 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         {hoverImage ? (
           <div className="pointer-events-none absolute inset-0 opacity-0 motion-safe:transition-opacity motion-safe:duration-300 motion-safe:group-hover:opacity-100">
             <img
-              src={hoverImage.url}
+              src={imageAtWidth(hoverImage.url, 720, 4 / 5)}
+              srcSet={imageSrcSet(hoverImage.url, [360, 540, 720, 960], 4 / 5)}
+              sizes="(min-width: 64rem) 25vw, 50vw"
               alt=""
               className="h-full w-full object-cover"
               loading="lazy"
