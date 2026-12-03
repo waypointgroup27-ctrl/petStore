@@ -4,7 +4,14 @@ import { Link } from "react-router";
 
 import { useCart, useCartForm } from "~/lib/cart";
 import { closeCartDrawer, configureOpenCartAction, CART_DRAWER_ID } from "~/lib/cart-drawer";
-import { cartLineName, cartWarningMessage, isUnavailableLine } from "~/lib/cart-line";
+import {
+  canCheckOut,
+  cartBannerMessages,
+  isUnavailableLine,
+  nameOfCartLine,
+  visibleCartBannerMessages,
+  type CartBannerDismissal,
+} from "~/lib/cart-line";
 import { fixedWidthImage } from "~/lib/image";
 import { formatPrice } from "~/lib/money";
 import { useIsStaging } from "~/lib/staging";
@@ -12,54 +19,50 @@ import { useIsStaging } from "~/lib/staging";
 import { publishCartViewed } from "./AnalyticsTrackers";
 import { CheckoutTurnedOff } from "./StagingNotices";
 
-function CartErrorBanner() {
+/**
+ * The cart's errors and warnings, in one alert. Used in the drawer and on `/cart`. Dismiss hides
+ * what's shown: errors until a new one is recorded, warnings until their cause changes.
+ */
+export function CartErrorBanner({ className = "" }: { className?: string }) {
   const errors = useCart((state) => state.errors);
   const lines = useCart((state) => state.data.lines.nodes);
-  const [dismissedAt, setDismissedAt] = useState(0);
-  const { errorMessages, warningMessages } = useMemo(() => {
-    const lineErrors = [...errors.lines.values()].flatMap((group) => group.userErrors);
-    // Shopify adds a line it can't sell at quantity 0 and says why only in a warning, so the
-    // warnings matter as much as the errors. A line's warnings name it; a line no longer in the
-    // cart has nothing left to explain.
-    const lineWarnings = lines.flatMap((line) =>
-      (errors.lines.get(line.id)?.warnings ?? []).map((warning) =>
-        cartWarningMessage(warning, lineNameFor(line)),
-      ),
-    );
-    return {
-      errorMessages: unique(
-        [...errors.network, ...errors.cart.userErrors, ...lineErrors].map((error) => error.message),
-      ),
-      warningMessages: unique([
-        ...errors.cart.warnings.map((warning) => cartWarningMessage(warning)),
-        ...lineWarnings,
-      ]),
-    };
-  }, [errors, lines]);
+  const [dismissal, setDismissal] = useState<CartBannerDismissal>(NOTHING_DISMISSED);
+  const messages = useMemo(
+    () =>
+      visibleCartBannerMessages(cartBannerMessages(errors, lines), errors.lastUpdatedAt, dismissal),
+    [errors, lines, dismissal],
+  );
 
-  if (errorMessages.length + warningMessages.length === 0 || errors.lastUpdatedAt <= dismissedAt) {
-    return null;
-  }
+  if (messages.length === 0) return null;
 
   return (
-    <div className="border-border bg-surface-secondary mx-4 mb-2 rounded p-3 text-sm" role="alert">
+    <div
+      className={`border-border bg-surface-secondary rounded p-3 text-sm ${className}`}
+      role="alert"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="grid gap-1">
-          {errorMessages.map((message) => (
-            <p key={message} className="text-critical">
-              {message}
-            </p>
-          ))}
-          {warningMessages.map((message) => (
-            <p key={message} className="text-on-surface">
-              {message}
+          {messages.map((message) => (
+            <p
+              key={message.key}
+              className={message.kind === "error" ? "text-critical" : "text-on-surface"}
+            >
+              {message.text}
             </p>
           ))}
         </div>
         <button
           type="button"
           className="button-ghost focus-visible:outline-accent rounded px-2 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-          onClick={() => setDismissedAt(errors.lastUpdatedAt)}
+          onClick={() =>
+            setDismissal({
+              errorsBefore: errors.lastUpdatedAt,
+              warnings: new Set([
+                ...dismissal.warnings,
+                ...messages.filter((m) => m.kind === "warning").map((m) => m.key),
+              ]),
+            })
+          }
         >
           Dismiss
         </button>
@@ -68,9 +71,7 @@ function CartErrorBanner() {
   );
 }
 
-function unique(messages: string[]): string[] {
-  return [...new Set(messages)];
-}
+const NOTHING_DISMISSED: CartBannerDismissal = { errorsBefore: 0, warnings: new Set() };
 
 function hasPendingCost(pending: {
   cost?: boolean;
@@ -109,13 +110,6 @@ type CartLineView = {
   } | null;
 };
 
-function lineNameFor(line: CartLineView): string {
-  return cartLineName(
-    line.merchandise?.product?.title ?? line.merchandise?.title,
-    line.merchandise?.selectedOptions?.map((option) => option.value),
-  );
-}
-
 export function CartLineItem({
   line,
   emptyCartFocusId,
@@ -133,7 +127,7 @@ export function CartLineItem({
   const optionText = merchandise?.selectedOptions
     ?.map((option: { name: string; value: string }) => option.value)
     .join(" / ");
-  const lineName = lineNameFor(line);
+  const lineName = nameOfCartLine(line);
   const errorId = `cart-line-error-${line.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 
   // Removing a line unmounts the control that holds focus. Move focus to the same
@@ -152,8 +146,11 @@ export function CartLineItem({
     const item = form.closest("li");
     const neighbour = item?.nextElementSibling ?? item?.previousElementSibling;
     const selector = intent === "set" ? 'input[name="quantity"]' : `button[value="${intent}"]`;
+    // An unavailable neighbour has no quantity controls, only Remove.
     const target =
-      neighbour?.querySelector<HTMLElement>(selector) ?? document.getElementById(emptyCartFocusId);
+      neighbour?.querySelector<HTMLElement>(selector) ??
+      neighbour?.querySelector<HTMLElement>('button[value="remove"]') ??
+      document.getElementById(emptyCartFocusId);
     target?.focus();
   };
 
@@ -285,9 +282,6 @@ function CartFooter() {
   const revalidating = useCart((state) => "revalidating" in state && state.revalidating === true);
   const staging = useIsStaging();
   const hasLines = cart.lines.nodes.length > 0;
-  // Lines Shopify couldn't sell stay in the cart at quantity 0, so a cart can have lines and
-  // nothing to buy.
-  const canCheckOut = cart.totalQuantity > 0;
   const isPending = hasPendingCost(pending) || revalidating;
 
   if (!hasLines) return null;
@@ -309,7 +303,7 @@ function CartFooter() {
         <p className="text-on-surface-secondary text-xs">
           Taxes and shipping calculated at checkout
         </p>
-        {!canCheckOut ? (
+        {!canCheckOut(cart) ? (
           <p className="text-on-surface text-sm">Nothing in your cart is available to buy.</p>
         ) : staging ? (
           <CheckoutTurnedOff />
@@ -386,7 +380,7 @@ export function CartDrawer() {
               <img src="/icons/icon-x.svg" alt="" className="size-5" aria-hidden="true" />
             </button>
           </div>
-          <CartErrorBanner />
+          <CartErrorBanner className="mx-4 mb-2" />
           <div className="flex-1 overflow-y-auto p-4">
             <CartLines />
           </div>
