@@ -647,16 +647,32 @@ for (const start of ["/", "/collections", "/collections/all"]) {
 }
 for (const path of [...linked].sort()) {
   const failures = [];
+  const warnings = [];
   for (const width of [390, 1440]) {
     const page = await open(path, width);
     const found = [
       ...(await page.evaluate(measureTargets)),
       ...(await page.evaluate(measureTextSizes, null, MIN_TEXT_PX)),
     ];
+    // A gallery photo with no alt text in Shopify admin falls back to the product title
+    // (routes/product.tsx). That's store data, so it warns rather than fails; write the alt text
+    // in admin (the onboard-imported-products skill, step 5).
+    if (width === 1440 && path.startsWith("/products/")) {
+      const missing = await page.evaluate(() => {
+        const title = document.querySelector("main h1")?.textContent?.trim();
+        return [...document.querySelectorAll('main [aria-roledescription="slide"] img')].filter(
+          (img) => img.getAttribute("alt")?.trim() === title,
+        ).length;
+      });
+      if (missing)
+        warnings.push(
+          `${missing} gallery photo(s) have no alt text in Shopify admin, so they fall back to the product title`,
+        );
+    }
     await page.close();
     failures.push(...found.map((f) => `${width}px: ${f}`));
   }
-  report(`Targets and text size ${path} (390px, 1440px)`, failures, []);
+  report(`Targets and text size ${path} (390px, 1440px)`, failures, warnings);
 }
 const robustPaths = ["/", "/collections/all", ...product([productPath]), "/cart"];
 for (const [fontSize, widths] of [

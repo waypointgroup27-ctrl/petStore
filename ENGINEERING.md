@@ -515,8 +515,9 @@ and delete its line here in that PR.
   - each cart line's quantity field (`CartDrawer.tsx`) and the price filter's Min and Max (`CollectionBrowse.tsx`):
     `aria-label` only, plus a placeholder on the price fields;
   - the colour swatch checkboxes (`CollectionBrowse.tsx`): the colour is shown, but its name only in a hover `title`.
-- **§6:** a product gallery image with no alt text in admin falls back to the product title, so every slide reads the
-  same (`routes/product.tsx`). Write alt text in admin, and fall back to `alt=""` plus the slide's position.
+- **§6:** every product photo had alt text written in admin on 4 December 2026. A photo without it (a new import, or
+  one a supplier sync replaced) falls back to the product title (`routes/product.tsx`); each slide is still labelled
+  "Slide N of M". `npm run a11y` warns about it; write the alt text as the `onboard-imported-products` skill says.
 - **§9 images:**
   - The arch hero photo (4 / 5) and pill images on the homepage (`routes/home.tsx`) keep one shape but don't pass it.
     The CDN only crops at the centre, and both use an off-centre `object-position`, so passing the aspect would
