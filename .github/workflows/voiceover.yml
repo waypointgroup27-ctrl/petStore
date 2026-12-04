@@ -45,7 +45,8 @@ jobs:
       # Outside the project: none of it is a storefront dependency. From the lockfile in
       # scripts/voiceover/tools, so no package floats to a newer release: this code runs after the
       # .env with the Storefront API secrets is written. `guidepup setup --ci` lets AppleScript
-      # control VoiceOver (the runner has System Integrity Protection off for this).
+      # control VoiceOver (the runner has System Integrity Protection off for this); `install
+      # voiceover` adds the VoiceOver preferences guidepup starts it with.
       - name: Install VoiceOver tools
         run: |
           mkdir -p "$RUNNER_TEMP/voiceover"
@@ -54,6 +55,7 @@ jobs:
           npm ci --no-audit --no-fund
           npx playwright install webkit
           npx guidepup setup --ci
+          npx guidepup install voiceover
 
       - name: Write the dev server's .env
         env:

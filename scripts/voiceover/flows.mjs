@@ -13,7 +13,7 @@
 //
 // Set-up (the workflow does this): copy scripts/voiceover/tools/package.json and package-lock.json
 // to a folder outside the repo, then `npm ci`, `npx playwright install webkit` and
-// `npx guidepup setup --ci` there.
+// `npx guidepup setup --ci` and `npx guidepup install voiceover` there.
 // Run:
 //   GUIDEPUP_DIR=<that folder> node scripts/voiceover/flows.mjs http://localhost:5173 <out-prefix>
 // Writes <out-prefix>.json (every step and phrase) and <out-prefix>.md (a table per screen).
