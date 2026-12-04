@@ -5,6 +5,8 @@
 // because consent must be a fresh action. Without JavaScript the form still posts natively, and
 // the action sends the shopper back to the same page with the outcome in `?newsletter=`, which
 // this form shows (rendered on the server, so that needs no JavaScript either).
+// With JavaScript the form checks the address itself (`noValidate`) and shows the error in words
+// under the field, where it stays, rather than in the browser's bubble.
 // The copy lives in `lib/newsletter.ts`; nothing here is edited in Shopify admin.
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
@@ -18,6 +20,7 @@ import {
   NEWSLETTER_TIMEOUT_MS,
   classifyNewsletterFailure,
   newsletterFailureMessage,
+  newsletterFieldError,
   newsletterResult,
   parseNewsletterOutcome,
   parseNewsletterResult,
@@ -29,6 +32,9 @@ type Outcome = NewsletterResult & { invalidEmail: boolean };
 export function NewsletterForm() {
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  // Counts submits. A repeat of the same message differs by a no-break space, so the live
+  // region still changes and screen readers say it again.
+  const [submits, setSubmits] = useState(0);
   // State updates land after a render, so a ref blocks a second submit straight away.
   const inFlight = useRef(false);
   const honeypotId = useId();
@@ -49,6 +55,15 @@ export function NewsletterForm() {
     event.preventDefault();
     // The button stays focusable while pending (aria-disabled, not disabled), so guard here.
     if (inFlight.current) return;
+    setSubmits((count) => count + 1);
+    const field = event.currentTarget.elements.namedItem(NEWSLETTER_EMAIL_FIELD);
+    const fieldError =
+      field instanceof HTMLInputElement ? newsletterFieldError(field.validity) : null;
+    if (fieldError) {
+      setOutcome({ ok: false, message: fieldError, invalidEmail: true });
+      if (field instanceof HTMLInputElement) field.focus();
+      return;
+    }
     inFlight.current = true;
     const body = new FormData(event.currentTarget);
     setPending(true);
@@ -81,11 +96,23 @@ export function NewsletterForm() {
     }
   }
 
+  const repeat = submits % 2 === 1 ? "\u00a0" : ""; // a no-break space
+  // The field's description is its own error. Other results are spoken by the live regions, and
+  // also tying them to the field made NVDA read each one twice. A result that came back without
+  // JavaScript has nothing spoken it, so then both regions describe the field, which
+  // `#newsletter-email` focuses.
+  const describedBy = shown?.invalidEmail
+    ? errorId
+    : !outcome && returned
+      ? `${errorId} ${statusId}`
+      : undefined;
+
   return (
     <form
       method="post"
       action={NEWSLETTER_ENDPOINT}
       onSubmit={handleSubmit}
+      noValidate
       className="relative w-full"
     >
       <label
@@ -101,7 +128,7 @@ export function NewsletterForm() {
           name={NEWSLETTER_EMAIL_FIELD}
           required
           autoComplete="email"
-          aria-describedby={`${errorId} ${statusId}`}
+          aria-describedby={describedBy}
           aria-invalid={shown?.invalidEmail || undefined}
           className="border-on-inverse/60 text-on-inverse focus-visible:outline-on-inverse h-12 scroll-mt-10 sm:flex-1 !rounded-[2px] !border !bg-transparent px-4 !text-base"
         />
@@ -132,10 +159,10 @@ export function NewsletterForm() {
       </div>
       <div className="mt-3 min-h-5 text-sm">
         <p id={errorId} role="alert" className="text-on-inverse">
-          {shown && !shown.ok ? shown.message : ""}
+          {shown && !shown.ok ? shown.message + repeat : ""}
         </p>
         <p id={statusId} role="status" className="text-on-inverse/85">
-          {shown?.ok ? shown.message : ""}
+          {shown?.ok ? shown.message + repeat : ""}
         </p>
       </div>
     </form>

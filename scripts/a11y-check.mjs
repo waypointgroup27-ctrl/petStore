@@ -13,6 +13,7 @@
 // - large text (docs/accessibility.md §2.4): with the browser's default font size at 24px (390px
 //   wide) and 32px (1440px wide), and with the WCAG 1.4.12 text-spacing overrides, nothing scrolls
 //   sideways
+// `npm run a11y` then runs `a11y-keyboard.mjs`: keyboard paths, focus and announcements.
 // Passing it is the floor, not proof: the manual keyboard and screen-reader checks in
 // ENGINEERING.md §6 still apply.
 //
@@ -24,7 +25,8 @@ import os from "node:os";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
 
-const BASE = (process.env.A11Y_BASE_URL ?? "http://localhost:5173").replace(/\/$/, "");
+import { BASE, launchOptions, requireRunningApp } from "./a11y-browser.mjs";
+
 const axeSource = fs.readFileSync(
   createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
   "utf8",
@@ -37,53 +39,8 @@ const MAX_TAB_STOPS = 250;
 // Entries look like { selector: "#id", reason: "What it is. Fix: how" }.
 const KNOWN_NO_FOCUS_RING = [];
 
-const CHROME_CANDIDATES = {
-  win32: [
-    `${process.env.PROGRAMFILES}\\Google\\Chrome\\Application\\chrome.exe`,
-    `${process.env["PROGRAMFILES(X86)"]}\\Google\\Chrome\\Application\\chrome.exe`,
-    `${process.env.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`,
-    `${process.env["PROGRAMFILES(X86)"]}\\Microsoft\\Edge\\Application\\msedge.exe`,
-  ],
-  darwin: [
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-  ],
-  linux: [
-    "/usr/bin/google-chrome",
-    "/usr/bin/google-chrome-stable",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-  ],
-};
-
-function stop(message) {
-  console.error(`✖ ${message}`);
-  process.exit(1);
-}
-
-function findChrome() {
-  const found =
-    process.env.CHROME_PATH ??
-    (CHROME_CANDIDATES[process.platform] ?? []).find((p) => fs.existsSync(p));
-  if (!found) stop("No Chrome, Chromium or Edge found. Set CHROME_PATH to the browser binary.");
-  return found;
-}
-
-try {
-  await fetch(BASE, { signal: AbortSignal.timeout(30_000) });
-} catch {
-  stop(
-    `Nothing is answering at ${BASE}. Start the app with \`npm run dev\` first, or set A11Y_BASE_URL.`,
-  );
-}
-
-// CI runners (Ubuntu 24.04) block Chrome's sandbox; it's only needed for untrusted sites anyway.
-const browser = await puppeteer.launch({
-  executablePath: findChrome(),
-  headless: true,
-  args: process.env.CI ? ["--no-sandbox"] : [],
-});
+await requireRunningApp();
+const browser = await puppeteer.launch(launchOptions());
 
 async function open(path, width, { dark = false } = {}) {
   const page = await browser.newPage();
@@ -103,6 +60,8 @@ async function axe(page) {
     const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
     const { violations } = await window.axe.run(document, {
       runOnly: { type: "tag", values: tags },
+      // 2.5.3 Label in Name: axe marks this rule experimental, so tags alone don't run it.
+      rules: { "label-content-name-mismatch": { enabled: true } },
     });
     return violations.map((v) => ({
       id: v.id,
@@ -404,12 +363,7 @@ async function largeTextBrowser(fontSize) {
     path.join(dir, "Default", "Preferences"),
     JSON.stringify({ webkit: { webprefs: { default_font_size: fontSize } } }),
   );
-  return puppeteer.launch({
-    executablePath: findChrome(),
-    headless: true,
-    userDataDir: dir,
-    args: process.env.CI ? ["--no-sandbox"] : [],
-  });
+  return puppeteer.launch(launchOptions({ userDataDir: dir }));
 }
 
 const profileDirs = [];

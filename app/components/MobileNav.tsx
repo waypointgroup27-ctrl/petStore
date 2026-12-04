@@ -55,8 +55,10 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
             <img src="/icons/icon-x.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-4 py-2">
-          <nav aria-label="Mobile navigation">
+        {/* The nav holds the Account link too. NVDA reads a dialog's loose text and links when it
+            opens ("Menu, dialog, Account Account"), but not what's inside a landmark. */}
+        <nav aria-label="Mobile navigation" className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 overflow-y-auto px-4 py-2">
             <ul role="list" className="divide-border flex flex-col divide-y">
               {menu.map((item) =>
                 item.items.length > 0 ? (
@@ -94,18 +96,18 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
                 ),
               )}
             </ul>
-          </nav>
-        </div>
-        <div className="border-border shrink-0 border-t px-4 py-4">
-          <Link
-            to="/account"
-            className="text-on-surface flex min-h-11 items-center gap-3 text-sm font-medium no-underline"
-            onClick={() => closeMobileNavDrawer()}
-          >
-            <img src="/icons/icon-user.svg" alt="" className="size-5" aria-hidden="true" />
-            Account
-          </Link>
-        </div>
+          </div>
+          <div className="border-border shrink-0 border-t px-4 py-4">
+            <Link
+              to="/account"
+              className="text-on-surface flex min-h-11 items-center gap-3 text-sm font-medium no-underline"
+              onClick={() => closeMobileNavDrawer()}
+            >
+              <img src="/icons/icon-user.svg" alt="" className="size-5" aria-hidden="true" />
+              Account
+            </Link>
+          </div>
+        </nav>
       </div>
     </dialog>
   );

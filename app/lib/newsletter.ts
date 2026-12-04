@@ -43,6 +43,7 @@ export const NEWSLETTER_MESSAGES = {
   accepted:
     "Thank you. If you're not already on our list, we've emailed you a link to confirm your subscription.",
   invalidEmail: "Please enter a valid email address.",
+  missingEmail: "Please enter your email address.",
   crossSite: "Please sign up using the form on our website.",
   rateLimited: "Too many sign-up attempts. Please wait a few minutes and try again.",
   staging: "Sign-up is turned off on staging.",
@@ -252,6 +253,22 @@ export function parseNewsletterResult(value: unknown): NewsletterResult | null {
   const { ok, message } = value;
   if (typeof ok !== "boolean" || typeof message !== "string" || message === "") return null;
   return { ok, message };
+}
+
+/**
+ * The email field's error before anything is sent, from the input's `validity`, or `null` when
+ * it's fine. The form turns off the browser's own check (`noValidate`) and shows this instead:
+ * Chrome's bubble disappears after a few seconds, and after a failed submit NVDA read its
+ * message again on every keystroke. Without JavaScript the action checks the address.
+ */
+export function newsletterFieldError(validity: {
+  valid: boolean;
+  valueMissing: boolean;
+}): string | null {
+  if (validity.valid) return null;
+  return validity.valueMissing
+    ? NEWSLETTER_MESSAGES.missingEmail
+    : NEWSLETTER_MESSAGES.invalidEmail;
 }
 
 /** Why a submit failed before the action could answer. */
