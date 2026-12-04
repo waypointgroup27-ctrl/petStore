@@ -59,7 +59,7 @@ async function startListening() {
     while (running) {
       await sleep(150);
       const now = await lastSpokenPhrase().catch(() => last);
-      if (now && now !== last) heard.push(now);
+      if (now && now !== last) heard.push({ t: Date.now(), text: now });
       last = now;
     }
   })();
@@ -68,6 +68,38 @@ async function startListening() {
     await polling;
     return heard;
   };
+}
+
+/**
+ * Starts recording every change to the page's live regions (role=status, role=alert, aria-live),
+ * with the time, so the report can line up what the page announced with what VoiceOver said.
+ */
+async function startLiveLog(page) {
+  await page.evaluate(() => {
+    window.__liveWrites = [];
+    window.__liveObserver?.disconnect();
+    const regions = '[role="status"], [role="alert"], [aria-live]';
+    window.__liveObserver = new MutationObserver((mutations) => {
+      const seen = new Set();
+      for (const mutation of mutations) {
+        const node =
+          mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
+        const region = node?.closest(regions);
+        if (!region || seen.has(region)) continue;
+        seen.add(region);
+        window.__liveWrites.push({
+          t: Date.now(),
+          text: region.textContent.replace(/\s+/g, " ").trim() || "(emptied)",
+          where: region.closest("dialog")?.id || "page",
+        });
+      }
+    });
+    window.__liveObserver.observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+  });
 }
 
 /** VoiceOver's usage hints ("You are currently on a button. To click…") say nothing about the page. */
@@ -105,7 +137,9 @@ async function focusOf(page) {
  */
 async function step(page, screen, key, expected, act, check, listenMs = 2500) {
   await voiceOver.clearSpokenPhraseLog();
+  await startLiveLog(page).catch(() => {});
   const stopListening = await startListening();
+  const started = Date.now();
   let error = "";
   try {
     await act();
@@ -115,8 +149,16 @@ async function step(page, screen, key, expected, act, check, listenMs = 2500) {
   await sleep(listenMs);
   const later = await stopListening();
   const captured = await voiceOver.spokenPhraseLog().catch(() => []);
+  const writes = await page.evaluate(() => window.__liveWrites ?? []).catch(() => []);
+  // VoiceOver's phrases and the page's live-region writes, in time order, from the key.
+  const timeline = [
+    ...later.map((p) => ({ t: p.t, line: `VoiceOver: ${p.text}` })),
+    ...writes.map((w) => ({ t: w.t, line: `page (${w.where}): ${w.text}` })),
+  ]
+    .sort((a, b) => a.t - b.t)
+    .map((entry) => `+${((entry.t - started) / 1000).toFixed(1)}s ${entry.line}`);
   const phrases = [];
-  for (const phrase of [...captured, ...later]) {
+  for (const phrase of [...captured, ...later.map((p) => p.text)]) {
     const tidy = String(phrase).replace(/\s+/g, " ").trim();
     if (tidy && !phrases.includes(tidy)) phrases.push(tidy);
   }
@@ -127,10 +169,11 @@ async function step(page, screen, key, expected, act, check, listenMs = 2500) {
   const focus = await focusOf(page).catch(() => "unknown");
   const state = await pageState(page).catch(() => "unknown");
   const pass = !error && check(text);
-  steps.push({ screen, key, expected, phrases, focus, state, pass, error });
+  steps.push({ screen, key, expected, phrases, focus, state, timeline, pass, error });
   console.log(`${pass ? "✔" : "✖"} [${screen}] ${key}: ${expected}`);
   console.log(`    heard: ${phrases.join(" | ") || "(nothing)"}`);
   console.log(`    focus: ${focus}; ${state}${error ? `\n    error: ${error}` : ""}`);
+  if (timeline.length) console.log(`    timeline:\n      ${timeline.join("\n      ")}`);
   return text;
 }
 
@@ -236,6 +279,18 @@ async function productAndCart(context) {
     () => voiceOver.press("Escape"),
     has("add to cart"),
   );
+  // If Escape didn't close the cart under VoiceOver, send it from the browser instead, to tell
+  // the page not handling Escape apart from VoiceOver not passing it on.
+  if (await page.evaluate(() => document.querySelector("dialog[open]") !== null)) {
+    await step(
+      page,
+      screen,
+      "Escape (from the browser)",
+      "diagnostic: the same Escape sent by Playwright closes the cart",
+      () => page.keyboard.press("Escape"),
+      has("add to cart"),
+    );
+  }
   await page.close();
 }
 
