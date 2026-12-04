@@ -155,7 +155,7 @@ export function CartLineItem({
   // Records the change, for the announcement once it settles. Removing a line unmounts the
   // control that holds focus, so focus moves to the same control on a neighbouring line (or
   // `emptyCartFocusId`) while the line still exists.
-  const beforeSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+  const recordChangeAndKeepFocus = (event: SubmitEvent<HTMLFormElement>) => {
     const form = event.currentTarget;
     const intent = event.nativeEvent.submitter?.getAttribute("value");
     const quantity = new FormData(form).get("quantity");
@@ -222,7 +222,10 @@ export function CartLineItem({
             {formatPrice(line.cost.totalAmount)}
           </p>
         )}
-        <form {...formProps({ beforeSubmit })} className="mt-3 flex items-center gap-2">
+        <form
+          {...formProps({ beforeSubmit: recordChangeAndKeepFocus })}
+          className="mt-3 flex items-center gap-2"
+        >
           <button {...register("set")} />
           <input type="hidden" {...register("lineId", { value: line.id })} />
           {unavailable ? null : (

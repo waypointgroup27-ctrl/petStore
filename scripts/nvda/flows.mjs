@@ -235,6 +235,14 @@ async function focusOn(selector, description) {
   await sleep(1_500);
 }
 
+/** Types `text` one key at a time, checking the test Chrome is in front before each. */
+async function typeChecked(text) {
+  for (const character of text) {
+    await assertChromeInFront();
+    await nvda.type(character);
+  }
+}
+
 async function tabUntil(match, expected, max = 6) {
   for (let i = 0; i < max; i++) {
     const row = await step("Tab", expected, { info: true });
@@ -284,21 +292,34 @@ const flows = {
       focus: "",
       pass: Boolean(heading),
     });
-    await step("Tab", "The selected option value, with its group name and “current”", {
-      expectSpeech: /grouping.*current/i,
-    });
-    await step("Tab", "The next option value, a link", { expectSpeech: /link/i });
+    // On some pages Tab after H starts from a container rather than the heading, so keep tabbing
+    // before calling it a failure (docs/accessibility.md §6.3).
+    const option = await tabUntil(
+      (row) => /grouping|current/i.test(row.said.join(" ")),
+      "Tab to the option values",
+      3,
+    );
+    if (option) option.pass = /grouping.*current/i.test(option.said.join(" "));
+    const next = await step("Tab", "The next option value, a link", { expectSpeech: /link/i });
+    const optionName = next.focus.match(/"(.+)"/)?.[1] ?? "";
     await step("Enter", "“<option> selected, <price>”; focus stays on the option", {
       expectSpeech: /selected, (£|sold out)/i,
       expectFocus: /<a>/,
     });
     const add = await tabUntil((row) => /Add to cart/.test(row.focus), "Tab to Add to cart");
     if (add) add.pass = /add to cart, button/i.test(add.said.join(" "));
+    const title = await page.evaluate(
+      () => document.querySelector("h1")?.textContent?.trim() ?? "",
+    );
+    const quoted = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     await step(
       "Enter",
-      "“Cart, dialog, 1 item, estimated total …”, then “<product> added to your cart.”",
+      "“Cart, dialog, 1 item, estimated total …”, then “<product>, <option> added to your cart.”",
       {
-        expectSpeech: /Cart, dialog, \d+ items?, estimated total.*added to your cart/i,
+        expectSpeech: new RegExp(
+          `Cart, dialog, \\d+ items?, estimated total.*${quoted(title)}, ${quoted(optionName)} added to your cart\\.`,
+          "i",
+        ),
         rejectSpeech: /http|Checkout Checkout/i,
         expectFocus: /in #cart-drawer/,
       },
@@ -381,10 +402,7 @@ const flows = {
       expectFocus: /search-drawer-query/,
     });
     await step("type “dog bed”", "The suggestion count, from inside the dialog", {
-      act: async () => {
-        await assertChromeInFront();
-        await nvda.type("dog bed");
-      },
+      act: () => typeChecked("dog bed"),
       expectSpeech: /suggestions? for/i,
     });
     await step("Tab", "“Close, button”", { expectSpeech: /close, button/i });
@@ -417,10 +435,7 @@ const flows = {
       expectFocus: /newsletter-email/,
     });
     await step("type address", "Typing is echoed, with no error read on every key", {
-      act: async () => {
-        await assertChromeInFront();
-        await nvda.type("nvda.check@example.com");
-      },
+      act: () => typeChecked("nvda.check@example.com"),
       rejectSpeech: /please include|is missing/i,
     });
     newsletterReply = { status: 503, contentType: "text/plain", body: "Service Unavailable" };

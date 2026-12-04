@@ -17,15 +17,19 @@ import {
 /** A change older than this when the cart settles is dropped rather than announced late. */
 export const CART_CHANGE_STALE_MS = 20_000;
 
-/** A cart change a shopper started, and the cart line's name for the message. */
-export type CartChange = {
-  kind: "added" | "updated" | "removed";
-  lineName: string;
-  /** The line a quantity change or removal is for. */
-  lineId?: string;
-  /** When the change started, in milliseconds since the epoch. */
-  at: number;
-};
+/**
+ * A cart change a shopper started, the cart line's name for the message, and when it started (in
+ * milliseconds since the epoch). A quantity change or removal names its line.
+ */
+export type CartChange =
+  | { kind: "added"; lineName: string; at: number }
+  | { kind: "updated" | "removed"; lineName: string; lineId: string; at: number };
+
+// Omit that keeps a union a union (a plain Omit merges its members and loses `lineId`).
+type WithoutTime<C> = C extends unknown ? Omit<C, "at"> : never;
+
+/** A change as a control records it; the time is added then. */
+export type StartedCartChange = WithoutTime<CartChange>;
 
 /** The cart as it is once nothing is pending. */
 export type SettledCart = {
@@ -38,8 +42,13 @@ export type SettledCart = {
 let recorded: CartChange | null = null;
 
 /** Records the change a control has just started. A newer change replaces an older one. */
-export function recordCartChange(change: Omit<CartChange, "at">, now = Date.now()): void {
+export function recordCartChange(change: StartedCartChange, now = Date.now()): void {
   recorded = { ...change, at: now };
+}
+
+/** True when the cart recorded an error or warning after the change started. */
+export function failedSince(change: Pick<CartChange, "at">, errorsUpdatedAt: number): boolean {
+  return errorsUpdatedAt >= change.at;
 }
 
 /** Returns the recorded change, if any, and forgets it. */
@@ -58,7 +67,7 @@ export function cartChangeMessage(
   cart: SettledCart,
   now = Date.now(),
 ): string | null {
-  if (cart.errorsUpdatedAt >= change.at) return null;
+  if (failedSince(change, cart.errorsUpdatedAt)) return null;
   if (now - change.at > CART_CHANGE_STALE_MS) return null;
   const remainingTotal = cart.lines.length > 0 ? cart.total : null;
 

@@ -1,3 +1,5 @@
+// Tests for lib/live-announcer.ts: the timing that makes NVDA speak a message (silent change
+// first, one-step replace, clear afterwards), run against fake regions and a hand-driven clock.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -6,6 +8,7 @@ import {
   ANNOUNCE_PRIME_MS,
   ANNOUNCE_SETTLE_MS,
   createAnnouncer,
+  markRepeat,
 } from "../app/lib/live-announcer.ts";
 
 // A region as the announcer sees it, recording each change so a test can check what a screen
@@ -100,7 +103,7 @@ describe("announce", () => {
     announce("Second.");
     clock.advance(ANNOUNCE_SETTLE_MS);
 
-    assert.deepEqual(page.changes, ["silent", 'text:"First."', "silent", 'text:"Second."']);
+    assert.deepEqual(page.changes, ["silent", 'text:"First."', 'text:"Second."']);
   });
 
   test("a repeat of the same message still changes the region", () => {
@@ -154,9 +157,40 @@ describe("announce", () => {
     assert.equal(page.textContent, "Second.");
   });
 
+  test("a region still holding a message isn't primed, so the old message isn't re-read", () => {
+    const page = new FakeRegion();
+    const { announce, clock } = setup(page);
+
+    announce("First.");
+    clock.advance(ANNOUNCE_SETTLE_MS);
+    announce("Second.");
+    assert.equal(page.changes.filter((change) => change === "silent").length, 1);
+  });
+
+  test("a message is still cleared after a newer one goes to another region", () => {
+    const page = new FakeRegion();
+    const dialog = new FakeRegion();
+    const { announce, clock, moveTo } = setup(page);
+
+    announce("On the page.");
+    clock.advance(ANNOUNCE_SETTLE_MS);
+    moveTo(dialog);
+    announce("In the dialog.");
+    clock.advance(ANNOUNCE_CLEAR_MS);
+    assert.equal(page.textContent, "", "the page's region doesn't keep its old message");
+    assert.equal(dialog.textContent, "In the dialog.");
+  });
+
   test("with no region it does nothing and doesn't throw", () => {
     const { announce, clock } = setup(null);
     announce("Nobody hears this.");
     clock.advance(ANNOUNCE_SETTLE_MS + ANNOUNCE_CLEAR_MS);
+  });
+});
+
+describe("markRepeat", () => {
+  test("adds an unread no-break space only for a repeat", () => {
+    assert.equal(markRepeat("Saved.", false), "Saved.");
+    assert.equal(markRepeat("Saved.", true), "Saved. ");
   });
 });

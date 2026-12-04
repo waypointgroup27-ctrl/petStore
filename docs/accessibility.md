@@ -355,7 +355,7 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
 - **Top-level desktop items** are a link plus a separate disclosure `<button>` with `aria-expanded` and `aria-controls`. Enter and Space toggle it.
 - **Escape from inside the panel:**
   1. set `aria-expanded="false"`;
-  2. wait a frame;
+  2. wait a full frame (two `requestAnimationFrame` callbacks);
   3. move focus to the button;
   4. hide the panel.
 
@@ -423,14 +423,15 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - Shopify's cookie banner is hidden while measuring.
 - **Large text:** no horizontal scroll with Chrome's default font size at 24px (390px wide) and 32px (768px and 1440px wide), set through a real browser profile.
 - **Text spacing (1.4.12):** no horizontal scroll at 390px and 1440px with the overrides in 6.2.
+- **Zoom:** no horizontal scroll at 200% zoom in a 1440px window (a 720px layout). 400% is the 320px check.
 
 **`scripts/a11y-keyboard.mjs`** presses real keys through the flows a shopper uses. After every key it checks where focus is (element, accessible name, whether it's inside the open dialog). It also records every change to a live region, with where the region sits and where focus was. It checks:
 
 - **The phone menu:**
   - the skip link comes first, then Menu;
   - Enter opens the dialog with focus on Close;
-  - Tab never leaves the dialog;
-  - a summary toggles its section;
+  - Tab and Shift+Tab visit every control in the dialog in order, wrapping, and never leave it;
+  - Enter and Space toggle a section;
   - Escape returns focus to Menu;
   - every link is inside the nav.
 - **Search:** focus goes into the field; the suggestion count is announced from inside the dialog; Escape returns focus to the Search link.
@@ -439,21 +440,26 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - choosing an option keeps focus on it and announces it;
   - while adding, Add to cart is `aria-disabled`, never `disabled`, and keeps focus;
   - the drawer opens with focus inside it, and its description gives the count and total;
-  - "<product> added to your cart." comes from the region inside the dialog, after focus has moved there;
+  - Shift+Tab from Add to cart goes back to Increase quantity;
+  - "<product>, <chosen option> added to your cart." comes from the region inside the dialog, after focus has moved there and after the page has been still for 300 ms;
+  - the drawer's count badge is `aria-hidden`;
   - nothing is written to a region the dialog has made inert;
   - a quantity change and a removal are announced from inside the dialog, and focus lands sensibly;
   - Escape returns focus to Add to cart;
-  - a forced failure (the cart request answered with a 503 in the browser) is shown in words and announced, and nothing says "added".
+  - a forced failure (the cart request answered with a 503 in the browser) keeps the drawer shut and focus on the button. It's shown in words under the button and announced from a region a screen reader can reach, and nothing says "added".
 - **The desktop menu:**
   - Enter and Space open it;
   - Tab enters the panel;
   - Escape returns focus to the button, with `aria-expanded` already false for at least a frame.
 - **The newsletter form:**
-  - empty and malformed addresses get an on-screen error that describes the field;
+  - empty and malformed addresses get an on-screen error that describes the field, and a second empty submit says it again;
   - a forced failure and a forced success are shown in words.
 
   Every request to `/api/newsletter` is answered in the browser, so no sign-up reaches the server.
-- **axe inside each open dialog.**
+- **The sort menu:** ArrowDown picks the next order, which applies, with focus kept on the select.
+- **Dialogs at 320px:** the menu, search and cart dialogs fit, with nothing scrolling sideways or sticking out.
+- **axe inside each open dialog:** WCAG 2.2 A/AA, best practice and Label in Name. Serious WCAG violations fail.
+- **Local only:** it refuses any URL except localhost, because it changes a cart.
 - **Forced colours:** every tab stop on the home page keeps a solid outline of 2px or more. A `box-shadow` ring alone vanishes in Windows High Contrast.
 - **Reduced motion:** the drawers open without a transition.
 

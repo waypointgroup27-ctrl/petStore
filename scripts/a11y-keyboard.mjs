@@ -25,16 +25,26 @@ import { createRequire } from "node:module";
 
 import puppeteer from "puppeteer-core";
 
-import { BASE, launchOptions, requireRunningApp } from "./a11y-browser.mjs";
+import { ANNOUNCE_CLEAR_MS, ANNOUNCE_SETTLE_MS } from "../app/lib/live-announcer.ts";
+import { BASE, launchOptions, requireRunningApp, stop } from "./a11y-browser.mjs";
 
 const axeSource = fs.readFileSync(
   createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
   "utf8",
 );
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-// lib/live-announcer.ts waits ANNOUNCE_SETTLE_MS (1 s) and clears after ANNOUNCE_CLEAR_MS (3 s).
-const ANNOUNCE_WAIT_MS = 2_500;
+// Long enough for `announce` to write (it waits ANNOUNCE_SETTLE_MS), short of it clearing.
+const ANNOUNCE_WAIT_MS = ANNOUNCE_SETTLE_MS + ANNOUNCE_CLEAR_MS / 2;
+// How long the page must have been still before an announcement counts as "after it stopped
+// changing" (docs/accessibility.md §5.13).
+const STILL_BEFORE_ANNOUNCE_MS = 300;
 
+// These flows add to a cart and press keys, so they run against a local app only.
+if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) {
+  stop(
+    `${BASE} isn't a local URL. These flows change a cart, so they only run against npm run dev.`,
+  );
+}
 await requireRunningApp();
 const browser = await puppeteer.launch(launchOptions());
 
@@ -75,10 +85,15 @@ async function open(path, width, { setup } = {}) {
   });
   await page.evaluateOnNewDocument(() => {
     window.__announcements = [];
+    // When anything outside a live region last changed, to tell whether an announcement came
+    // after the page had stopped changing.
+    window.__lastChange = 0;
     const LIVE = '[aria-live], [role="status"], [role="alert"]';
     const regionOf = (node) => (node.nodeType === 1 ? node : node.parentElement)?.closest(LIVE);
     const start = () =>
       new MutationObserver((mutations) => {
+        if (mutations.some((mutation) => !regionOf(mutation.target)))
+          window.__lastChange = performance.now();
         const seen = new Set();
         // A region inserted whole (an alert rendered with its text) shows up as an added node.
         const regions = mutations.flatMap((mutation) => [
@@ -96,6 +111,7 @@ async function open(path, width, { setup } = {}) {
           const focus = document.activeElement;
           window.__announcements.push({
             t: performance.now(),
+            stillFor: performance.now() - window.__lastChange,
             text: (region.textContent ?? "").trim(),
             dialog: dialog?.id ?? null,
             dialogOpen: dialog ? dialog.open : null,
@@ -169,30 +185,33 @@ async function announcements(page, since = 0) {
 
 const now = (page) => page.evaluate(() => performance.now());
 
-async function axeIn(page, selector) {
-  await page.evaluate(axeSource);
-  return page.evaluate(async (scope) => {
-    const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-    const { violations } = await window.axe.run(scope, { runOnly: { type: "tag", values: tags } });
-    return violations
-      .filter((v) => v.impact === "serious" || v.impact === "critical")
-      .map(
-        (v) =>
-          `${v.id} → ${v.nodes
-            .map((n) => n.target.join(" "))
-            .slice(0, 2)
-            .join(", ")}`,
-      );
-  }, selector);
-}
-
+/**
+ * axe inside one open dialog, as a11y-check.mjs runs it on pages: WCAG 2.2 A/AA plus best
+ * practice and 2.5.3 Label in Name. Serious or critical WCAG violations fail; the rest are listed.
+ */
 async function checkAxeIn(page, selector, label) {
-  const found = await axeIn(page, selector);
+  await page.evaluate(axeSource);
+  const violations = await page.evaluate(async (scope) => {
+    const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
+    const { violations } = await window.axe.run(scope, {
+      runOnly: { type: "tag", values: tags },
+      rules: { "label-content-name-mismatch": { enabled: true } },
+    });
+    return violations.map((v) => ({
+      text: `${v.impact} ${v.id} → ${v.nodes
+        .map((n) => n.target.join(" "))
+        .slice(0, 2)
+        .join(", ")}`,
+      failing:
+        v.tags.some((t) => /^wcag\d/.test(t)) &&
+        (v.impact === "serious" || v.impact === "critical"),
+    }));
+  }, selector);
   record(
     "(axe)",
-    `no serious axe violations in the open ${label}`,
-    found.join("; ") || "none",
-    found.length === 0,
+    `no serious WCAG violations in the open ${label} (best-practice findings listed, not failed)`,
+    violations.map((v) => v.text).join("; ") || "none",
+    !violations.some((v) => v.failing),
   );
 }
 
@@ -281,30 +300,45 @@ async function mobileMenu() {
     loose.join(", ") || "all inside",
     loose.length === 0,
   );
-  let left = false;
-  for (let i = 0; i < 14; i++) {
-    await press(page, "Tab");
-    const f = await focusNow(page);
-    if (f.tag !== "body" && f.dialog !== "mobile-nav-drawer") left = describe(f);
+  // Every tab stop in the dialog in DOM order (visual order here: one column, top to bottom).
+  const order = await page.evaluate(() =>
+    [...document.querySelectorAll("#mobile-nav-drawer :is(a[href], button, summary)")]
+      .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+      .map((el) => (el.getAttribute("aria-label") ?? el.textContent).trim()),
+  );
+  for (const key of ["Tab", "Shift+Tab"]) {
+    const visited = [];
+    let left = false;
+    for (let i = 0; i < order.length + 2; i++) {
+      await press(page, key);
+      const f = await focusNow(page);
+      if (f.tag === "body") continue; // the browser's own UI, between the last stop and the first
+      if (f.dialog !== "mobile-nav-drawer") left = describe(f);
+      else if (visited.at(-1) !== f.name) visited.push(f.name);
+    }
+    // Each stop must be the one after the previous, wrapping from the last to the first.
+    const expected = key === "Tab" ? order : [...order].reverse();
+    const after = (name) => expected[(expected.indexOf(name) + 1) % expected.length];
+    const inOrder = visited.every((name, i) => i === 0 || after(visited[i - 1]) === name);
+    const complete = expected.every((name) => visited.includes(name));
+    record(
+      `${key} ×${order.length + 2}`,
+      `Reaches every control in the dialog, in ${key === "Tab" ? "" : "reverse "}order, and never leaves it`,
+      left ? `left the dialog: ${left}` : visited.join(" → "),
+      !left && inOrder && complete,
+    );
   }
-  record(
-    "Tab ×14",
-    "Focus never leaves the open dialog (it may pass through the browser's own UI)",
-    left || "stayed inside",
-    !left,
-  );
   await page.focus("#mobile-nav-drawer summary");
-  const before = await page.evaluate(
-    () => document.querySelector("#mobile-nav-drawer details").open,
-  );
+  const sectionOpen = () =>
+    page.evaluate(() => document.querySelector("#mobile-nav-drawer details").open);
+  const before = await sectionOpen();
   await step(
     page,
     "Enter",
     "A section's summary toggles its sub-menu",
-    async () =>
-      (await page.evaluate(() => document.querySelector("#mobile-nav-drawer details").open)) !==
-      before,
+    async () => (await sectionOpen()) !== before,
   );
+  await step(page, "Space", "Space toggles it back", async () => (await sectionOpen()) === before);
   await step(
     page,
     "Escape",
@@ -379,11 +413,17 @@ async function productAndCart(productPath) {
     h1.tabIndex = -1;
     h1.focus();
   });
-  await step(
+  // Tab from the title to the option values (a breadcrumb or price may come first on some pages).
+  const firstOption = await tabTo(
     page,
+    (f) => f.tag === "a" && Boolean(f.name) && f.id !== "product-add-to-cart",
+    3,
+  );
+  record(
     "Tab",
-    "First control after the title: the selected option, marked current",
-    (f) => f.tag === "a" && f.name.length > 0,
+    "From the title, Tab reaches the selected option, marked current",
+    firstOption ? describe(firstOption) : "not reached",
+    Boolean(firstOption),
   );
   const current = await page.evaluate(() => document.activeElement.getAttribute("aria-current"));
   record(
@@ -423,6 +463,13 @@ async function productAndCart(productPath) {
     (f) => f.name === "Increase quantity",
   );
   await tabTo(page, (f) => f.id === "product-add-to-cart", 3);
+  await step(
+    page,
+    "Shift+Tab",
+    "Back to Increase quantity, the control before it",
+    (f) => f.name === "Increase quantity",
+  );
+  await step(page, "Tab", "Forward to Add to cart again", (f) => f.id === "product-add-to-cart");
 
   // Watch the button while the add is in flight: aria-disabled, never disabled, keeps focus.
   await page.evaluate(() => {
@@ -459,14 +506,21 @@ async function productAndCart(productPath) {
   const added = said.find((a) => /added to your cart/.test(a.text));
   record(
     "(announce)",
-    `"<product> added to your cart." from inside the open dialog, after focus moved there`,
+    `"<product>, <chosen option> added to your cart." from inside the open dialog, after focus moved there`,
     added
       ? `"${added.text}" in #${added.dialog}, focus in dialog: ${added.focusInOpenDialog}`
       : JSON.stringify(said.map((a) => a.text)),
     Boolean(added) &&
       added.dialog === "cart-drawer" &&
       added.focusInOpenDialog &&
-      added.text.startsWith(title),
+      added.text.startsWith(title) &&
+      added.text.includes(next.name),
+  );
+  record(
+    "(timing)",
+    `It comes after the page has stopped changing (still for ${STILL_BEFORE_ANNOUNCE_MS} ms or more)`,
+    added ? `still for ${Math.round(added.stillFor)} ms` : "no announcement",
+    Boolean(added) && added.stillFor >= STILL_BEFORE_ANNOUNCE_MS,
   );
   const inert = said.filter((a) => a.openDialog && a.dialog !== a.openDialog);
   record(
@@ -486,6 +540,15 @@ async function productAndCart(productPath) {
     "The dialog has a short description: item count and total",
     JSON.stringify(description),
     /\d+ items?, estimated total/.test(description),
+  );
+  const badgeHidden = await page.evaluate(() =>
+    document.querySelector("#cart-drawer .cart-count-badge")?.getAttribute("aria-hidden"),
+  );
+  record(
+    "(name)",
+    "The count badge is hidden from screen readers, since the description says it",
+    `aria-hidden=${badgeHidden}`,
+    badgeHidden === "true",
   );
   await checkAxeIn(page, "#cart-drawer", "cart drawer");
 
@@ -536,26 +599,28 @@ async function productAndCart(productPath) {
   await step(
     page,
     "Enter",
-    "Forced failure (503): focus stays on Add to cart",
-    (f) => f.id === "product-add-to-cart" || f.dialog === "cart-drawer",
+    "Forced failure (503): the drawer stays shut and focus stays on Add to cart",
+    (f) => f.id === "product-add-to-cart" && !f.dialog,
   );
   await sleep(ANNOUNCE_WAIT_MS);
-  const shown = await visibleText(
-    page,
-    '[data-product-form] [role="alert"], #cart-drawer[open] [role="alert"]',
-  );
+  const shown = await visibleText(page, '[data-product-form] [role="alert"]');
   record(
     "(error)",
-    "The failure is shown in words on screen",
+    "The failure is shown in words under the button",
     shown || "nothing visible",
     /wrong|try again|couldn/i.test(shown),
   );
   const spoken = await announcements(page, failAt);
+  // Only a region a screen reader can reach counts: not one inside a closed dialog, and not one
+  // outside an open modal dialog.
+  const reachable = spoken.filter((a) =>
+    a.openDialog ? a.dialog === a.openDialog : a.dialog === null,
+  );
   record(
     "(announce)",
-    'The failure is announced, and nothing says "added"',
-    JSON.stringify(spoken.map((a) => a.text)),
-    spoken.some((a) => /wrong|try again/i.test(a.text)) &&
+    'The failure is announced from a region a screen reader can reach, and nothing says "added"',
+    JSON.stringify(reachable.map((a) => a.text)),
+    reachable.some((a) => /wrong|try again/i.test(a.text)) &&
       !spoken.some((a) => /added to your cart/.test(a.text)),
   );
   await page.close();
@@ -660,6 +725,15 @@ async function newsletter() {
     `"${shown}", aria-invalid=${state.invalid}, described by "${state.described}"`,
     /enter your email/i.test(shown) && state.invalid === "true" && state.described === shown,
   );
+  const againAt = await now(page);
+  await press(page, "Enter");
+  const again = (await announcements(page, againAt)).find((a) => /enter your email/i.test(a.text));
+  record(
+    "Enter",
+    "Submitting empty again says the error again (the region still changes)",
+    again ? JSON.stringify(again.text) : "nothing new",
+    Boolean(again),
+  );
   await page.keyboard.type("not-an-address");
   await step(
     page,
@@ -701,6 +775,67 @@ async function newsletter() {
   await sleep(1_000);
   shown = await visibleText(page, 'footer form [role="status"]');
   record("(status)", "The confirmation is on screen", shown, /thanks/i.test(shown));
+  await page.close();
+}
+
+async function sortWithArrowKeys() {
+  startScreen("Sort, with the arrow keys (collection page, 1440px)");
+  const page = await open("/collections/all", 1440);
+  await page.focus("#sort-by");
+  const before = await page.evaluate(() => document.querySelector("#sort-by").value);
+  await press(page, "ArrowDown");
+  await page.waitForNetworkIdle({ idleTime: 500, timeout: 15_000 }).catch(() => {});
+  await sleep(800);
+  const after = await page.evaluate(() => document.querySelector("#sort-by")?.value);
+  const focus = await focusNow(page);
+  record(
+    "ArrowDown",
+    "Picks the next sort order, which applies, and focus stays on the select",
+    `${before} → ${after}; focus: ${describe(focus)}`,
+    after !== before && focus.id === "sort-by",
+  );
+  await page.close();
+}
+
+async function narrowDialogs() {
+  startScreen("Dialogs at 320px");
+  const page = await open("/", 320);
+  for (const [name, opener, dialog] of [
+    ["menu", "[data-testid=nav-trigger]", "#mobile-nav-drawer"],
+    ["search", 'header a[aria-label="Search"]', "#search-drawer"],
+    ["cart", "[data-testid=cart-trigger]", "#cart-drawer"],
+  ]) {
+    await page.evaluate(
+      (s) =>
+        [...document.querySelectorAll(s)]
+          .find((el) => el instanceof HTMLElement && el.offsetParent !== null)
+          ?.focus(),
+      opener,
+    );
+    await press(page, "Enter");
+    await sleep(400);
+    const fit = await page.evaluate((s) => {
+      const box = document.querySelector(s).getBoundingClientRect();
+      const sticking = [...document.querySelectorAll(`${s} *`)]
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 1 && (r.right > box.right + 1 || r.left < box.left - 1);
+        })
+        .map((el) => `${el.tagName.toLowerCase()} "${el.textContent.trim().slice(0, 20)}"`);
+      return {
+        open: document.querySelector(s).open,
+        sideways: document.documentElement.scrollWidth > window.innerWidth,
+        sticking: sticking.slice(0, 3),
+      };
+    }, dialog);
+    record(
+      "Enter",
+      `The ${name} dialog fits 320px: nothing scrolls sideways or sticks out of it`,
+      fit.sticking.length ? `sticks out: ${fit.sticking.join(", ")}` : JSON.stringify(fit),
+      fit.open && !fit.sideways && fit.sticking.length === 0,
+    );
+    await press(page, "Escape");
+  }
   await page.close();
 }
 
@@ -775,6 +910,8 @@ else {
 }
 await desktopMenu();
 await newsletter();
+await sortWithArrowKeys();
+await narrowDialogs();
 await forcedColours();
 await reducedMotion();
 await browser.close();

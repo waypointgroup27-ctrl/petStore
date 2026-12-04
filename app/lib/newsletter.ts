@@ -271,6 +271,21 @@ export function newsletterFieldError(validity: {
     : NEWSLETTER_MESSAGES.invalidEmail;
 }
 
+/**
+ * The ids that describe the email field. Its own error does. A result that came back without
+ * JavaScript (`?newsletter=`) does too, since nothing announced it and the return link focuses the
+ * field. Other results are spoken by their live regions only: tying them to the field as well
+ * made NVDA read each one twice.
+ */
+export function newsletterDescribedBy(
+  state: { fieldError: boolean; returnedWithoutScript: boolean },
+  ids: { error: string; status: string },
+): string | undefined {
+  if (state.fieldError) return ids.error;
+  if (state.returnedWithoutScript) return `${ids.error} ${ids.status}`;
+  return undefined;
+}
+
 /** Why a submit failed before the action could answer. */
 export type NewsletterFailure = "offline" | "timeout" | "network" | "server";
 

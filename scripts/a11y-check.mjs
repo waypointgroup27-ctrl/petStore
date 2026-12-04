@@ -11,8 +11,8 @@
 //   square that lands on it (48×48 for icon-only buttons), found by hit-testing, so padding,
 //   labels and stretched ::after areas count. Links inside a sentence are exempt (2.5.5).
 // - large text (docs/accessibility.md §2.4): with the browser's default font size at 24px (390px
-//   wide) and 32px (1440px wide), and with the WCAG 1.4.12 text-spacing overrides, nothing scrolls
-//   sideways
+//   wide) and 32px (768px and 1440px wide), with the WCAG 1.4.12 text-spacing overrides, and at
+//   200% zoom, nothing scrolls sideways
 // `npm run a11y` then runs `a11y-keyboard.mjs`: keyboard paths, focus and announcements.
 // Passing it is the floor, not proof: the manual keyboard and screen-reader checks in
 // ENGINEERING.md §6 still apply.
@@ -570,6 +570,9 @@ for (const width of [390, 1440])
       await sidewaysScroll(browser, p, width, { css: TEXT_SPACING }),
       [],
     );
+// 200% zoom in a 1440px window lays the page out 720 CSS px wide (1.4.4, 1.4.10).
+for (const p of robustPaths)
+  report(`Zoom 200% (a 1440px window, 720px) ${p}`, await sidewaysScroll(browser, p, 720), []);
 await browser.close();
 for (const dir of profileDirs) fs.rmSync(dir, { recursive: true, force: true });
 

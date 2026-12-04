@@ -1,3 +1,5 @@
+// Tests for lib/cart-announcements.ts and the cart messages in lib/announcements.ts: what a
+// screen reader is told once a cart change settles, and when it's told nothing.
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { describe, test } from "node:test";

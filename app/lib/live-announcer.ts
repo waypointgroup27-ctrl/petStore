@@ -23,7 +23,13 @@ export const ANNOUNCE_PRIME_MS = 250;
 /** How long a message stays in its region before it's cleared. */
 export const ANNOUNCE_CLEAR_MS = 3_000;
 
-const NO_BREAK_SPACE = " ";
+/**
+ * `message`, made to differ from the same message just before it: with `repeat`, it ends in a
+ * no-break space, which isn't read. A live region whose text doesn't change isn't read again.
+ */
+export function markRepeat(message: string, repeat: boolean): string {
+  return repeat ? `${message}\u00a0` : message;
+}
 
 /** The parts of a live region the announcer touches. `N` is the silent node's type. */
 export type AnnouncerRegion<N> = { textContent: string | null; append(node: N): void };
@@ -41,29 +47,36 @@ export type AnnouncerEnvironment<N> = {
 };
 
 /**
- * Builds an `announce(message)` function. A new message cancels one still waiting. Returns the
- * function; it never throws when no region exists (the message is simply not spoken).
+ * Builds an `announce(message)` function. A new message cancels one still waiting to be
+ * written, but every written message is still cleared on time, wherever it went. It never throws
+ * when no region exists (the message is simply not spoken).
  */
 export function createAnnouncer<N>(env: AnnouncerEnvironment<N>) {
-  let timers: Timer[] = [];
-  const later = (callback: () => void, ms: number) => {
-    timers.push(env.setTimer(callback, ms));
+  let waiting: Timer[] = [];
+  const wait = (callback: () => void, ms: number) => {
+    waiting.push(env.setTimer(callback, ms));
+  };
+
+  // Only an empty region is primed: a silent change to one still holding the last message could
+  // make a screen reader read that message again (the region is aria-atomic).
+  const prime = (region: AnnouncerRegion<N> | null) => {
+    if (region && !region.textContent) region.append(env.silentNode());
   };
 
   const write = (region: AnnouncerRegion<N>, message: string) => {
-    const text = region.textContent === message ? `${message}${NO_BREAK_SPACE}` : message;
+    const text = markRepeat(message, region.textContent === message);
     region.textContent = text;
-    later(() => {
+    env.setTimer(() => {
       if (region.textContent === text) region.textContent = "";
     }, ANNOUNCE_CLEAR_MS);
   };
 
   return function announce(message: string): void {
-    for (const timer of timers) env.clearTimer(timer);
-    timers = [];
+    for (const timer of waiting) env.clearTimer(timer);
+    waiting = [];
     const primed = env.findRegion();
-    primed?.append(env.silentNode());
-    later(() => {
+    prime(primed);
+    wait(() => {
       const region = env.findRegion();
       if (!region) return;
       if (region === primed) {
@@ -71,8 +84,8 @@ export function createAnnouncer<N>(env: AnnouncerEnvironment<N>) {
         return;
       }
       // A dialog opened while the message waited: prime its region too, then write.
-      region.append(env.silentNode());
-      later(() => write(region, message), ANNOUNCE_PRIME_MS);
+      prime(region);
+      wait(() => write(region, message), ANNOUNCE_PRIME_MS);
     }, ANNOUNCE_SETTLE_MS);
   };
 }

@@ -11,6 +11,7 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 
+import { markRepeat } from "~/lib/live-announcer";
 import {
   NEWSLETTER_EMAIL_FIELD,
   NEWSLETTER_ENDPOINT,
@@ -19,6 +20,7 @@ import {
   NEWSLETTER_OUTCOME_PARAM,
   NEWSLETTER_TIMEOUT_MS,
   classifyNewsletterFailure,
+  newsletterDescribedBy,
   newsletterFailureMessage,
   newsletterFieldError,
   newsletterResult,
@@ -96,16 +98,14 @@ export function NewsletterForm() {
     }
   }
 
-  const repeat = submits % 2 === 1 ? "\u00a0" : ""; // a no-break space
-  // The field's description is its own error. Other results are spoken by the live regions, and
-  // also tying them to the field made NVDA read each one twice. A result that came back without
-  // JavaScript has nothing spoken it, so then both regions describe the field, which
-  // `#newsletter-email` focuses.
-  const describedBy = shown?.invalidEmail
-    ? errorId
-    : !outcome && returned
-      ? `${errorId} ${statusId}`
-      : undefined;
+  const message = shown ? markRepeat(shown.message, submits % 2 === 1) : "";
+  const describedBy = newsletterDescribedBy(
+    {
+      fieldError: Boolean(shown?.invalidEmail),
+      returnedWithoutScript: !outcome && Boolean(returned),
+    },
+    { error: errorId, status: statusId },
+  );
 
   return (
     <form
@@ -159,10 +159,10 @@ export function NewsletterForm() {
       </div>
       <div className="mt-3 min-h-5 text-sm">
         <p id={errorId} role="alert" className="text-on-inverse">
-          {shown && !shown.ok ? shown.message + repeat : ""}
+          {shown && !shown.ok ? message : ""}
         </p>
         <p id={statusId} role="status" className="text-on-inverse/85">
-          {shown?.ok ? shown.message + repeat : ""}
+          {shown?.ok ? message : ""}
         </p>
       </div>
     </form>

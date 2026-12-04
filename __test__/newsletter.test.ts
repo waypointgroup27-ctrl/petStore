@@ -33,6 +33,7 @@ const {
   isHoneypotFilled,
   withoutNewsletterOutcome,
   isSignupFromThisSite,
+  newsletterDescribedBy,
   newsletterFailureMessage,
   newsletterFieldError,
   newsletterResult,
@@ -1199,6 +1200,31 @@ describe("newsletterFieldError", () => {
     assert.equal(
       newsletterFieldError({ valid: false, valueMissing: false }),
       NEWSLETTER_MESSAGES.invalidEmail,
+    );
+  });
+});
+
+describe("newsletterDescribedBy", () => {
+  const ids = { error: "e", status: "s" };
+
+  test("the field's own error describes it", () => {
+    assert.equal(
+      newsletterDescribedBy({ fieldError: true, returnedWithoutScript: false }, ids),
+      "e",
+    );
+  });
+
+  test("a result from a submit with JavaScript doesn't, so NVDA reads it once", () => {
+    assert.equal(
+      newsletterDescribedBy({ fieldError: false, returnedWithoutScript: false }, ids),
+      undefined,
+    );
+  });
+
+  test("a result that came back without JavaScript does, since nothing announced it", () => {
+    assert.equal(
+      newsletterDescribedBy({ fieldError: false, returnedWithoutScript: true }, ids),
+      "e s",
     );
   });
 });
