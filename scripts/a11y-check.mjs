@@ -322,6 +322,8 @@ function measureTargets(scopeSelector) {
     // neighbour that touches it. Anything covering more than about 1px of the square still fails.
     const half = need / 2 - 1;
     let ok = true;
+    // What a missed sample landed on instead, so a failure says what's in the way.
+    let missed = "";
     // A 5×5 grid over the square, minus its four corners, which a small border-radius trims.
     for (let i = 0; i <= 4 && ok; i++) {
       for (let j = 0; j <= 4 && ok; j++) {
@@ -329,7 +331,17 @@ function measureTargets(scopeSelector) {
         if (corner) continue;
         const x = cx - half + (i * 2 * half) / 4;
         const y = cy - half + (j * 2 * half) / 4;
-        ok = hits(document.elementFromPoint(x, y));
+        const found = document.elementFromPoint(x, y);
+        ok = hits(found);
+        if (!ok) {
+          const what = found
+            ? `${found.tagName.toLowerCase()}${found.id ? `#${found.id}` : ""}${[...found.classList]
+                .slice(0, 2)
+                .map((c) => `.${c}`)
+                .join("")}`
+            : "nothing (outside the viewport)";
+          missed = `; at (${Math.round(x - rect.left)}, ${Math.round(y - rect.top)}) it hit ${what}`;
+        }
       }
     }
     if (!ok) {
@@ -342,7 +354,7 @@ function measureTargets(scopeSelector) {
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 40);
-      const key = `${el.tagName.toLowerCase()} "${name}" is ${Math.round(rect.width)}×${Math.round(rect.height)}, needs ${need}×${need}`;
+      const key = `${el.tagName.toLowerCase()} "${name}" is ${Math.round(rect.width)}×${Math.round(rect.height)}, needs ${need}×${need}${missed}`;
       failures.set(key, (failures.get(key) ?? 0) + 1);
     }
   }
@@ -423,8 +435,25 @@ async function reflowAt320(path) {
 /** Opens something (a drawer, a menu) and measures the targets inside it; null if it didn't open. */
 async function measureOpened(page, opener, scope) {
   await page.evaluate(opener);
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  if (!(await page.$(scope))) return null;
+  // Wait for it to open (the cart drawer opens once the add has finished), then for its slide-in
+  // to end: a drawer still moving has part of its controls off screen.
+  const opened = await page.waitForSelector(scope, { timeout: 15_000 }).catch(() => null);
+  if (!opened) return null;
+  await page.evaluate(
+    (s) =>
+      Promise.race([
+        Promise.all(
+          document
+            .querySelector(s)
+            .getAnimations({ subtree: true })
+            .map((animation) => animation.finished.catch(() => {})),
+        ),
+        // An endless animation (a spinner) never finishes, so don't wait past this.
+        new Promise((resolve) => setTimeout(resolve, 3_000)),
+      ]),
+    scope,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 200));
   const found = await page.evaluate(measureTargets, scope);
   await page.keyboard.press("Escape");
   await new Promise((resolve) => setTimeout(resolve, 400));
