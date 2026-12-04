@@ -7,6 +7,7 @@ import {
   ANNOUNCE_CLEAR_MS,
   ANNOUNCE_PRIME_MS,
   ANNOUNCE_SETTLE_MS,
+  announce as announceToDocument,
   createAnnouncer,
   markRepeat,
 } from "../app/lib/live-announcer.ts";
@@ -185,6 +186,13 @@ describe("announce", () => {
     const { announce, clock } = setup(null);
     announce("Nobody hears this.");
     clock.advance(ANNOUNCE_SETTLE_MS + ANNOUNCE_CLEAR_MS);
+  });
+});
+
+describe("announce on the server", () => {
+  test("does nothing and doesn't throw when there's no document (server rendering)", () => {
+    assert.equal(typeof document, "undefined");
+    assert.doesNotThrow(() => announceToDocument("Rendered on the server."));
   });
 });
 

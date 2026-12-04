@@ -600,11 +600,14 @@ function ProductGridSection({ section }: { section: ProductSection }) {
   );
 }
 
+// Below 22.5rem wide the tiles stack in one column: under 360px at the default 16px font, under
+// 540px when the browser's default font is 24px. Narrower than that, a half-width tile can't fit
+// "Enrichment" and its arrow, so the arrow ran off the label (docs/accessibility.md §2.4).
 const TILE_LAYOUT = [
-  "col-span-2 aspect-[4/3] lg:col-[1/7] lg:row-[1/3] lg:aspect-auto",
-  "aspect-[3/4] lg:col-[7/10] lg:row-[1] lg:aspect-auto",
-  "aspect-[3/4] lg:col-[10/13] lg:row-[1] lg:aspect-auto",
-  "col-span-2 aspect-[16/9] lg:col-[7/13] lg:row-[2] lg:aspect-auto",
+  "col-span-2 max-[22.5rem]:col-span-1 aspect-[4/3] lg:col-[1/7] lg:row-[1/3] lg:aspect-auto",
+  "aspect-[3/4] max-[22.5rem]:aspect-[4/3] lg:col-[7/10] lg:row-[1] lg:aspect-auto",
+  "aspect-[3/4] max-[22.5rem]:aspect-[4/3] lg:col-[10/13] lg:row-[1] lg:aspect-auto",
+  "col-span-2 max-[22.5rem]:col-span-1 aspect-[16/9] lg:col-[7/13] lg:row-[2] lg:aspect-auto",
 ];
 
 function CollectionTiles({ explore }: { explore: LoaderData["explore"] }) {
@@ -623,7 +626,7 @@ function CollectionTiles({ explore }: { explore: LoaderData["explore"] }) {
       />
       <ul
         role="list"
-        className="grid grid-cols-2 gap-2 lg:grid-cols-12 lg:grid-rows-[repeat(2,clamp(16.25rem,25vw,22.5rem))] lg:gap-3"
+        className="grid grid-cols-2 gap-2 max-[22.5rem]:grid-cols-1 lg:grid-cols-12 lg:grid-rows-[repeat(2,clamp(16.25rem,25vw,22.5rem))] lg:gap-3"
       >
         {explore.tiles.map((tile, index) => (
           <li key={tile.id} className={`min-w-0 ${TILE_LAYOUT[index] ?? "aspect-[3/4]"}`}>
@@ -644,7 +647,7 @@ function CollectionTiles({ explore }: { explore: LoaderData["explore"] }) {
                   sizes={
                     index === 0 || index === 3
                       ? "(min-width: 64rem) 50vw, 100vw"
-                      : "(min-width: 64rem) 25vw, 50vw"
+                      : "(max-width: 22.5rem) 100vw, (min-width: 64rem) 25vw, 50vw"
                   }
                   alt=""
                   loading="lazy"

@@ -26,7 +26,7 @@ import { createRequire } from "node:module";
 import puppeteer from "puppeteer-core";
 
 import { ANNOUNCE_CLEAR_MS, ANNOUNCE_SETTLE_MS } from "../app/lib/live-announcer.ts";
-import { BASE, launchOptions, requireRunningApp, stop } from "./a11y-browser.mjs";
+import { BASE, isLocalUrl, launchOptions, requireRunningApp, stop } from "./a11y-browser.mjs";
 
 const axeSource = fs.readFileSync(
   createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
@@ -40,7 +40,7 @@ const ANNOUNCE_WAIT_MS = ANNOUNCE_SETTLE_MS + ANNOUNCE_CLEAR_MS / 2;
 const STILL_BEFORE_ANNOUNCE_MS = 300;
 
 // These flows add to a cart and press keys, so they run against a local app only.
-if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) {
+if (!isLocalUrl(BASE)) {
   stop(
     `${BASE} isn't a local URL. These flows change a cart, so they only run against npm run dev.`,
   );

@@ -18,7 +18,15 @@ const CARD: ProductCardData = {
     nodes: [{ url: "https://cdn.shopify.com/a.jpg", altText: "Front", width: 800, height: 1000 }],
   },
   availableForSale: true,
-  variants: { nodes: [{ id: "gid://shopify/ProductVariant/1", availableForSale: true }] },
+  variants: {
+    nodes: [
+      {
+        id: "gid://shopify/ProductVariant/1",
+        availableForSale: true,
+        selectedOptions: [{ value: "Default Title" }],
+      },
+    ],
+  },
   priceRange: { minVariantPrice: money, maxVariantPrice: money },
   compareAtPriceRange: { minVariantPrice: money },
 };
@@ -47,6 +55,7 @@ test("a card missing a field the card reads, or with the wrong type, fails", () 
     { ...CARD, images: { nodes: "none" } },
     { ...CARD, images: { nodes: [{ altText: null }] } },
     { ...CARD, variants: { nodes: [{ availableForSale: true }] } },
+    { ...CARD, variants: { nodes: [{ id: "v", availableForSale: true }] } },
     { ...CARD, priceRange: { minVariantPrice: money } },
     { ...CARD, compareAtPriceRange: { minVariantPrice: { amount: 24 } } },
     { ...CARD, descriptor: { value: null } },

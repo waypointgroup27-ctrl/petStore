@@ -87,6 +87,18 @@ function hasPendingCost(pending: {
   return pending.cost ?? (pending.lines.size > 0 || pending.discountCodes.size > 0);
 }
 
+type CartState = Parameters<Parameters<typeof useCart>[0]>[0];
+
+/** True while a line, cost or discount change is in flight, so the cart shows Hydrogen's guess. */
+function hasPendingChange(state: CartState): boolean {
+  return state.pending.lines.size > 0 || hasPendingCost(state.pending);
+}
+
+/** True once nothing in the cart is in flight, revalidation included. */
+function isCartSettled(state: CartState): boolean {
+  return !hasPendingChange(state) && !("revalidating" in state && state.revalidating === true);
+}
+
 /**
  * Speaks the recorded cart change ("added", the new quantity, "removed") once the cart has been
  * busy and has settled again, from the cart drawer's region when it's open, else the page's.
@@ -94,12 +106,7 @@ function hasPendingCost(pending: {
  * its own alert explains, says nothing here.
  */
 function useCartChangeAnnouncements() {
-  const settled = useCart(
-    (state) =>
-      state.pending.lines.size === 0 &&
-      !hasPendingCost(state.pending) &&
-      !("revalidating" in state && state.revalidating === true),
-  );
+  const settled = useCart(isCartSettled);
   const lines = useCart((state) => state.data.lines.nodes);
   const total = useCart((state) => state.data.cost.totalAmount);
   const errorsUpdatedAt = useCart((state) => state.errors.lastUpdatedAt);
@@ -353,6 +360,7 @@ export function CartDrawer() {
   const totalQuantity = useCart((state) => state.data.totalQuantity);
   const cart = useCart((state) => state.data);
   const loading = useCart((state) => state.loading);
+  const changing = useCart(hasPendingChange);
   useCartChangeAnnouncements();
 
   useEffect(() => {
@@ -402,7 +410,14 @@ export function CartDrawer() {
           </button>
         </div>
         <p id="cart-drawer-summary" className="sr-only">
-          {loading ? "Loading cart" : cartSummaryMessage(totalQuantity, cart.cost.totalAmount)}
+          {/* Quick add opens the drawer before Shopify answers, when the count and total are
+              still the old ones (or Hydrogen's guess, which has no total). Its result is
+              announced once the cart settles. */}
+          {loading
+            ? "Loading cart"
+            : changing
+              ? "Updating cart"
+              : cartSummaryMessage(totalQuantity, cart.cost.totalAmount)}
         </p>
         <LiveAnnouncer />
         <CartErrorBanner className="mx-4 mb-2" focusAfterDismiss="cart-drawer-title" />

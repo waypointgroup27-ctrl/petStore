@@ -41,8 +41,10 @@ export function removedFromCartMessage(lineName: string, remainingTotal: MoneyV2
 /**
  * The cart drawer's description, read when it opens, e.g. "2 items, estimated total £78.00".
  * Without it NVDA reads every piece of text in the dialog, Shop Pay's checkout URL included.
+ * A total with no currency (a cart Shopify hasn't priced yet) would read "0.00", so it's left out.
  */
 export function cartSummaryMessage(itemCount: number, total: MoneyV2): string {
   if (itemCount <= 0) return "Your cart is empty.";
-  return `${itemCount} ${itemCount === 1 ? "item" : "items"}, estimated total ${formatPrice(total)}`;
+  const items = `${itemCount} ${itemCount === 1 ? "item" : "items"}`;
+  return total.currencyCode ? `${items}, estimated total ${formatPrice(total)}` : items;
 }

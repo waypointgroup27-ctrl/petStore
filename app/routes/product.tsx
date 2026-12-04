@@ -844,9 +844,11 @@ function AddToCart({
   const cartLines = useCart((state) => state.data.lines.nodes);
   const cartTotal = useCart((state) => state.data.cost.totalAmount);
   const errorsUpdatedAt = useCart((state) => state.errors.lastUpdatedAt);
-  // Counts adds, with the line's name and the time as they were when the shopper pressed Add.
-  // The effect below opens the cart once each result has rendered.
-  const [lastAdd, setLastAdd] = useState({ count: 0, lineName, at: 0 });
+  // Counts adds, with the line's name and the time the shopper pressed Add. The effect below
+  // opens the cart once each result has rendered. The time is taken in beforeSubmit: Hydrogen
+  // calls afterSubmit only once the cart has answered, after any error or warning was recorded,
+  // so a time taken then would make failedSince miss them.
+  const [lastAdd, setLastAdd] = useState({ count: 0, lineName, at: 0, pressedAt: 0 });
   const handledAdds = useRef(0);
 
   useEffect(() => {
@@ -881,10 +883,20 @@ function AddToCart({
       <form
         {...formProps({
           beforeSubmit: (event) => {
-            if (unavailable) event.preventDefault();
+            if (unavailable) {
+              event.preventDefault();
+              return;
+            }
+            // React runs this update while it handles the press, long before the cart answers.
+            setLastAdd((last) => ({ ...last, pressedAt: Date.now() }));
           },
           afterSubmit: () =>
-            setLastAdd((last) => ({ count: last.count + 1, lineName, at: Date.now() })),
+            setLastAdd((last) => ({
+              count: last.count + 1,
+              lineName,
+              at: last.pressedAt,
+              pressedAt: last.pressedAt,
+            })),
         })}
         id="product-form"
       >

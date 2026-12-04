@@ -1,7 +1,7 @@
 // Shared set-up for the accessibility scripts (`a11y-check.mjs`, `a11y-keyboard.mjs`): which
 // storefront to test, finding Chrome, and stopping with a clear message.
 //
-//   A11Y_BASE_URL  storefront to test (default http://localhost:5173)
+//   A11Y_BASE_URL  storefront to test, local URLs only (default http://localhost:5173)
 //   CHROME_PATH    Chrome, Chromium or Edge binary (auto-detected if unset)
 import fs from "node:fs";
 
@@ -27,6 +27,14 @@ const CHROME_CANDIDATES = {
     "/usr/bin/chromium-browser",
   ],
 };
+
+/**
+ * Whether `url` is a local dev server (http on localhost or 127.0.0.1). The scripts that add to a
+ * cart or press keys run only there, so they never touch the live shop.
+ */
+export function isLocalUrl(url) {
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(url);
+}
 
 /** Prints the message and exits with a failure. */
 export function stop(message) {
