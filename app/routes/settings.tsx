@@ -224,7 +224,7 @@ function SchemePreview({ swatches }: { swatches: (typeof COLOUR_SCHEMES)[number]
       </span>
       <span className="flex items-end justify-between gap-2">
         <span
-          className="shrink-0 rounded-[2px] px-2 py-1.5 text-[0.6875rem] font-semibold whitespace-nowrap"
+          className="shrink-0 rounded-[2px] px-2 py-1.5 text-xs font-semibold whitespace-nowrap"
           style={{ background: swatches.button, color: swatches.buttonText }}
         >
           Shop now
