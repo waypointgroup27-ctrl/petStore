@@ -42,7 +42,7 @@ function ErrorPage({ kind, actions }: { kind: RouteErrorKind; actions?: ReactNod
         </p>
         {actions}
         <nav aria-label="Suggested pages" className="mt-10">
-          <ul role="list" className="flex flex-wrap gap-x-8 gap-y-4">
+          <ul role="list" className="flex flex-wrap gap-x-8 gap-y-1">
             {SUGGESTIONS.map((item) => (
               <li key={item.to}>
                 <Link to={item.to} className="pw-link-arrow text-on-surface">

@@ -94,7 +94,7 @@ function QuickAdd({ product }: { product: ProductCardData }) {
   const variants = product.variants.nodes;
   const singleVariant = variants.length === 1 ? variants[0] : null;
   const buttonClass =
-    "pw-quick-add bg-surface text-on-surface hover:bg-surface-secondary focus-visible:outline-accent absolute end-2.5 bottom-2.5 z-10 inline-flex size-10 cursor-pointer items-center justify-center rounded-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[opacity,background-color]";
+    "pw-quick-add bg-surface text-on-surface hover:bg-surface-secondary focus-visible:outline-accent absolute end-2 bottom-2 z-10 inline-flex size-12 cursor-pointer items-center justify-center rounded-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[opacity,background-color]";
 
   if (!product.availableForSale) return null;
 
@@ -198,7 +198,7 @@ export function ProductCard({ product, eager = false, priority = false }: Produc
         <h3 className="text-on-surface text-base leading-snug">
           <Link
             to={`/products/${product.handle}`}
-            className="card-link text-on-surface no-underline"
+            className="card-link text-on-surface wrap-anywhere no-underline"
             prefetch="intent"
           >
             {product.title}

@@ -22,7 +22,7 @@ export function PaymentMethodIcon({ method }: { method: PaymentMethodLabel }) {
       title={method}
       width={38}
       height={24}
-      className="block h-6 w-[38px]"
+      className="block h-6 w-9.5"
       // An SSR image can fail before hydration attaches onError, so also check on mount.
       ref={(img) => {
         if (img?.complete && img.naturalWidth === 0) setFailedSrc(src);

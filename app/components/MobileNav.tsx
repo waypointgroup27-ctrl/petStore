@@ -48,11 +48,11 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
             type="button"
             commandfor={MOBILE_NAV_DRAWER_ID}
             command="close"
-            className="button-icon focus-visible:outline-accent -me-2 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="button-icon focus-visible:outline-accent -me-3 inline-flex size-icon-target cursor-pointer items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             aria-label="Close menu"
             onClick={() => closeMobileNavDrawer()}
           >
-            <img src="/icons/icon-x.svg" alt="" className="size-5" aria-hidden="true" />
+            <img src="/icons/icon-x.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-4 py-2">
@@ -117,14 +117,14 @@ export function MobileNavTrigger() {
       type="button"
       commandfor={MOBILE_NAV_DRAWER_ID}
       command="show-modal"
-      className="button-icon focus-visible:outline-accent inline-flex h-11 w-11 cursor-pointer items-center justify-center gap-2 rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
+      className="button-icon focus-visible:outline-accent inline-flex size-icon-target cursor-pointer items-center justify-center gap-2 rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
       aria-label="Menu"
       aria-controls={MOBILE_NAV_DRAWER_ID}
       aria-haspopup="dialog"
       data-testid="nav-trigger"
       onClick={() => openDialogFallback(MOBILE_NAV_DRAWER_ID)}
     >
-      <img src="/icons/icon-menu.svg" alt="" className="size-5" aria-hidden="true" />
+      <img src="/icons/icon-menu.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
     </button>
   );
 }

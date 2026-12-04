@@ -62,7 +62,7 @@ export function CartErrorBanner({
         </div>
         <button
           type="button"
-          className="button-ghost focus-visible:outline-accent rounded px-2 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="button-ghost focus-visible:outline-accent inline-flex min-h-11 min-w-11 items-center justify-center rounded px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
           onClick={() => {
             document.getElementById(focusAfterDismiss)?.focus();
             setDismissal(dismissCartBannerMessages(dismissal, messages));
@@ -175,7 +175,10 @@ export function CartLineItem({
       <div className="min-w-0 flex-1">
         <p className="type-body-sm text-on-surface font-medium">
           {product?.handle ? (
-            <Link to={`/products/${product.handle}`} className="text-on-surface no-underline">
+            <Link
+              to={`/products/${product.handle}`}
+              className="text-on-surface inline-flex min-h-11 items-center no-underline"
+            >
               {product.title ?? merchandise?.title ?? "Product"}
             </Link>
           ) : (
@@ -209,14 +212,14 @@ export function CartLineItem({
               <button
                 type="submit"
                 {...register("decrease")}
-                className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+                className="text-on-surface-secondary hover:text-on-surface inline-flex size-12 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
                 aria-label={`Decrease quantity for ${lineName}`}
               >
-                <img src="/icons/icon-minus.svg" alt="" className="size-4" aria-hidden="true" />
+                <img src="/icons/icon-minus.svg" alt="" className="size-5" aria-hidden="true" />
               </button>
               <input
                 {...register("quantity", { value: line.quantity, interactive: true })}
-                className={`number-reset text-on-surface h-11 w-12 rounded-none border-0 bg-transparent p-0 text-center text-sm ${pending ? "opacity-50" : ""}`}
+                className={`number-reset text-on-surface h-12 w-12 rounded-none border-0 bg-transparent p-0 text-center text-sm ${pending ? "opacity-50" : ""}`}
                 aria-label={`Quantity for ${lineName}`}
                 aria-describedby={lineError?.userErrors.length ? errorId : undefined}
                 aria-invalid={lineError?.userErrors.length ? true : undefined}
@@ -224,17 +227,17 @@ export function CartLineItem({
               <button
                 type="submit"
                 {...register("increase")}
-                className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+                className="text-on-surface-secondary hover:text-on-surface inline-flex size-12 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
                 aria-label={`Increase quantity for ${lineName}`}
               >
-                <img src="/icons/icon-plus.svg" alt="" className="size-4" aria-hidden="true" />
+                <img src="/icons/icon-plus.svg" alt="" className="size-5" aria-hidden="true" />
               </button>
             </div>
           )}
           <button
             type="submit"
             {...register("remove")}
-            className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center rounded motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+            className="text-on-surface-secondary hover:text-on-surface inline-flex size-12 items-center justify-center rounded motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
             aria-label={`Remove ${lineName}`}
           >
             <img src="/icons/icon-trash.svg" alt="" className="size-5" aria-hidden="true" />
@@ -375,11 +378,11 @@ export function CartDrawer() {
               type="button"
               commandfor={CART_DRAWER_ID}
               command="close"
-              className="button-icon focus-visible:outline-accent inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
+              className="button-icon focus-visible:outline-accent inline-flex size-icon-target cursor-pointer items-center justify-center rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
               aria-label="Close"
               onClick={() => closeCartDrawer()}
             >
-              <img src="/icons/icon-x.svg" alt="" className="size-5" aria-hidden="true" />
+              <img src="/icons/icon-x.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
             </button>
           </div>
           <CartErrorBanner className="mx-4 mb-2" focusAfterDismiss="cart-drawer-title" />

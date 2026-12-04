@@ -12,7 +12,7 @@ interface Announcement {
 const ANNOUNCEMENTS: Announcement[] = [{ content: <>Thoughtful essentials for happier pets.</> }];
 
 const barLink =
-  "text-on-inverse inline-flex min-h-6 cursor-pointer items-center font-medium underline underline-offset-2 hover:no-underline";
+  "text-on-inverse inline-flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-2 hover:no-underline";
 
 /**
  * While this browser previews design settings, the bar says so and offers a way back,

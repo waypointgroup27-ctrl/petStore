@@ -294,6 +294,8 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
    - structure: one h1, heading order, one `<main>`, named navs, alt attributes, lang, title
    - a keyboard sweep: every tab stop must look visibly different focused than unfocused
    - a 320px reflow check
+   - target sizes: a 44×44 hit-tested square on every target (48×48 for icon buttons), including in the open phone menu
+   - large text and text spacing: no sideways scroll with the browser font at 24px (390px) and 32px (1440px), or with the 1.4.12 overrides
 
    `KNOWN_NO_FOCUS_RING` in the script lists temporary exceptions, each with a reason and a fix.
    Never add one to get a pass. Fix the issue instead, and remove the entry when it's fixed (the script warns about unused entries).
