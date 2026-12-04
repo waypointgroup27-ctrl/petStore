@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { useCart, useCartForm } from "~/lib/cart";
 import { recordCartChange } from "~/lib/cart-announcements";
+import { cartLineName } from "~/lib/cart-line";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { compareMoney, formatPrice } from "~/lib/money";
@@ -37,6 +38,9 @@ export const PRODUCT_CARD_FRAGMENT = /* @__PURE__ */ gql(`
       nodes {
         id
         availableForSale
+        selectedOptions {
+          value
+        }
       }
     }
     priceRange {
@@ -126,8 +130,15 @@ function QuickAdd({ product }: { product: ProductCardData }) {
           if (busy) event.preventDefault();
         },
         afterSubmit: () => {
-          // The cart drawer announces "<product> added to your cart." once the add settles.
-          recordCartChange({ kind: "added", lineName: product.title });
+          // The cart drawer announces "<product>, <option> added to your cart." once the add
+          // settles, naming the line as the drawer's own messages do.
+          recordCartChange({
+            kind: "added",
+            lineName: cartLineName(
+              product.title,
+              singleVariant.selectedOptions.map((option) => option.value),
+            ),
+          });
           openCartDrawer();
         },
       })}

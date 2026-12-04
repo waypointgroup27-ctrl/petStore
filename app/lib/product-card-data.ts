@@ -53,7 +53,14 @@ const PRODUCT_CARD_FIELDS: Record<string, Check> = {
     }),
   ),
   availableForSale: isBoolean,
-  variants: isNodes((value) => hasFields(value, { id: isString, availableForSale: isBoolean })),
+  variants: isNodes((value) =>
+    hasFields(value, {
+      id: isString,
+      availableForSale: isBoolean,
+      selectedOptions: (options) =>
+        Array.isArray(options) && options.every((option) => hasFields(option, { value: isString })),
+    }),
+  ),
   priceRange: (value) => hasFields(value, { minVariantPrice: isMoney, maxVariantPrice: isMoney }),
   compareAtPriceRange: (value) => hasFields(value, { minVariantPrice: isMoney }),
 };

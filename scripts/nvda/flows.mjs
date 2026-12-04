@@ -10,8 +10,8 @@
 // - Cart and newsletter failures are forced in the browser. Every newsletter request is
 //   answered here, so no sign-up reaches the server. Nothing goes near checkout.
 //
-// Set-up, once, outside the repo:
-//   npm i @guidepup/guidepup@0.40.0 @guidepup/setup@0.29.3 && npx guidepup install nvda
+// Set-up, once, outside the repo: copy scripts/nvda/tools/package.json and package-lock.json there, then
+//   npm ci && npx guidepup install nvda
 // Run:
 //   GUIDEPUP_DIR=<that folder> node scripts/nvda/flows.mjs http://localhost:5173 <out-prefix> [flows]
 // Writes <out-prefix>.json (every step and every speech event) and <out-prefix>.md (a table per
@@ -26,11 +26,11 @@ import { fileURLToPath } from "node:url";
 
 import puppeteer from "puppeteer-core";
 
-import { findChrome, stop } from "../a11y-browser.mjs";
+import { findChrome, isLocalUrl, stop } from "../a11y-browser.mjs";
 
 const [BASE = "http://localhost:5173", OUT = "nvda-run", only] = process.argv.slice(2);
 const ONLY = only?.split(",");
-if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) stop("Local URLs only.");
+if (!isLocalUrl(BASE)) stop("Local URLs only.");
 if (process.platform !== "win32") stop("NVDA runs on Windows only.");
 if (!process.env.GUIDEPUP_DIR) stop("Set GUIDEPUP_DIR to the folder where guidepup is installed.");
 

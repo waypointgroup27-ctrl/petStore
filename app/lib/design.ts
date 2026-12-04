@@ -497,7 +497,7 @@ export type HeroStyleId = OptionId<typeof HERO_STYLES>;
 export type SchemeTone = OptionId<typeof SCHEME_TONES>;
 export type FontGroupId = OptionId<typeof FONT_GROUPS>;
 
-/** A logo option's "PAWVEN" outline (see wordmarks.generated.ts). */
+/** A logo option's "SKYE & YOGI" outline (see wordmarks.generated.ts). */
 export type WordmarkOutline = { viewBox: string; d: string };
 export type WordmarkOutlines = Partial<Record<LogoFontId, WordmarkOutline>>;
 

@@ -1,0 +1,9 @@
+{
+  "name": "nvda-tools",
+  "private": true,
+  "description": "NVDA and guidepup for scripts/nvda/flows.mjs. Install a copy outside the repo with `npm ci` (docs/accessibility.md §6.3); it isn't a dependency of the storefront.",
+  "dependencies": {
+    "@guidepup/guidepup": "0.40.0",
+    "@guidepup/setup": "0.29.3"
+  }
+}

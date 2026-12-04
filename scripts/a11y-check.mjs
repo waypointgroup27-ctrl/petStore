@@ -17,7 +17,7 @@
 // Passing it is the floor, not proof: the manual keyboard and screen-reader checks in
 // ENGINEERING.md §6 still apply.
 //
-//   A11Y_BASE_URL  storefront to test (default http://localhost:5173)
+//   A11Y_BASE_URL  storefront to test, local URLs only (default http://localhost:5173)
 //   CHROME_PATH    Chrome, Chromium or Edge binary (auto-detected if unset)
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -25,7 +25,7 @@ import os from "node:os";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
 
-import { BASE, launchOptions, requireRunningApp } from "./a11y-browser.mjs";
+import { BASE, isLocalUrl, launchOptions, requireRunningApp, stop } from "./a11y-browser.mjs";
 
 const axeSource = fs.readFileSync(
   createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
@@ -39,6 +39,12 @@ const MAX_TAB_STOPS = 250;
 // Entries look like { selector: "#id", reason: "What it is. Fix: how" }.
 const KNOWN_NO_FOCUS_RING = [];
 
+// The cart views add a product to a cart, so this runs against a local app only.
+if (!isLocalUrl(BASE)) {
+  stop(
+    `${BASE} isn't a local URL. These checks add to a cart, so they only run against npm run dev.`,
+  );
+}
 await requireRunningApp();
 const browser = await puppeteer.launch(launchOptions());
 

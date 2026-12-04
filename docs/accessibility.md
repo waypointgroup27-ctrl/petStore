@@ -530,12 +530,14 @@ p {
 
 `scripts/nvda/flows.mjs` drives Chrome with Puppeteer and NVDA with [guidepup](https://www.guidepup.dev/). It records everything NVDA says, including live-region speech that no key asked for, and the speech NVDA cancels. Run it before a release, and for any change to forms, dialogs, the cart, variant pickers or navigation.
 
-**Set-up, once, in a scratch folder outside the repo** (portable NVDA, no admin rights needed):
+**Set-up, once, in a scratch folder outside the repo** (portable NVDA, no admin rights needed). Install from the lockfile in `scripts/nvda/tools`, so every package is the version CI uses:
 
 ```sh
-npm i @guidepup/guidepup@0.40.0 @guidepup/setup@0.29.3
-npx guidepup install nvda
+cp scripts/nvda/tools/package.json scripts/nvda/tools/package-lock.json <scratch folder>/
+cd <scratch folder> && npm ci && npx guidepup install nvda
 ```
+
+To update guidepup, change the versions in `scripts/nvda/tools/package.json` and regenerate the lockfile there with `npm install --package-lock-only --before <a date a month ago>`, so nothing in it is newer than ENGINEERING.md §8 allows.
 
 **Without a Windows PC to hand, run it in CI.** The "Screen reader (NVDA)" workflow (`.github/workflows/nvda.yml`) does the same on a GitHub Windows runner, against a dev server on the runner. Start it from Actions › Screen reader (NVDA) › Run workflow. It also runs on pull requests that change `scripts/nvda/`. The report is in the job summary and the `nvda-run` artifact. The runner's desktop has nothing else on it, so nothing can steal the foreground.
 

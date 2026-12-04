@@ -76,12 +76,28 @@ describe("cart change messages", () => {
     );
   });
 
+  test("an error in the same millisecond the change started counts as its failure", () => {
+    const sameMoment = { ...cart, errorsUpdatedAt: at };
+    assert.equal(
+      cartChangeMessage({ kind: "added", lineName: "Harness", at }, sameMoment, at + 500),
+      null,
+    );
+  });
+
   test("an error from before the change doesn't silence it", () => {
     const earlier = { ...cart, errorsUpdatedAt: at - 1 };
     assert.ok(cartChangeMessage({ kind: "added", lineName: "Harness", at }, earlier, at + 500));
   });
 
   test("a stale change is dropped rather than announced late", () => {
+    assert.ok(
+      cartChangeMessage(
+        { kind: "added", lineName: "Harness", at },
+        cart,
+        at + CART_CHANGE_STALE_MS,
+      ),
+      "exactly at the limit it's still announced",
+    );
     assert.equal(
       cartChangeMessage(
         { kind: "added", lineName: "Harness", at },
@@ -118,5 +134,11 @@ describe("cart message copy", () => {
     assert.equal(cartSummaryMessage(0, total), "Your cart is empty.");
     assert.equal(cartSummaryMessage(1, total), "1 item, estimated total £78.00");
     assert.equal(cartSummaryMessage(3, total), "3 items, estimated total £78.00");
+  });
+
+  test("a total with no currency yet is left out, never read as 0.00", () => {
+    // Hydrogen's optimistic version of a brand-new cart has an empty currency code.
+    const unpriced = { amount: "0.0", currencyCode: "" as "GBP" };
+    assert.equal(cartSummaryMessage(1, unpriced), "1 item");
   });
 });
