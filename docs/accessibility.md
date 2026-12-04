@@ -593,6 +593,23 @@ The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` e
 
 **Report** a table per screen (key | expected | observed | pass/fail), the phrases quoted exactly, and what you couldn't test (VoiceOver, TalkBack, JAWS) and why.
 
+### 6.4 VoiceOver, scripted (macOS, in CI)
+
+`scripts/voiceover/flows.mjs` drives VoiceOver with [guidepup](https://www.guidepup.dev/) and WebKit, Safari's engine, with Playwright. It runs only on macOS, and it sends real keystrokes, so run it through the **"Screen reader (VoiceOver)"** workflow (`.github/workflows/voiceover.yml`) on a GitHub macOS runner, not on a Mac someone is using. Start it from Actions › Screen reader (VoiceOver) › Run workflow. It also runs on pull requests that change `scripts/voiceover/`. The report is in the job summary and the `voiceover-run` artifact.
+
+- **The tools** come from the lockfile in `scripts/voiceover/tools`. Update them as 6.3 says for NVDA.
+- **What VoiceOver said:** each step records the phrases guidepup captures for the key, then polls VoiceOver's last phrase for a few seconds. That catches live-region speech that no key asked for, such as "added to your cart".
+- **Newsletter requests** are answered in the browser, so no sign-up reaches the server. It never goes near checkout.
+- **Checks are on words, not exact phrases,** because VoiceOver's wording ("web dialog", "dimmed") differs from NVDA's. Read the quoted phrases in the report, not only pass and fail.
+
+**What it checks:**
+
+- **The product page and cart:** the first heading is the product name; Add to cart is a button; Enter opens the cart and "<product> added to your cart." is spoken; Increase gives "quantity 2"; Remove gives "removed"; Escape returns to Add to cart.
+- **The menu and search (1024px wide):** Menu is a button; Enter opens the Menu dialog and Escape returns to Menu; the search dialog opens, typing announces the number of suggestions, and Escape returns to Search.
+- **The newsletter form:** an empty submit speaks "Please enter your email address."; a success speaks its message.
+
+**Not covered:** VoiceOver on iOS (the CI runner can't run it). WebKit with VoiceOver on macOS is the closest automated stand-in; a person with an iPhone still needs to swipe through once before a big release (ENGINEERING.md §6).
+
 ## Sources
 
 All fetched with `curl` on 3 December 2026.

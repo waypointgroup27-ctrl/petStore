@@ -29,7 +29,7 @@ If a request conflicts with a rule here, say so before you start, not after.
 | `app/components/*.tsx` | UI components (PascalCase, named exports). GraphQL fragments live with the component that renders them |
 | `app/app.css`, `app/tokens.css` | Tailwind, the brand layer, the colour schemes, focus rings |
 | `__test__/*.test.ts` | Tests (`node:test`) |
-| `scripts/` | `check.mjs` (everything CI runs), `a11y-check.mjs` and `a11y-keyboard.mjs` (automated accessibility), `nvda/` (the scripted NVDA run, docs/accessibility.md §6.3) |
+| `scripts/` | `check.mjs` (everything CI runs), `a11y-check.mjs` and `a11y-keyboard.mjs` (automated accessibility), `nvda/` and `voiceover/` (the scripted NVDA and VoiceOver runs, docs/accessibility.md §6.3 and §6.4) |
 | `.claude/skills/` | Project skills (see §10) |
 
 Content (homepage, menus, product copy, design defaults) lives in Shopify admin, not code.
@@ -69,6 +69,8 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
 - `.github/workflows/oxygen-deployment-1000186713.yml` deploys pushes to `main` and `staging` only.
 - `.github/workflows/nvda.yml` ("Screen reader (NVDA)") runs `scripts/nvda/flows.mjs` on a Windows runner: by hand before a release,
   and on PRs that change the NVDA script. It isn't a required check.
+- `.github/workflows/voiceover.yml` ("Screen reader (VoiceOver)") runs `scripts/voiceover/flows.mjs` with WebKit on a macOS runner,
+  the same way. It isn't a required check either.
 - `.github/workflows/checks.yml` runs on PRs:
   - "Typecheck, test, build" (`npm run check`) on every PR.
   - On PRs into `main`, it also runs "Main accepts staging only" and "Accessibility". The Accessibility job runs `npm run a11y` against a dev server, using the Storefront API secrets stored in GitHub.
@@ -308,7 +310,8 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 2. Manual keyboard pass on the page you changed. Unplug the mouse mindset: reach and use every control,
    watch the focus ring, open and close every dialog with the keyboard, and confirm focus returns.
 3. Screen reader, before a release and for any change to forms, dialogs, the cart, variant pickers or navigation.
-   - **VoiceOver, macOS (Safari):**
+   - **VoiceOver, macOS (Safari):** the "Screen reader (VoiceOver)" workflow runs the main flows with WebKit and records every
+     phrase (docs/accessibility.md §6.4). By hand:
      1. Cmd+F5 to start. VO means Ctrl+Option.
      2. VO+U opens the rotor. Check the Headings list (one h1, sensible order), Landmarks (banner, navigation, main, contentinfo) and Links (no "click here", no duplicates without context).
      3. Tab to the variant picker, change a size, and hear the new price.
