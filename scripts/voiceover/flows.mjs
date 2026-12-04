@@ -46,18 +46,43 @@ const WEBKIT_APP_ID = "org.webkit.Playwright";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const steps = [];
 
-/** Polls VoiceOver's last phrase for `ms` and returns each new phrase once, in order. */
-async function listen(ms) {
+/**
+ * Starts polling VoiceOver's last phrase, from before the key is pressed, so a phrase spoken the
+ * moment focus lands ("Add to cart, button") isn't mistaken for the starting point. Returns
+ * `stop()`, which resolves to each new phrase once, in order.
+ */
+async function startListening() {
   const heard = [];
   let last = await lastSpokenPhrase().catch(() => "");
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    await sleep(250);
-    const now = await lastSpokenPhrase().catch(() => last);
-    if (now && now !== last) heard.push(now);
-    last = now;
-  }
-  return heard;
+  let running = true;
+  const polling = (async () => {
+    while (running) {
+      await sleep(150);
+      const now = await lastSpokenPhrase().catch(() => last);
+      if (now && now !== last) heard.push(now);
+      last = now;
+    }
+  })();
+  return async () => {
+    running = false;
+    await polling;
+    return heard;
+  };
+}
+
+/** VoiceOver's usage hints ("You are currently on a button. To click…") say nothing about the page. */
+const isHint = (phrase) => /^you are currently on /i.test(phrase);
+
+/** What the page shows that a step should have changed: the open dialog, and live-region text. */
+async function pageState(page) {
+  return page.evaluate(() => {
+    const dialog = document.querySelector("dialog[open]")?.id || "none";
+    const live = [...document.querySelectorAll('[role="status"], [role="alert"]')]
+      .map((el) => el.textContent.replace(/\s+/g, " ").trim())
+      .filter(Boolean)
+      .slice(0, 3);
+    return `dialog: ${dialog}${live.length ? `; live: ${live.join(" / ")}` : ""}`;
+  });
 }
 
 /** What has keyboard focus, as "role/tag: name". */
@@ -80,26 +105,32 @@ async function focusOf(page) {
  */
 async function step(page, screen, key, expected, act, check, listenMs = 2500) {
   await voiceOver.clearSpokenPhraseLog();
+  const stopListening = await startListening();
   let error = "";
   try {
     await act();
   } catch (cause) {
     error = String(cause?.message ?? cause).split("\n")[0];
   }
+  await sleep(listenMs);
+  const later = await stopListening();
   const captured = await voiceOver.spokenPhraseLog().catch(() => []);
-  const later = await listen(listenMs);
   const phrases = [];
   for (const phrase of [...captured, ...later]) {
     const tidy = String(phrase).replace(/\s+/g, " ").trim();
-    if (tidy && phrases.at(-1) !== tidy) phrases.push(tidy);
+    if (tidy && !phrases.includes(tidy)) phrases.push(tidy);
   }
-  const text = phrases.join(" | ").toLowerCase();
+  const text = phrases
+    .filter((phrase) => !isHint(phrase))
+    .join(" | ")
+    .toLowerCase();
   const focus = await focusOf(page).catch(() => "unknown");
+  const state = await pageState(page).catch(() => "unknown");
   const pass = !error && check(text);
-  steps.push({ screen, key, expected, phrases, focus, pass, error });
+  steps.push({ screen, key, expected, phrases, focus, state, pass, error });
   console.log(`${pass ? "✔" : "✖"} [${screen}] ${key}: ${expected}`);
   console.log(`    heard: ${phrases.join(" | ") || "(nothing)"}`);
-  console.log(`    focus: ${focus}${error ? `\n    error: ${error}` : ""}`);
+  console.log(`    focus: ${focus}; ${state}${error ? `\n    error: ${error}` : ""}`);
   return text;
 }
 
@@ -159,9 +190,9 @@ async function productAndCart(context) {
   await step(
     page,
     screen,
-    "Enter",
+    "VO+Space",
     'the cart dialog opens and "<product> added to your cart." is spoken',
-    () => voiceOver.press("Enter"),
+    () => voiceOver.act(),
     (text) => text.includes("cart") && text.includes("added to your cart"),
     8000,
   );
@@ -175,9 +206,9 @@ async function productAndCart(context) {
   await step(
     page,
     screen,
-    "Enter",
+    "VO+Space",
     'the new quantity is spoken: "…, quantity 2. Estimated total …"',
-    () => voiceOver.press("Enter"),
+    () => voiceOver.act(),
     has("quantity 2"),
     8000,
   );
@@ -191,9 +222,9 @@ async function productAndCart(context) {
   await step(
     page,
     screen,
-    "Enter",
+    "VO+Space",
     'the removal is spoken: "… removed. Your cart is empty."',
-    () => voiceOver.press("Enter"),
+    () => voiceOver.act(),
     has("removed"),
     8000,
   );
@@ -224,9 +255,9 @@ async function menuAndSearch(context) {
   await step(
     page,
     screen,
-    "Enter",
+    "VO+Space",
     "the Menu dialog opens with focus inside it",
-    () => voiceOver.press("Enter"),
+    () => voiceOver.act(),
     (text) => text.includes("menu") && (text.includes("dialog") || text.includes("close")),
     3000,
   );
@@ -248,9 +279,9 @@ async function menuAndSearch(context) {
   await step(
     page,
     screen,
-    "Enter",
+    "VO+Space",
     "the search dialog opens with focus in the search field",
-    () => voiceOver.press("Enter"),
+    () => voiceOver.act(),
     has("search"),
     3000,
   );
@@ -355,12 +386,12 @@ for (const screen of [...new Set(steps.map((s) => s.screen))]) {
   lines.push(
     `## ${screen}`,
     "",
-    "| Key | Expected | Heard | Focus | Result |",
+    "| Key | Expected | Heard | Focus and page | Result |",
     "| --- | --- | --- | --- | --- |",
   );
   for (const s of steps.filter((x) => x.screen === screen))
     lines.push(
-      `| ${cell(s.key)} | ${cell(s.expected)} | ${cell(s.phrases.join(" / ") || "(nothing)")}${s.error ? ` (error: ${cell(s.error)})` : ""} | ${cell(s.focus)} | ${s.pass ? "pass" : "FAIL"} |`,
+      `| ${cell(s.key)} | ${cell(s.expected)} | ${cell(s.phrases.join(" / ") || "(nothing)")}${s.error ? ` (error: ${cell(s.error)})` : ""} | ${cell(s.focus)}; ${cell(s.state ?? "")} | ${s.pass ? "pass" : "FAIL"} |`,
     );
   lines.push("");
 }

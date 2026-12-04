@@ -600,12 +600,13 @@ The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` e
 - **The tools** come from the lockfile in `scripts/voiceover/tools`. Update them as 6.3 says for NVDA.
 - **What VoiceOver said:** each step records the phrases guidepup captures for the key, then polls VoiceOver's last phrase for a few seconds. That catches live-region speech that no key asked for, such as "added to your cart".
 - **Newsletter requests** are answered in the browser, so no sign-up reaches the server. It never goes near checkout.
+- **Each step also records the open dialog and any live-region text,** so the report tells "nothing was said" apart from "nothing happened". VoiceOver's usage hints ("You are currently on a button…") are kept in the log but ignored by the checks.
 - **Checks are on words, not exact phrases,** because VoiceOver's wording ("web dialog", "dimmed") differs from NVDA's. Read the quoted phrases in the report, not only pass and fail.
 
 **What it checks:**
 
-- **The product page and cart:** the first heading is the product name; Add to cart is a button; Enter opens the cart and "<product> added to your cart." is spoken; Increase gives "quantity 2"; Remove gives "removed"; Escape returns to Add to cart.
-- **The menu and search (1024px wide):** Menu is a button; Enter opens the Menu dialog and Escape returns to Menu; the search dialog opens, typing announces the number of suggestions, and Escape returns to Search.
+- **The product page and cart:** the first heading is the product name; Add to cart is a button; VO+Space on it opens the cart and "<product> added to your cart." is spoken; VO+Space on Increase gives "quantity 2" and on Remove gives "removed"; Escape returns to Add to cart. Buttons are pressed with VO+Space, as VoiceOver users do.
+- **The menu and search (1024px wide):** Menu is a button; VO+Space opens the Menu dialog and Escape returns to Menu; the search dialog opens, typing announces the number of suggestions, and Escape returns to Search.
 - **The newsletter form:** an empty submit speaks "Please enter your email address."; a success speaks its message.
 
 **Not covered:** VoiceOver on iOS (the CI runner can't run it). WebKit with VoiceOver on macOS is the closest automated stand-in; a person with an iPhone still needs to swipe through once before a big release (ENGINEERING.md §6).
