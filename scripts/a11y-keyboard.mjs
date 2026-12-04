@@ -124,13 +124,20 @@ async function open(path, width, { setup } = {}) {
     else document.addEventListener("DOMContentLoaded", start);
   });
   await page.goto(BASE + path, { waitUntil: "networkidle0", timeout: 90_000 });
-  // Shopify's cookie banner comes first in the page and isn't part of these flows. With it
-  // removed, Chrome's Tab starting point is left inside the removed banner and the next Tab does
-  // nothing, so spend that press here, then put focus back on the page.
+  // Shopify's cookie banner (shown only where consent applies) comes first in the page and isn't
+  // part of these flows. With it removed, Chrome's Tab starting point is left inside the removed
+  // banner and the next Tab does nothing, so spend that press here. Flows start from a control
+  // they focus themselves, never from wherever Tab happens to start.
   await page.bringToFront();
-  await page.evaluate(() => document.querySelector("#shopify-pc__banner")?.remove());
-  await page.keyboard.press("Tab");
-  await page.evaluate(() => document.activeElement?.blur());
+  const hadBanner = await page.evaluate(() => {
+    const banner = document.querySelector("#shopify-pc__banner");
+    banner?.remove();
+    return Boolean(banner);
+  });
+  if (hadBanner) {
+    await page.keyboard.press("Tab");
+    await page.evaluate(() => document.activeElement?.blur());
+  }
   await sleep(500);
   return page;
 }
@@ -272,12 +279,25 @@ async function findProduct() {
 async function mobileMenu() {
   startScreen("Mobile menu (390px)");
   const page = await open("/", 390);
-  const skip = await tabTo(page, (f) => /skip to content/i.test(f.name), 2);
+  // The first stop in the page's tab order (Shopify's cookie banner is removed above).
+  const first = await page.evaluate(() => {
+    const stop = [
+      ...document.querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex]"),
+    ].find(
+      (el) =>
+        el.tabIndex >= 0 &&
+        !el.closest("dialog:not([open]), [inert]") &&
+        !el.matches(":disabled") &&
+        el.checkVisibility(),
+    );
+    stop?.focus();
+    return stop?.textContent?.trim() ?? "";
+  });
   record(
-    "Tab",
-    "From the top of the page, the skip link comes first",
-    skip ? describe(skip) : "not reached",
-    Boolean(skip),
+    "(order)",
+    "The skip link is the first stop in the page",
+    JSON.stringify(first),
+    /skip to content/i.test(first),
   );
   await step(page, "Tab", "Menu button", (f) => f.role === "button" && f.name === "Menu");
   await step(
