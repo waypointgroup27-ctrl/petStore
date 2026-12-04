@@ -330,7 +330,10 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
 - Use `type` and `autocomplete` (`email`).
 - Errors are text, near the field, tied with `aria-describedby`, announced with `role="alert"`, and say how to fix them.
 - Success is `role="status"`.
-- Never disable a focused button. Use `aria-disabled` and guard the handler (ENGINEERING.md §6).
+- **Tie only the field's own error to it.** A result that isn't about the field (a server failure, a success) is spoken by its live region alone. When NVDA's focus was in the field, a live region that also described the field was read twice.
+- **Check the field yourself, with `noValidate` on the form.** Chrome's validation bubble disappears after a few seconds, so the error isn't left on screen in words. After a failed submit, NVDA also read the bubble's message again on every keystroke. Show your own message in the `role="alert"` under the field, set `aria-invalid`, and keep focus in the field (`NewsletterForm.tsx`). Without JavaScript the server checks it.
+- **A repeat of the same message must still change the region,** or it isn't read again. The newsletter form adds a no-break space on every other submit.
+- Never disable a focused button. Use `aria-disabled` and guard the handler (ENGINEERING.md §6). NVDA then says "unavailable" while it's busy, and focus stays put.
 
 ### 5.9 Dialogs and drawers (WAI-ARIA APG: Dialog (Modal))
 
@@ -339,11 +342,24 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
 - **Tab and Shift+Tab** wrap inside the dialog. **Escape** closes it.
 - **On close,** focus returns to the trigger.
 - **Name** the dialog with `aria-labelledby` pointing at its visible heading.
+- **Describe it, or keep its loose text in landmarks.**
+  - When a dialog opens, NVDA reads its description. If it has none, NVDA reads every piece of text and every link in it that isn't in a landmark, list or control.
+  - In the cart drawer, that meant the total, the tax note, "Checkout Checkout" and Shop Pay's checkout URL, read out letter by letter.
+  - So the cart has `aria-describedby` pointing at a short visually hidden summary ("2 items, estimated total £78.00"). Its count badge is `aria-hidden`, because the summary says it.
+  - The menu's Account link sits inside the menu's `<nav>`.
+- **Announce from inside it.** A modal dialog makes the rest of the page inert, and screen readers ignore live regions there. Use `announce()`, which writes to the dialog's own region (5.13).
 - **The close button** is a 48px icon button named "Close …".
 
 ### 5.10 Navigation menus (WAI-ARIA APG: Disclosure)
 
 - **Top-level desktop items** are a link plus a separate disclosure `<button>` with `aria-expanded` and `aria-controls`. Enter and Space toggle it.
+- **Escape from inside the panel:**
+  1. set `aria-expanded="false"`;
+  2. wait a full frame (two `requestAnimationFrame` callbacks);
+  3. move focus to the button;
+  4. hide the panel.
+
+  When the state changed in the same frame that focus arrived, NVDA read the old state: "Dogs categories, button, expanded". Hiding the panel last keeps focus from falling to `<body>` while it waits (`Header.tsx`).
 - **Don't use `role="menu"`** for site navigation. The disclosure pattern is the one the APG uses for a navigation menu.
 - **The mobile menu** is a modal drawer whose sections are `<details>`/`<summary>`. Each `summary` is a 44px+ target.
 
@@ -367,7 +383,20 @@ If suggestions are a plain list of links below the field, keep them in the Tab o
 
 - Cart changes, search result counts, Load more, sort and filter changes, and form results are announced with `role="status"`. Errors use `role="alert"`.
 - The region must exist before its text changes.
-- Clear it, then set the new text on the next frame, so a repeat is announced again.
+- **Say what happened, once, when it has finished.**
+  - The cart says "<line> added to your cart.", "<line>, quantity 2. Estimated total £40.00." or "<line> removed. Your cart is empty.".
+  - It doesn't say "Updating…", and doesn't count every optimistic step.
+  - A failure says nothing here, because its `role="alert"` explains it.
+- **From script, use `announce(message)`** (`app/lib/live-announcer.ts`). It writes to the `LiveAnnouncer` region inside the open modal dialog, else to the page's own. The timing it uses comes from NVDA 2026.3 with Chrome:
+
+  | Rule | Why |
+  | --- | --- |
+  | Never write to a region outside an open modal dialog. | The page behind is inert. NVDA said nothing for a quantity change made inside the cart drawer while the message went to a region outside it. |
+  | Wait about 1 s, until focus has settled. | NVDA cuts speech short when focus moves, and opening a drawer moves focus. |
+  | Give the region a silent change first (an empty `<span>`). | NVDA can drop the first update to a region in a dialog that has just opened (the owner's earlier testing). |
+  | Replace the text in one step; don't empty it and refill it. | NVDA can ignore a region that is emptied and refilled moments apart (the owner's earlier testing). A repeat gets a trailing no-break space so the text still changes. |
+  | Clear it about 3 s later. | Otherwise NVDA can re-read the old message when focus comes back into the dialog (the owner's earlier testing). |
+- A region rendered by React (search suggestions, the variant price, Load more) keeps its own text. Write `aria-atomic="true"` on short ones.
 
 ### 5.14 Motion (2.3.3, house rule)
 
@@ -379,9 +408,11 @@ If suggestions are a plain list of links below the field, keep them in the Tab o
 
 ### 6.1 Automated: `npm run a11y`
 
-Start the dev server first. `npm run a11y` runs `scripts/a11y-check.mjs`, which covers 15 page views: light and dark schemes, on desktop and mobile. It checks:
+Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every release PR.
 
-- axe-core for WCAG 2.2 A/AA. Serious or critical violations fail; best-practice rules only warn.
+**`scripts/a11y-check.mjs`** covers 18 page views: light and dark schemes, on desktop and mobile. It checks:
+
+- axe-core for WCAG 2.2 A/AA, plus 2.5.3 Label in Name (axe's experimental `label-content-name-mismatch`). Serious or critical violations fail; best-practice rules only warn.
 - Page structure: one h1, heading order, one `<main>`, named navs, alt attributes, `lang` and title.
 - A keyboard sweep: every tab stop must look different when focused.
 - No horizontal scroll at 320px.
@@ -390,10 +421,51 @@ Start the dev server first. `npm run a11y` runs `scripts/a11y-check.mjs`, which 
   - It's checked by hit-testing (`elementFromPoint`), so padding, `<label>`s and stretched `::after` areas count, as they do for a finger.
   - Links inside a sentence are exempt.
   - Shopify's cookie banner is hidden while measuring.
-- **Large text:** no horizontal scroll with Chrome's default font size at 24px (390px wide) and 32px (1440px wide), set through a real browser profile.
-- **Text spacing (1.4.12):** no horizontal scroll at 390px with the overrides in 6.2.
+- **Large text:** no horizontal scroll with Chrome's default font size at 24px (390px wide) and 32px (768px and 1440px wide), set through a real browser profile.
+- **Text spacing (1.4.12):** no horizontal scroll at 390px and 1440px with the overrides in 6.2.
+- **Zoom:** no horizontal scroll at 200% zoom in a 1440px window (a 720px layout). 400% is the 320px check.
 
-Passing is the floor, not proof. A machine can't judge whether alt text is meaningful, whether announcements make sense, or whether clipped text matters.
+**`scripts/a11y-keyboard.mjs`** presses real keys through the flows a shopper uses. After every key it checks where focus is (element, accessible name, whether it's inside the open dialog). It also records every change to a live region, with where the region sits and where focus was. It checks:
+
+- **The phone menu:**
+  - the skip link comes first, then Menu;
+  - Enter opens the dialog with focus on Close;
+  - Tab and Shift+Tab visit every control in the dialog in order, wrapping, and never leave it;
+  - Enter and Space toggle a section;
+  - Escape returns focus to Menu;
+  - every link is inside the nav.
+- **Search:** focus goes into the field; the suggestion count is announced from inside the dialog; Escape returns focus to the Search link.
+- **The product page and cart drawer:**
+  - the selected option is `aria-current`;
+  - choosing an option keeps focus on it and announces it;
+  - while adding, Add to cart is `aria-disabled`, never `disabled`, and keeps focus;
+  - the drawer opens with focus inside it, and its description gives the count and total;
+  - Shift+Tab from Add to cart goes back to Increase quantity;
+  - "<product>, <chosen option> added to your cart." comes from the region inside the dialog, after focus has moved there and after the page has been still for 300 ms;
+  - the drawer's count badge is `aria-hidden`;
+  - nothing is written to a region the dialog has made inert;
+  - a quantity change and a removal are announced from inside the dialog, and focus lands sensibly;
+  - Escape returns focus to Add to cart;
+  - a forced failure (the cart request answered with a 503 in the browser) keeps the drawer shut and focus on the button. It's shown in words under the button and announced from a region a screen reader can reach, and nothing says "added".
+- **The desktop menu:**
+  - Enter and Space open it;
+  - Tab enters the panel;
+  - Escape returns focus to the button, with `aria-expanded` already false for at least a frame.
+- **The newsletter form:**
+  - empty and malformed addresses get an on-screen error that describes the field, and a second empty submit says it again;
+  - a forced failure and a forced success are shown in words.
+
+  Every request to `/api/newsletter` is answered in the browser, so no sign-up reaches the server.
+- **The sort menu:** ArrowDown picks the next order, which applies, with focus kept on the select.
+- **Dialogs at 320px:** the menu, search and cart dialogs fit, with nothing scrolling sideways or sticking out.
+- **axe inside each open dialog:** WCAG 2.2 A/AA, best practice and Label in Name. Serious WCAG violations fail.
+- **Local only:** it refuses any URL except localhost, because it changes a cart.
+- **Forced colours:** every tab stop on the home page keeps a solid outline of 2px or more. A `box-shadow` ring alone vanishes in Windows High Contrast.
+- **Reduced motion:** the drawers open without a transition.
+
+Set `A11Y_REPORT=<file>` to also write the key-by-key table (key, expected, observed, result) as Markdown.
+
+Passing is the floor, not proof. A machine can't judge whether alt text is meaningful, whether announcements make sense, or whether clipped text matters. And it can't hear what a screen reader actually says: use 6.3 for that.
 
 ### 6.2 Manual recipes
 
@@ -442,7 +514,82 @@ p {
 
 **Mobile.** On a real phone, tap every control with your thumb at arm's length. If you ever miss, the target's too small.
 
-**Screen readers.** VoiceOver (macOS and iOS) and NVDA: follow ENGINEERING.md §6, "Testing", step 3.
+**Keyboard sweep, by hand.** For every key on each changed screen, write down key → what should happen → what happened:
+
+- Tab and Shift+Tab reach every control in visual order, with no trap;
+- Enter and Space activate buttons, and the arrow keys work in selects and radios;
+- Escape closes dialogs and menus, and focus returns to the control that opened them;
+- after an action, focus stays somewhere sensible;
+- focus is always visible: a 2px outline that also survives forced colours (6.1 checks the home page);
+- check at 200% zoom and with reduced motion too;
+- in DevTools' Accessibility pane, each control's name starts with its visible text, and its role and state are right.
+
+**Screen readers.** VoiceOver (macOS and iOS) and NVDA: follow ENGINEERING.md §6, "Testing", step 3. On Windows, run NVDA with the script in 6.3.
+
+### 6.3 NVDA, scripted (Windows)
+
+`scripts/nvda/flows.mjs` drives Chrome with Puppeteer and NVDA with [guidepup](https://www.guidepup.dev/). It records everything NVDA says, including live-region speech that no key asked for, and the speech NVDA cancels. Run it before a release, and for any change to forms, dialogs, the cart, variant pickers or navigation.
+
+**Set-up, once, in a scratch folder outside the repo** (portable NVDA, no admin rights needed):
+
+```sh
+npm i @guidepup/guidepup@0.40.0 @guidepup/setup@0.29.3
+npx guidepup install nvda
+```
+
+**Without a Windows PC to hand, run it in CI.** The "Screen reader (NVDA)" workflow (`.github/workflows/nvda.yml`) does the same on a GitHub Windows runner, against a dev server on the runner. Start it from Actions › Screen reader (NVDA) › Run workflow. It also runs on pull requests that change `scripts/nvda/`. The report is in the job summary and the `nvda-run` artifact. The runner's desktop has nothing else on it, so nothing can steal the foreground.
+
+**Run it locally** against a dev server or another local URL. It refuses any other host, so it never runs against the live shop:
+
+```sh
+GUIDEPUP_DIR=<scratch folder> node scripts/nvda/flows.mjs http://localhost:5173 <out-prefix> [flows]
+```
+
+The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` expects the line `product` adds, so run them in that order.
+
+**Rules the script keeps:**
+
+- **It sends real keystrokes, and Windows delivers them to whatever window is in front.** Before every key it checks the window in front belongs to the Chrome it launched, by process ID. If not, it stops.
+  - Never find the window by its title. The owner's own Chrome may have the same page, and the same title, open.
+  - The shell launches Chrome with its window hidden, so the script shows and raises it through `scripts/nvda/foreground.ps1`. That uses Windows calls only and sends no keys.
+  - A system prompt in front, such as Windows Security, stops the run until someone closes it.
+- **Cart and newsletter failures are forced in the browser.** Requests are answered by the script, so no sign-up ever reaches the server. It never goes near checkout.
+- **NVDA speaks aloud** while it runs. It takes the keyboard for the run.
+
+**What it checks:**
+
+- **The product page:**
+  - H reaches the title as heading level 1;
+  - Tab reaches the option values, with their group name and "current";
+  - Enter on an option is followed by "<option> selected, <price>";
+  - Add to cart gives "Cart, dialog, 1 item, estimated total …", then "<product> added to your cart.";
+  - Escape gives "Add to cart, button";
+  - a forced failure gives "alert, Something went wrong updating your cart. Please try again.".
+- **The cart drawer:** Increase gives "<line>, quantity 2. Estimated total …"; Remove gives "<line> removed. Your cart is empty.".
+- **The phone menu and search:**
+  - the menu opens as "Menu, dialog";
+  - a summary reads "Dogs, button, collapsed", then "expanded";
+  - typing reads "3 suggestions for <term>";
+  - Escape returns focus to the opener.
+- **The desktop menu:** Escape from the panel reads "Dogs categories, button, collapsed".
+- **The newsletter form:** an empty submit reads "Please enter your email address."; a failure and a success are each read once.
+
+**Quirks to look for:**
+
+- **Dialog text.** NVDA reads a dialog's loose text and links when it opens, unless the dialog has a description (5.9).
+- **Inert live regions.** NVDA ignores live regions outside an open modal dialog (5.13).
+- **Stale state.** NVDA reads the old `aria-expanded` if it changes in the same frame that focus arrives (5.10).
+- **Live regions that also describe the focused field** are read twice (5.8).
+- **Chrome's validation bubble** is re-read on every keystroke after a failed submit (5.8).
+- **Closing a dialog** makes NVDA say "Skip to content" before it reads the control that gets focus back. That's NVDA rebuilding its view of the page; focus is right.
+- **From the owner's earlier testing on other sites**, now handled by `announce()` (5.13):
+  - NVDA can drop the first live-region update after a drawer opens;
+  - it can ignore a region that is emptied and refilled moments apart;
+  - it can re-read an old message when focus comes back into a dialog;
+  - on some themes, Tab after H starts from the drawer's container rather than the heading, so keep tabbing before calling it a failure;
+  - a closed drawer may still have `aria-modal` while it's `visibility: hidden`, so check the computed style, not just the attributes.
+
+**Report** a table per screen (key | expected | observed | pass/fail), the phrases quoted exactly, and what you couldn't test (VoiceOver, TalkBack, JAWS) and why.
 
 ## Sources
 

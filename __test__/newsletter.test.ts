@@ -33,7 +33,9 @@ const {
   isHoneypotFilled,
   withoutNewsletterOutcome,
   isSignupFromThisSite,
+  newsletterDescribedBy,
   newsletterFailureMessage,
+  newsletterFieldError,
   newsletterResult,
   newsletterStatus,
   normaliseEmail,
@@ -1178,5 +1180,51 @@ describe("api/newsletter action", () => {
     );
     assert.ok(page instanceof Response);
     assert.equal(page.headers.get("location"), "/?newsletter=rateLimited#newsletter-email");
+  });
+});
+
+describe("newsletterFieldError", () => {
+  // The form checks the field itself (noValidate) so the error stays on screen in words.
+  test("a valid field has no error", () => {
+    assert.equal(newsletterFieldError({ valid: true, valueMissing: false }), null);
+  });
+
+  test("an empty field asks for an address", () => {
+    assert.equal(
+      newsletterFieldError({ valid: false, valueMissing: true }),
+      NEWSLETTER_MESSAGES.missingEmail,
+    );
+  });
+
+  test("a malformed address asks for a valid one", () => {
+    assert.equal(
+      newsletterFieldError({ valid: false, valueMissing: false }),
+      NEWSLETTER_MESSAGES.invalidEmail,
+    );
+  });
+});
+
+describe("newsletterDescribedBy", () => {
+  const ids = { error: "e", status: "s" };
+
+  test("the field's own error describes it", () => {
+    assert.equal(
+      newsletterDescribedBy({ fieldError: true, returnedWithoutScript: false }, ids),
+      "e",
+    );
+  });
+
+  test("a result from a submit with JavaScript doesn't, so NVDA reads it once", () => {
+    assert.equal(
+      newsletterDescribedBy({ fieldError: false, returnedWithoutScript: false }, ids),
+      undefined,
+    );
+  });
+
+  test("a result that came back without JavaScript does, since nothing announced it", () => {
+    assert.equal(
+      newsletterDescribedBy({ fieldError: false, returnedWithoutScript: true }, ids),
+      "e s",
+    );
   });
 });

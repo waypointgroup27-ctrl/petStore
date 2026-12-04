@@ -16,6 +16,7 @@ import {
 import { CartAnalyticsTracker, PageViewedTracker } from "~/components/AnalyticsTrackers";
 import { AnnouncementBar } from "~/components/AnnouncementBar";
 import { CartDrawer } from "~/components/CartDrawer";
+import { LiveAnnouncer } from "~/components/LiveAnnouncer";
 import { Footer } from "~/components/Footer";
 import { Header } from "~/components/Header";
 import { SearchDrawer } from "~/components/SearchDrawer";
@@ -211,6 +212,8 @@ export default function App({ loaderData }: Route.ComponentProps) {
       />
       <CartDrawer />
       <SearchDrawer />
+      {/* The page's live region for `announce` (lib/live-announcer.ts), used when no dialog is open. */}
+      <LiveAnnouncer />
     </CartProvider>
   );
 }

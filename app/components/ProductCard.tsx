@@ -2,6 +2,7 @@ import { gql, type StorefrontApi } from "@shopify/hydrogen";
 import { Link } from "react-router";
 
 import { useCart, useCartForm } from "~/lib/cart";
+import { recordCartChange } from "~/lib/cart-announcements";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { compareMoney, formatPrice } from "~/lib/money";
@@ -124,7 +125,11 @@ function QuickAdd({ product }: { product: ProductCardData }) {
         beforeSubmit: (event) => {
           if (busy) event.preventDefault();
         },
-        afterSubmit: openCartDrawer,
+        afterSubmit: () => {
+          // The cart drawer announces "<product> added to your cart." once the add settles.
+          recordCartChange({ kind: "added", lineName: product.title });
+          openCartDrawer();
+        },
       })}
     >
       <input type="hidden" {...register("merchandiseId", { value: singleVariant.id })} />

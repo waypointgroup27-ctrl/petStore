@@ -1,8 +1,10 @@
 import { ShopPayButton } from "@shopify/hydrogen/react";
-import { useEffect, useMemo, useState, type SubmitEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react";
 import { Link } from "react-router";
 
+import { cartSummaryMessage } from "~/lib/announcements";
 import { useCart, useCartForm } from "~/lib/cart";
+import { cartChangeMessage, recordCartChange, takeCartChange } from "~/lib/cart-announcements";
 import { closeCartDrawer, configureOpenCartAction, CART_DRAWER_ID } from "~/lib/cart-drawer";
 import {
   canCheckOut,
@@ -15,10 +17,12 @@ import {
   type CartBannerDismissal,
 } from "~/lib/cart-line";
 import { fixedWidthImage } from "~/lib/image";
+import { announce } from "~/lib/live-announcer";
 import { formatPrice } from "~/lib/money";
 import { useIsStaging } from "~/lib/staging";
 
 import { publishCartViewed } from "./AnalyticsTrackers";
+import { LiveAnnouncer } from "./LiveAnnouncer";
 import { CheckoutTurnedOff } from "./StagingNotices";
 
 /**
@@ -83,20 +87,36 @@ function hasPendingCost(pending: {
   return pending.cost ?? (pending.lines.size > 0 || pending.discountCodes.size > 0);
 }
 
-function useCartStatusMessage(): string {
-  const pending = useCart((state) => state.pending);
-  const revalidating = useCart((state) => "revalidating" in state && state.revalidating === true);
-  const networkErrors = useCart((state) => state.errors.network);
-  const isPending = hasPendingCost(pending) || revalidating;
-  const [sawPending, setSawPending] = useState(false);
+/**
+ * Speaks the recorded cart change ("added", the new quantity, "removed") once the cart has been
+ * busy and has settled again, from the cart drawer's region when it's open, else the page's.
+ * Waiting for the settle means the message carries the server's totals, and a failure, which
+ * its own alert explains, says nothing here.
+ */
+function useCartChangeAnnouncements() {
+  const settled = useCart(
+    (state) =>
+      state.pending.lines.size === 0 &&
+      !hasPendingCost(state.pending) &&
+      !("revalidating" in state && state.revalidating === true),
+  );
+  const lines = useCart((state) => state.data.lines.nodes);
+  const total = useCart((state) => state.data.cost.totalAmount);
+  const errorsUpdatedAt = useCart((state) => state.errors.lastUpdatedAt);
+  const sawBusy = useRef(false);
 
   useEffect(() => {
-    if (isPending) setSawPending(true);
-  }, [isPending]);
-
-  if (isPending) return "Updating cart totals";
-  if (sawPending && networkErrors.length === 0) return "Cart totals updated";
-  return "";
+    if (!settled) {
+      sawBusy.current = true;
+      return;
+    }
+    if (!sawBusy.current) return;
+    sawBusy.current = false;
+    const change = takeCartChange();
+    if (!change) return;
+    const message = cartChangeMessage(change, { lines, total, errorsUpdatedAt });
+    if (message) announce(message);
+  }, [settled, lines, total, errorsUpdatedAt]);
 }
 
 type CartLineView = {
@@ -132,18 +152,19 @@ export function CartLineItem({
   const lineName = nameOfCartLine(line);
   const errorId = `cart-line-error-${line.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 
-  // Removing a line unmounts the control that holds focus. Move focus to the same
-  // control on a neighbouring line (or `emptyCartFocusId`) while the line still exists.
-  const moveFocusBeforeRemoval = (event: SubmitEvent<HTMLFormElement>) => {
+  // Records the change, for the announcement once it settles. Removing a line unmounts the
+  // control that holds focus, so focus moves to the same control on a neighbouring line (or
+  // `emptyCartFocusId`) while the line still exists.
+  const recordChangeAndKeepFocus = (event: SubmitEvent<HTMLFormElement>) => {
     const form = event.currentTarget;
-    if (!form.contains(document.activeElement)) return;
     const intent = event.nativeEvent.submitter?.getAttribute("value");
     const quantity = new FormData(form).get("quantity");
     const removesLine =
       intent === "remove" ||
       (intent === "decrease" && line.quantity <= 1) ||
       (intent === "set" && Number(quantity) <= 0);
-    if (!removesLine) return;
+    recordCartChange({ kind: removesLine ? "removed" : "updated", lineName, lineId: line.id });
+    if (!removesLine || !form.contains(document.activeElement)) return;
 
     const item = form.closest("li");
     const neighbour = item?.nextElementSibling ?? item?.previousElementSibling;
@@ -202,7 +223,7 @@ export function CartLineItem({
           </p>
         )}
         <form
-          {...formProps({ beforeSubmit: moveFocusBeforeRemoval })}
+          {...formProps({ beforeSubmit: recordChangeAndKeepFocus })}
           className="mt-3 flex items-center gap-2"
         >
           <button {...register("set")} />
@@ -331,7 +352,8 @@ function CartFooter() {
 export function CartDrawer() {
   const totalQuantity = useCart((state) => state.data.totalQuantity);
   const cart = useCart((state) => state.data);
-  const statusMessage = useCartStatusMessage();
+  const loading = useCart((state) => state.loading);
+  useCartChangeAnnouncements();
 
   useEffect(() => {
     configureOpenCartAction();
@@ -345,53 +367,50 @@ export function CartDrawer() {
   }, [cart]);
 
   return (
-    <>
-      <span
-        role="status"
-        className="sr-only"
-        aria-live="polite"
-        aria-atomic="true"
-        data-cart-status
-      >
-        {statusMessage}
-      </span>
-      <dialog
-        id={CART_DRAWER_ID}
-        className="drawer-right bg-surface text-on-surface"
-        aria-labelledby="cart-drawer-title"
-        data-testid="cart-drawer"
-        closedby="any"
-      >
-        <div className="flex h-full flex-col">
-          <div className="flex shrink-0 items-center py-2 ps-4">
-            <div className="flex flex-1 items-center gap-2">
-              <h2
-                id="cart-drawer-title"
-                tabIndex={-1}
-                className="text-on-surface text-lg font-medium"
-              >
-                Cart
-              </h2>
-              <span className="cart-count-badge">{totalQuantity}</span>
-            </div>
-            <button
-              type="button"
-              commandfor={CART_DRAWER_ID}
-              command="close"
-              className="button-icon focus-visible:outline-accent inline-flex size-icon-target cursor-pointer items-center justify-center rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
-              aria-label="Close"
-              onClick={() => closeCartDrawer()}
+    <dialog
+      id={CART_DRAWER_ID}
+      className="drawer-right bg-surface text-on-surface"
+      aria-labelledby="cart-drawer-title"
+      aria-describedby="cart-drawer-summary"
+      data-testid="cart-drawer"
+      closedby="any"
+    >
+      <div className="flex h-full flex-col">
+        <div className="flex shrink-0 items-center py-2 ps-4">
+          <div className="flex flex-1 items-center gap-2">
+            <h2
+              id="cart-drawer-title"
+              tabIndex={-1}
+              className="text-on-surface text-lg font-medium"
             >
-              <img src="/icons/icon-x.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
-            </button>
+              Cart
+            </h2>
+            {/* The count is in the dialog's description, so it isn't read twice. */}
+            <span className="cart-count-badge" aria-hidden="true">
+              {totalQuantity}
+            </span>
           </div>
-          <CartErrorBanner className="mx-4 mb-2" focusAfterDismiss="cart-drawer-title" />
-          <div className="flex-1 overflow-y-auto p-4">
-            <CartLines />
-          </div>
-          <CartFooter />
+          <button
+            type="button"
+            commandfor={CART_DRAWER_ID}
+            command="close"
+            className="button-icon focus-visible:outline-accent inline-flex size-icon-target cursor-pointer items-center justify-center rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
+            aria-label="Close"
+            onClick={() => closeCartDrawer()}
+          >
+            <img src="/icons/icon-x.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
+          </button>
         </div>
-      </dialog>
-    </>
+        <p id="cart-drawer-summary" className="sr-only">
+          {loading ? "Loading cart" : cartSummaryMessage(totalQuantity, cart.cost.totalAmount)}
+        </p>
+        <LiveAnnouncer />
+        <CartErrorBanner className="mx-4 mb-2" focusAfterDismiss="cart-drawer-title" />
+        <div className="flex-1 overflow-y-auto p-4">
+          <CartLines />
+        </div>
+        <CartFooter />
+      </div>
+    </dialog>
   );
 }

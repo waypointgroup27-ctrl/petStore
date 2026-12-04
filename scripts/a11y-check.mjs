@@ -11,8 +11,9 @@
 //   square that lands on it (48×48 for icon-only buttons), found by hit-testing, so padding,
 //   labels and stretched ::after areas count. Links inside a sentence are exempt (2.5.5).
 // - large text (docs/accessibility.md §2.4): with the browser's default font size at 24px (390px
-//   wide) and 32px (1440px wide), and with the WCAG 1.4.12 text-spacing overrides, nothing scrolls
-//   sideways
+//   wide) and 32px (768px and 1440px wide), with the WCAG 1.4.12 text-spacing overrides, and at
+//   200% zoom, nothing scrolls sideways
+// `npm run a11y` then runs `a11y-keyboard.mjs`: keyboard paths, focus and announcements.
 // Passing it is the floor, not proof: the manual keyboard and screen-reader checks in
 // ENGINEERING.md §6 still apply.
 //
@@ -24,7 +25,8 @@ import os from "node:os";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
 
-const BASE = (process.env.A11Y_BASE_URL ?? "http://localhost:5173").replace(/\/$/, "");
+import { BASE, launchOptions, requireRunningApp } from "./a11y-browser.mjs";
+
 const axeSource = fs.readFileSync(
   createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
   "utf8",
@@ -37,53 +39,8 @@ const MAX_TAB_STOPS = 250;
 // Entries look like { selector: "#id", reason: "What it is. Fix: how" }.
 const KNOWN_NO_FOCUS_RING = [];
 
-const CHROME_CANDIDATES = {
-  win32: [
-    `${process.env.PROGRAMFILES}\\Google\\Chrome\\Application\\chrome.exe`,
-    `${process.env["PROGRAMFILES(X86)"]}\\Google\\Chrome\\Application\\chrome.exe`,
-    `${process.env.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`,
-    `${process.env["PROGRAMFILES(X86)"]}\\Microsoft\\Edge\\Application\\msedge.exe`,
-  ],
-  darwin: [
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-  ],
-  linux: [
-    "/usr/bin/google-chrome",
-    "/usr/bin/google-chrome-stable",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-  ],
-};
-
-function stop(message) {
-  console.error(`✖ ${message}`);
-  process.exit(1);
-}
-
-function findChrome() {
-  const found =
-    process.env.CHROME_PATH ??
-    (CHROME_CANDIDATES[process.platform] ?? []).find((p) => fs.existsSync(p));
-  if (!found) stop("No Chrome, Chromium or Edge found. Set CHROME_PATH to the browser binary.");
-  return found;
-}
-
-try {
-  await fetch(BASE, { signal: AbortSignal.timeout(30_000) });
-} catch {
-  stop(
-    `Nothing is answering at ${BASE}. Start the app with \`npm run dev\` first, or set A11Y_BASE_URL.`,
-  );
-}
-
-// CI runners (Ubuntu 24.04) block Chrome's sandbox; it's only needed for untrusted sites anyway.
-const browser = await puppeteer.launch({
-  executablePath: findChrome(),
-  headless: true,
-  args: process.env.CI ? ["--no-sandbox"] : [],
-});
+await requireRunningApp();
+const browser = await puppeteer.launch(launchOptions());
 
 async function open(path, width, { dark = false } = {}) {
   const page = await browser.newPage();
@@ -103,6 +60,8 @@ async function axe(page) {
     const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
     const { violations } = await window.axe.run(document, {
       runOnly: { type: "tag", values: tags },
+      // 2.5.3 Label in Name: axe marks this rule experimental, so tags alone don't run it.
+      rules: { "label-content-name-mismatch": { enabled: true } },
     });
     return violations.map((v) => ({
       id: v.id,
@@ -363,6 +322,8 @@ function measureTargets(scopeSelector) {
     // neighbour that touches it. Anything covering more than about 1px of the square still fails.
     const half = need / 2 - 1;
     let ok = true;
+    // What a missed sample landed on instead, so a failure says what's in the way.
+    let missed = "";
     // A 5×5 grid over the square, minus its four corners, which a small border-radius trims.
     for (let i = 0; i <= 4 && ok; i++) {
       for (let j = 0; j <= 4 && ok; j++) {
@@ -370,7 +331,17 @@ function measureTargets(scopeSelector) {
         if (corner) continue;
         const x = cx - half + (i * 2 * half) / 4;
         const y = cy - half + (j * 2 * half) / 4;
-        ok = hits(document.elementFromPoint(x, y));
+        const found = document.elementFromPoint(x, y);
+        ok = hits(found);
+        if (!ok) {
+          const what = found
+            ? `${found.tagName.toLowerCase()}${found.id ? `#${found.id}` : ""}${[...found.classList]
+                .slice(0, 2)
+                .map((c) => `.${c}`)
+                .join("")}`
+            : "nothing (outside the viewport)";
+          missed = `; at (${Math.round(x - rect.left)}, ${Math.round(y - rect.top)}) it hit ${what}`;
+        }
       }
     }
     if (!ok) {
@@ -383,7 +354,7 @@ function measureTargets(scopeSelector) {
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 40);
-      const key = `${el.tagName.toLowerCase()} "${name}" is ${Math.round(rect.width)}×${Math.round(rect.height)}, needs ${need}×${need}`;
+      const key = `${el.tagName.toLowerCase()} "${name}" is ${Math.round(rect.width)}×${Math.round(rect.height)}, needs ${need}×${need}${missed}`;
       failures.set(key, (failures.get(key) ?? 0) + 1);
     }
   }
@@ -404,12 +375,7 @@ async function largeTextBrowser(fontSize) {
     path.join(dir, "Default", "Preferences"),
     JSON.stringify({ webkit: { webprefs: { default_font_size: fontSize } } }),
   );
-  return puppeteer.launch({
-    executablePath: findChrome(),
-    headless: true,
-    userDataDir: dir,
-    args: process.env.CI ? ["--no-sandbox"] : [],
-  });
+  return puppeteer.launch(launchOptions({ userDataDir: dir }));
 }
 
 const profileDirs = [];
@@ -469,8 +435,25 @@ async function reflowAt320(path) {
 /** Opens something (a drawer, a menu) and measures the targets inside it; null if it didn't open. */
 async function measureOpened(page, opener, scope) {
   await page.evaluate(opener);
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  if (!(await page.$(scope))) return null;
+  // Wait for it to open (the cart drawer opens once the add has finished), then for its slide-in
+  // to end: a drawer still moving has part of its controls off screen.
+  const opened = await page.waitForSelector(scope, { timeout: 15_000 }).catch(() => null);
+  if (!opened) return null;
+  await page.evaluate(
+    (s) =>
+      Promise.race([
+        Promise.all(
+          document
+            .querySelector(s)
+            .getAnimations({ subtree: true })
+            .map((animation) => animation.finished.catch(() => {})),
+        ),
+        // An endless animation (a spinner) never finishes, so don't wait past this.
+        new Promise((resolve) => setTimeout(resolve, 3_000)),
+      ]),
+    scope,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 200));
   const found = await page.evaluate(measureTargets, scope);
   await page.keyboard.press("Escape");
   await new Promise((resolve) => setTimeout(resolve, 400));
@@ -616,6 +599,9 @@ for (const width of [390, 1440])
       await sidewaysScroll(browser, p, width, { css: TEXT_SPACING }),
       [],
     );
+// 200% zoom in a 1440px window lays the page out 720 CSS px wide (1.4.4, 1.4.10).
+for (const p of robustPaths)
+  report(`Zoom 200% (a 1440px window, 720px) ${p}`, await sidewaysScroll(browser, p, 720), []);
 await browser.close();
 for (const dir of profileDirs) fs.rmSync(dir, { recursive: true, force: true });
 

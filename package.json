@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "node scripts/check.mjs",
-    "a11y": "node scripts/a11y-check.mjs"
+    "a11y": "node scripts/a11y-check.mjs && node scripts/a11y-keyboard.mjs"
   },
   "dependencies": {
     "@fontsource-variable/albert-sans": "^5.3.0",

@@ -20,8 +20,10 @@ import {
 import { CheckoutTurnedOff } from "~/components/StagingNotices";
 import { variantSelectedMessage } from "~/lib/announcements";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
+import { announce } from "~/lib/live-announcer";
 import { tidyMerchantHtml } from "~/lib/merchant-html";
 import { useCart } from "~/lib/cart";
+import { cartChangeMessage, failedSince } from "~/lib/cart-announcements";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import {
   cartLineName,
@@ -835,22 +837,38 @@ function AddToCart({
   const staging = useIsStaging();
   const lineErrors = useCart((state) => state.errors.lines);
   const lineWarnings = matchedLineItem ? (lineErrors.get(matchedLineItem.id)?.warnings ?? []) : [];
-  // Counts finished adds. The effect below opens the cart once each result has rendered.
-  const [finishedAdds, setFinishedAdds] = useState(0);
-  const handledAdds = useRef(0);
   const lineName = cartLineName(
     product.title,
     selectedVariant?.selectedOptions.map((option) => option.value),
   );
+  const cartLines = useCart((state) => state.data.lines.nodes);
+  const cartTotal = useCart((state) => state.data.cost.totalAmount);
+  const errorsUpdatedAt = useCart((state) => state.errors.lastUpdatedAt);
+  // Counts adds, with the line's name and the time as they were when the shopper pressed Add.
+  // The effect below opens the cart once each result has rendered.
+  const [lastAdd, setLastAdd] = useState({ count: 0, lineName, at: 0 });
+  const handledAdds = useRef(0);
 
   useEffect(() => {
-    if (pending || finishedAdds === handledAdds.current) return;
-    handledAdds.current = finishedAdds;
+    if (pending || lastAdd.count === handledAdds.current) return;
+    handledAdds.current = lastAdd.count;
     // Shopify adds a variant it can't sell at quantity 0 and explains in a warning, shown under
     // the button. Stay here, where that's said, rather than open a cart with nothing new in it.
     if (matchedLineItem && isUnavailableLine(matchedLineItem)) return;
+    // So does a failed add: its alert under the button explains it, and the drawer would make
+    // that alert inert.
+    const change = { kind: "added", lineName: lastAdd.lineName, at: lastAdd.at } as const;
+    if (failedSince(change, errorsUpdatedAt)) return;
     openCartDrawer();
-  }, [finishedAdds, pending, matchedLineItem]);
+    // Spoken from inside the drawer once focus has moved there (lib/live-announcer.ts). This form
+    // doesn't mark the cart busy, so it can't go through the drawer's settle check.
+    const message = cartChangeMessage(change, {
+      lines: cartLines,
+      total: cartTotal,
+      errorsUpdatedAt,
+    });
+    if (message) announce(message);
+  }, [lastAdd, pending, matchedLineItem, errorsUpdatedAt, cartLines, cartTotal]);
   const addable = canAddToCart(product, options);
   // aria-disabled, never `disabled`: disabling the focused button drops focus to <body>, and
   // the cart drawer then hands focus back to <body> when it closes. A sold-out button also
@@ -865,7 +883,8 @@ function AddToCart({
           beforeSubmit: (event) => {
             if (unavailable) event.preventDefault();
           },
-          afterSubmit: () => setFinishedAdds((count) => count + 1),
+          afterSubmit: () =>
+            setLastAdd((last) => ({ count: last.count + 1, lineName, at: Date.now() })),
         })}
         id="product-form"
       >

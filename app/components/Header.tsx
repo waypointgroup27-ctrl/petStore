@@ -10,10 +10,6 @@ import { ArrowIcon } from "./Icons";
 import { Wordmark } from "./Logo";
 import { MobileNav, MobileNavTrigger } from "./MobileNav";
 
-function liveCartCountLabel(count: number) {
-  return count === 1 ? "1 item in cart" : `${count} items in cart`;
-}
-
 function displayCount(count: number) {
   return count > 99 ? "99+" : String(count);
 }
@@ -102,9 +98,22 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
     if (!open) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      const button = buttonRef.current;
       const hadFocusInside = itemRef.current?.contains(document.activeElement) ?? false;
-      setOpen(false);
-      if (hadFocusInside) buttonRef.current?.focus();
+      if (!hadFocusInside || !button) {
+        setOpen(false);
+        return;
+      }
+      // NVDA with Chrome read "Dogs categories, button, expanded" when the state changed in the
+      // same frame that focus arrived. So the button says collapsed for a frame first, and the
+      // panel, which holds focus, stays up until focus has moved, so it never drops to <body>.
+      button.setAttribute("aria-expanded", "false");
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          button.focus();
+          setOpen(false);
+        }),
+      );
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -277,9 +286,6 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
                 : ` ${totalQuantity === 1 ? "item" : "items"} in cart`}
             </span>
           </Link>
-          <span aria-live="polite" aria-atomic="true" className="sr-only">
-            {liveCartCountLabel(totalQuantity)}
-          </span>
         </div>
       </div>
       <MobileNav menu={menu} />
