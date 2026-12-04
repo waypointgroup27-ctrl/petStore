@@ -7,16 +7,26 @@
 // - a keyboard sweep: every tab stop must look different when focused (outline, shadow, border,
 //   colour or background on a visible element), compared with the same element unfocused
 // - no horizontal scroll at 320px
+// - target size (house rule, docs/accessibility.md §2.2): every pointer target has a 44×44 CSS px
+//   square that lands on it (48×48 for icon-only buttons), found by hit-testing, so padding,
+//   labels and stretched ::after areas count. Links inside a sentence are exempt (2.5.5).
+// - large text (docs/accessibility.md §2.4): with the browser's default font size at 24px (390px
+//   wide) and 32px (768px and 1440px wide), with the WCAG 1.4.12 text-spacing overrides, and at
+//   200% zoom, nothing scrolls sideways
+// `npm run a11y` then runs `a11y-keyboard.mjs`: keyboard paths, focus and announcements.
 // Passing it is the floor, not proof: the manual keyboard and screen-reader checks in
 // ENGINEERING.md §6 still apply.
 //
-//   A11Y_BASE_URL  storefront to test (default http://localhost:5173)
+//   A11Y_BASE_URL  storefront to test, local URLs only (default http://localhost:5173)
 //   CHROME_PATH    Chrome, Chromium or Edge binary (auto-detected if unset)
 import fs from "node:fs";
 import { createRequire } from "node:module";
+import os from "node:os";
+import path from "node:path";
 import puppeteer from "puppeteer-core";
 
-const BASE = (process.env.A11Y_BASE_URL ?? "http://localhost:5173").replace(/\/$/, "");
+import { BASE, isLocalUrl, launchOptions, requireRunningApp, stop } from "./a11y-browser.mjs";
+
 const axeSource = fs.readFileSync(
   createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
   "utf8",
@@ -29,53 +39,14 @@ const MAX_TAB_STOPS = 250;
 // Entries look like { selector: "#id", reason: "What it is. Fix: how" }.
 const KNOWN_NO_FOCUS_RING = [];
 
-const CHROME_CANDIDATES = {
-  win32: [
-    `${process.env.PROGRAMFILES}\\Google\\Chrome\\Application\\chrome.exe`,
-    `${process.env["PROGRAMFILES(X86)"]}\\Google\\Chrome\\Application\\chrome.exe`,
-    `${process.env.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`,
-    `${process.env["PROGRAMFILES(X86)"]}\\Microsoft\\Edge\\Application\\msedge.exe`,
-  ],
-  darwin: [
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-  ],
-  linux: [
-    "/usr/bin/google-chrome",
-    "/usr/bin/google-chrome-stable",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-  ],
-};
-
-function stop(message) {
-  console.error(`✖ ${message}`);
-  process.exit(1);
-}
-
-function findChrome() {
-  const found =
-    process.env.CHROME_PATH ??
-    (CHROME_CANDIDATES[process.platform] ?? []).find((p) => fs.existsSync(p));
-  if (!found) stop("No Chrome, Chromium or Edge found. Set CHROME_PATH to the browser binary.");
-  return found;
-}
-
-try {
-  await fetch(BASE, { signal: AbortSignal.timeout(30_000) });
-} catch {
+// The cart views add a product to a cart, so this runs against a local app only.
+if (!isLocalUrl(BASE)) {
   stop(
-    `Nothing is answering at ${BASE}. Start the app with \`npm run dev\` first, or set A11Y_BASE_URL.`,
+    `${BASE} isn't a local URL. These checks add to a cart, so they only run against npm run dev.`,
   );
 }
-
-// CI runners (Ubuntu 24.04) block Chrome's sandbox; it's only needed for untrusted sites anyway.
-const browser = await puppeteer.launch({
-  executablePath: findChrome(),
-  headless: true,
-  args: process.env.CI ? ["--no-sandbox"] : [],
-});
+await requireRunningApp();
+const browser = await puppeteer.launch(launchOptions());
 
 async function open(path, width, { dark = false } = {}) {
   const page = await browser.newPage();
@@ -95,6 +66,8 @@ async function axe(page) {
     const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
     const { violations } = await window.axe.run(document, {
       runOnly: { type: "tag", values: tags },
+      // 2.5.3 Label in Name: axe marks this rule experimental, so tags alone don't run it.
+      rules: { "label-content-name-mismatch": { enabled: true } },
     });
     return violations.map((v) => ({
       id: v.id,
@@ -289,11 +262,245 @@ async function keyboardSweep(page) {
   return result;
 }
 
+/**
+ * In the page: every visible pointer target must contain a 44×44 square (48×48 if it's an icon-only
+ * button) whose points all hit the target, its labels, or its descendants. Hit-testing rather than
+ * box sizes means padding, <label> and positioned ::after areas count, as they do for a finger.
+ */
+function measureTargets(scopeSelector) {
+  const scope = scopeSelector ? document.querySelector(scopeSelector) : document;
+  if (!scope) return [`no element matches ${scopeSelector}`];
+  const selector =
+    'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])';
+  const letters = (el) => {
+    let text = "";
+    const walk = (node) => {
+      for (const child of node.childNodes) {
+        if (child.nodeType === 3) text += child.textContent;
+        else if (child.nodeType === 1 && !child.matches(".sr-only")) walk(child);
+      }
+    };
+    walk(el);
+    return /\p{L}/u.test(text);
+  };
+  const inSentence = (el) =>
+    el.tagName === "A" &&
+    getComputedStyle(el).display === "inline" &&
+    [...(el.parentElement?.childNodes ?? [])].some(
+      (n) => n !== el && n.nodeType === 3 && n.textContent.trim().length > 1,
+    );
+  // Shopify's cookie banner overlays the page until it's answered; measure what's underneath.
+  const banner = document.getElementById("shopify-pc__banner");
+  const bannerDisplay = banner?.style.display ?? "";
+  if (banner) banner.style.display = "none";
+  const failures = new Map();
+  const startX = window.scrollX;
+  const startY = window.scrollY;
+  for (const el of scope.querySelectorAll(selector)) {
+    // Shopify's cookie banner is third-party; app.css sizes its buttons, but it isn't ours to fail on.
+    if (el.closest('[inert], [hidden], [aria-hidden="true"], #shopify-pc__banner')) continue;
+    if (!scopeSelector && el.closest("dialog:not([open])")) continue;
+    // Inside a closed <details> (except its summary) content is skipped, though it may still have a box.
+    const details = el.closest("details:not([open])");
+    if (details && el !== details.querySelector(":scope > summary")) continue;
+    if (el.matches(":disabled") || inSentence(el)) continue;
+    // A visually hidden checkbox or radio is tapped through its label, so measure the label.
+    let subject = el;
+    let rect = el.getBoundingClientRect();
+    if ((rect.width <= 1 || rect.height <= 1) && el.labels?.length) {
+      subject = el.labels[0];
+      rect = subject.getBoundingClientRect();
+    }
+    const style = getComputedStyle(subject);
+    if (rect.width <= 1 || rect.height <= 1 || style.visibility === "hidden") continue;
+    subject.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+    rect = subject.getBoundingClientRect();
+    const iconOnly = !letters(subject) && subject.querySelector("img, svg") !== null;
+    const need = iconOnly ? 48 : 44;
+    const hits = (target) =>
+      target !== null &&
+      (el.contains(target) ||
+        subject.contains(target) ||
+        [...(el.labels ?? [])].some((label) => label === target || label.contains(target)));
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    // Inset 1px: boxes snap to whole pixels, so the last pixel of a target can belong to a
+    // neighbour that touches it. Anything covering more than about 1px of the square still fails.
+    const half = need / 2 - 1;
+    let ok = true;
+    // What a missed sample landed on instead, so a failure says what's in the way.
+    let missed = "";
+    // A 5×5 grid over the square, minus its four corners, which a small border-radius trims.
+    for (let i = 0; i <= 4 && ok; i++) {
+      for (let j = 0; j <= 4 && ok; j++) {
+        const corner = (i === 0 || i === 4) && (j === 0 || j === 4);
+        if (corner) continue;
+        const x = cx - half + (i * 2 * half) / 4;
+        const y = cy - half + (j * 2 * half) / 4;
+        const found = document.elementFromPoint(x, y);
+        ok = hits(found);
+        if (!ok) {
+          const what = found
+            ? `${found.tagName.toLowerCase()}${found.id ? `#${found.id}` : ""}${[...found.classList]
+                .slice(0, 2)
+                .map((c) => `.${c}`)
+                .join("")}`
+            : "nothing (outside the viewport)";
+          missed = `; at (${Math.round(x - rect.left)}, ${Math.round(y - rect.top)}) it hit ${what}`;
+        }
+      }
+    }
+    if (!ok) {
+      const name = (
+        subject.getAttribute("aria-label") ||
+        el.textContent ||
+        el.getAttribute("name") ||
+        ""
+      )
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 40);
+      const key = `${el.tagName.toLowerCase()} "${name}" is ${Math.round(rect.width)}×${Math.round(rect.height)}, needs ${need}×${need}${missed}`;
+      failures.set(key, (failures.get(key) ?? 0) + 1);
+    }
+  }
+  window.scrollTo({ left: startX, top: startY, behavior: "instant" });
+  if (banner) banner.style.display = bannerDisplay;
+  return [...failures].map(
+    ([key, count]) => `target size: ${key}${count > 1 ? ` (×${count})` : ""}`,
+  );
+}
+
+// The browser's own default font size, as a reader would set it (Chrome Settings › Appearance).
+// `html { font-size }` is not the same: rem media queries ignore it.
+async function largeTextBrowser(fontSize) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "a11y-font-"));
+  profileDirs.push(dir);
+  fs.mkdirSync(path.join(dir, "Default"));
+  fs.writeFileSync(
+    path.join(dir, "Default", "Preferences"),
+    JSON.stringify({ webkit: { webprefs: { default_font_size: fontSize } } }),
+  );
+  return puppeteer.launch(launchOptions({ userDataDir: dir }));
+}
+
+const profileDirs = [];
+
+const TEXT_SPACING = `* { line-height: 1.5 !important; letter-spacing: 0.12em !important;
+  word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }`;
+
+/** Sideways scroll with the given browser, width and optional stylesheet; Shopify's banner is hidden. */
+async function sidewaysScroll(fromBrowser, pagePath, width, { css = "", fontSize = 16 } = {}) {
+  const page = await fromBrowser.newPage();
+  const mobile = width < 600;
+  await page.setViewport({ width, height: mobile ? 844 : 900, isMobile: mobile, hasTouch: mobile });
+  await page.goto(BASE + pagePath, { waitUntil: "load", timeout: 90_000 });
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  await page.addStyleTag({ content: `#shopify-pc__banner { display: none !important; } ${css}` });
+  const result = await page.evaluate(() => {
+    const vw = document.documentElement.clientWidth;
+    const wide = [...document.querySelectorAll("body *")]
+      .filter((el) => el.getBoundingClientRect().right > vw + 1)
+      .filter((el) => {
+        for (let n = el.parentElement; n && n !== document.body; n = n.parentElement)
+          if (/auto|scroll|hidden|clip/.test(getComputedStyle(n).overflowX)) return false;
+        return true;
+      })
+      .slice(0, 3)
+      .map(
+        (el) =>
+          `${el.tagName.toLowerCase()}.${String(el.className).split(" ").slice(0, 3).join(".")}`,
+      );
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      vw,
+      wide,
+      rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize),
+    };
+  });
+  await page.close();
+  // Fail loudly if the browser ignored the font-size setting, rather than test nothing.
+  if (result.rootPx !== fontSize)
+    return [
+      `the browser ignored the default font size: root is ${result.rootPx}px, not ${fontSize}px`,
+    ];
+  return result.scrollWidth > result.vw + 1
+    ? [
+        `horizontal scroll (page is ${result.scrollWidth}px wide in ${result.vw}px): ${result.wide.join(", ")}`,
+      ]
+    : [];
+}
+
 async function reflowAt320(path) {
   const page = await open(path, 320);
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   await page.close();
   return width > 321 ? [`horizontal scroll at 320px (page is ${width}px wide)`] : [];
+}
+
+/** Opens something (a drawer, a menu) and measures the targets inside it; null if it didn't open. */
+async function measureOpened(page, opener, scope) {
+  await page.evaluate(opener);
+  // Wait for it to open (the cart drawer opens once the add has finished), then for its slide-in
+  // to end: a drawer still moving has part of its controls off screen.
+  const opened = await page.waitForSelector(scope, { timeout: 15_000 }).catch(() => null);
+  if (!opened) return null;
+  await page.evaluate(
+    (s) =>
+      Promise.race([
+        Promise.all(
+          document
+            .querySelector(s)
+            .getAnimations({ subtree: true })
+            .map((animation) => animation.finished.catch(() => {})),
+        ),
+        // An endless animation (a spinner) never finishes, so don't wait past this.
+        new Promise((resolve) => setTimeout(resolve, 3_000)),
+      ]),
+    scope,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  const found = await page.evaluate(measureTargets, scope);
+  await page.keyboard.press("Escape");
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  return found;
+}
+
+const clickFirstVisible = (selector) =>
+  `[...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => el.getBoundingClientRect().width > 0)?.click()`;
+
+/** Drawers and menus to open on a page view, as [name, script that opens it, scope to measure]. */
+function openables(label, pagePath, width) {
+  const phone = width < 600;
+  const list = [];
+  if (phone && pagePath === "/") {
+    list.push(["menu drawer", clickFirstVisible("[data-testid=nav-trigger]"), "dialog[open]"]);
+    list.push([
+      "search drawer",
+      clickFirstVisible('header a[aria-label="Search"]'),
+      "dialog[open]",
+    ]);
+  }
+  if (phone && pagePath === "/collections/all")
+    list.push([
+      "filter drawer",
+      clickFirstVisible('main button[command="show-modal"]'),
+      "dialog[open]",
+    ]);
+  if (!phone && pagePath === "/collections/all" && !label.includes("dark"))
+    list.push([
+      "desktop menu panel",
+      clickFirstVisible("header nav button[aria-expanded]"),
+      "header li[data-open]",
+    ]);
+  // Adding to the cart also leaves a line for the cart views that follow.
+  if (phone && productPath && pagePath === productPath)
+    list.push([
+      "cart drawer with a line",
+      `[...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === "Add to cart")?.click()`,
+      "dialog[open]",
+    ]);
+  return list;
 }
 
 let failed = 0;
@@ -337,8 +544,11 @@ const pages = [
   ["Search", "/search?q=bed", 1440],
   ["Cart", "/cart", 1440],
   ["About", "/pages/about", 1440],
+  ["Cart (mobile)", "/cart", 390],
   ["Not found", "/a11y-check-missing-page", 1440],
+  ["Not found (mobile)", "/a11y-check-missing-page", 390],
   ["Design settings", "/settings", 1440],
+  ["Design settings (mobile)", "/settings", 390],
   ["Home, dark scheme", "/", 1440, { dark: true }],
   ...product([["Product, dark scheme", productPath, 1440, { dark: true }]]),
 ];
@@ -347,6 +557,13 @@ for (const [label, path, width, options] of pages) {
   const page = await open(path, width, options);
   const violations = await axe(page);
   const structural = await structure(page);
+  const targets = await page.evaluate(measureTargets);
+  const extraWarnings = [];
+  for (const [name, opener, scope] of openables(label, path, width)) {
+    const found = await measureOpened(page, opener, scope);
+    if (found === null) extraWarnings.push(`couldn't open the ${name} to measure it`);
+    else targets.push(...found.map((f) => `${name}: ${f}`));
+  }
   const keys = await keyboardSweep(page);
   await page.close();
   const failing = violations.filter(
@@ -355,14 +572,44 @@ for (const [label, path, width, options] of pages) {
   const describe = (v) => `axe ${v.impact} ${v.id}: ${v.help} → ${v.targets.join(", ")}`;
   report(
     `${label} ${path}: ${keys.stops} tab stops`,
-    [...failing.map(describe), ...structural, ...keys.failures],
-    [...violations.filter((v) => !failing.includes(v)).map(describe), ...keys.warnings],
+    [...failing.map(describe), ...structural, ...targets, ...keys.failures],
+    [
+      ...violations.filter((v) => !failing.includes(v)).map(describe),
+      ...keys.warnings,
+      ...extraWarnings,
+    ],
   );
 }
 for (const path of ["/", "/collections/all", "/collections", "/cart", ...product([productPath])]) {
   report(`Reflow at 320px ${path}`, await reflowAt320(path), []);
 }
+const robustPaths = ["/", "/collections/all", ...product([productPath]), "/cart"];
+for (const [fontSize, widths] of [
+  [24, [390]],
+  [32, [768, 1440]],
+]) {
+  const big = await largeTextBrowser(fontSize);
+  for (const width of widths)
+    for (const p of robustPaths)
+      report(
+        `Default font ${fontSize}px at ${width}px ${p}`,
+        await sidewaysScroll(big, p, width, { fontSize }),
+        [],
+      );
+  await big.close();
+}
+for (const width of [390, 1440])
+  for (const p of robustPaths)
+    report(
+      `Text spacing (1.4.12) at ${width}px ${p}`,
+      await sidewaysScroll(browser, p, width, { css: TEXT_SPACING }),
+      [],
+    );
+// 200% zoom in a 1440px window lays the page out 720 CSS px wide (1.4.4, 1.4.10).
+for (const p of robustPaths)
+  report(`Zoom 200% (a 1440px window, 720px) ${p}`, await sidewaysScroll(browser, p, 720), []);
 await browser.close();
+for (const dir of profileDirs) fs.rmSync(dir, { recursive: true, force: true });
 
 for (const known of KNOWN_NO_FOCUS_RING) {
   if (usedKnownSelectors.has(known.selector)) console.log(`\nKnown issue allowed: ${known.reason}`);

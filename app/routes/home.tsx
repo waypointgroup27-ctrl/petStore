@@ -238,8 +238,9 @@ function heroPhoto(hero: HeroData): Image | null {
 }
 
 const HEADING_CLASS =
-  "font-heading max-w-[17ch] text-[clamp(2.75rem,6vw,5.5rem)] leading-[0.96] font-semibold tracking-[-0.035em] text-balance";
-const TEXT_CLASS = "max-w-[38ch] text-[clamp(1rem,1.25vw,1.1875rem)] leading-relaxed text-pretty";
+  "font-heading max-w-[17ch] text-[clamp(2.75rem,1.35rem_+_4.5vw,5.5rem)] leading-[0.96] font-semibold tracking-[-0.035em] text-balance";
+const TEXT_CLASS =
+  "max-w-[38ch] text-[clamp(1rem,0.281rem_+_0.938vw,1.1875rem)] leading-relaxed text-pretty";
 const BUTTON_CLASS =
   "rounded-button focus-visible:outline-accent inline-flex h-12 items-center justify-center px-7 text-[0.9375rem] font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 max-sm:w-full";
 
@@ -341,7 +342,7 @@ function EditorialHero({ hero }: { hero: HeroData }) {
       </div>
 
       {hero.image ? (
-        <div className="bg-surface-secondary relative aspect-[4/5] overflow-hidden sm:aspect-[16/9] md:aspect-auto md:h-[clamp(440px,66svh,800px)]">
+        <div className="bg-surface-secondary relative aspect-[4/5] overflow-hidden sm:aspect-[16/9] md:aspect-auto md:h-[clamp(27.5rem,66svh,50rem)]">
           <HeroPhoto
             image={hero.image}
             sizes="100vw"
@@ -351,7 +352,7 @@ function EditorialHero({ hero }: { hero: HeroData }) {
       ) : count > 0 ? (
         <ul
           role="list"
-          className={`grid gap-1 md:h-[clamp(440px,66svh,800px)] md:gap-1.5 ${count === 2 ? "aspect-[8/5] grid-cols-2 md:aspect-auto" : "aspect-[4/5] grid-cols-1 md:aspect-auto"}`}
+          className={`grid gap-1 md:h-[clamp(27.5rem,66svh,50rem)] md:gap-1.5 ${count === 2 ? "aspect-[8/5] grid-cols-2 md:aspect-auto" : "aspect-[4/5] grid-cols-1 md:aspect-auto"}`}
         >
           {panels.map((panel, index) => (
             <li key={panel.to + index} className="min-w-0">
@@ -483,7 +484,7 @@ function PanelLink({
       ) : null}
       {panel.label ? (
         <span
-          className={`pw-chip absolute start-3 bottom-3 px-3 py-2.5 text-[0.8125rem] font-medium md:start-10 md:bottom-10 ${large ? "md:px-6 md:py-4 md:text-lg" : "md:px-[18px] md:py-[13px] md:text-[0.9375rem]"}`}
+          className={`pw-chip absolute start-3 bottom-3 px-3 py-2.5 text-[0.8125rem] font-medium md:start-10 md:bottom-10 ${large ? "md:px-6 md:py-4 md:text-lg" : "md:px-4.5 md:py-3.25 md:text-[0.9375rem]"}`}
         >
           {panel.label} <ArrowIcon />
         </span>
@@ -512,7 +513,7 @@ function ShopByPetHero({ hero }: { hero: HeroData }) {
       </div>
       <ul
         role="list"
-        className={`grid gap-1 md:h-[clamp(460px,70svh,820px)] md:gap-1.5 ${count === 2 ? "aspect-[8/5] grid-cols-2 md:aspect-auto" : "aspect-[4/5] md:aspect-auto"}`}
+        className={`grid gap-1 md:h-[clamp(28.75rem,70svh,51.25rem)] md:gap-1.5 ${count === 2 ? "aspect-[8/5] grid-cols-2 md:aspect-auto" : "aspect-[4/5] md:aspect-auto"}`}
       >
         {hero.panels.map((panel, index) => (
           <li key={panel.to + index} className="min-w-0">
@@ -558,10 +559,10 @@ function SectionHeader({
   linkLabel?: string;
 }) {
   return (
-    <div className="mb-6 flex items-end justify-between gap-6 md:mb-9">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:mb-9">
       <h2
         id={id}
-        className="font-heading text-on-surface text-[clamp(1.75rem,2.6vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em] text-balance"
+        className="font-heading text-on-surface text-[clamp(1.75rem,0.585rem_+_1.95vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em] text-balance"
       >
         {heading}
       </h2>
@@ -599,11 +600,14 @@ function ProductGridSection({ section }: { section: ProductSection }) {
   );
 }
 
+// Below 22.5rem wide the tiles stack in one column: under 360px at the default 16px font, under
+// 540px when the browser's default font is 24px. Narrower than that, a half-width tile can't fit
+// "Enrichment" and its arrow, so the arrow ran off the label (docs/accessibility.md §2.4).
 const TILE_LAYOUT = [
-  "col-span-2 aspect-[4/3] lg:col-[1/7] lg:row-[1/3] lg:aspect-auto",
-  "aspect-[3/4] lg:col-[7/10] lg:row-[1] lg:aspect-auto",
-  "aspect-[3/4] lg:col-[10/13] lg:row-[1] lg:aspect-auto",
-  "col-span-2 aspect-[16/9] lg:col-[7/13] lg:row-[2] lg:aspect-auto",
+  "col-span-2 max-[22.5rem]:col-span-1 aspect-[4/3] lg:col-[1/7] lg:row-[1/3] lg:aspect-auto",
+  "aspect-[3/4] max-[22.5rem]:aspect-[4/3] lg:col-[7/10] lg:row-[1] lg:aspect-auto",
+  "aspect-[3/4] max-[22.5rem]:aspect-[4/3] lg:col-[10/13] lg:row-[1] lg:aspect-auto",
+  "col-span-2 max-[22.5rem]:col-span-1 aspect-[16/9] lg:col-[7/13] lg:row-[2] lg:aspect-auto",
 ];
 
 function CollectionTiles({ explore }: { explore: LoaderData["explore"] }) {
@@ -622,7 +626,7 @@ function CollectionTiles({ explore }: { explore: LoaderData["explore"] }) {
       />
       <ul
         role="list"
-        className="grid grid-cols-2 gap-2 lg:grid-cols-12 lg:grid-rows-[repeat(2,clamp(260px,25vw,360px))] lg:gap-3"
+        className="grid grid-cols-2 gap-2 max-[22.5rem]:grid-cols-1 lg:grid-cols-12 lg:grid-rows-[repeat(2,clamp(16.25rem,25vw,22.5rem))] lg:gap-3"
       >
         {explore.tiles.map((tile, index) => (
           <li key={tile.id} className={`min-w-0 ${TILE_LAYOUT[index] ?? "aspect-[3/4]"}`}>
@@ -643,7 +647,7 @@ function CollectionTiles({ explore }: { explore: LoaderData["explore"] }) {
                   sizes={
                     index === 0 || index === 3
                       ? "(min-width: 64rem) 50vw, 100vw"
-                      : "(min-width: 64rem) 25vw, 50vw"
+                      : "(max-width: 22.5rem) 100vw, (min-width: 64rem) 25vw, 50vw"
                   }
                   alt=""
                   loading="lazy"
@@ -651,7 +655,7 @@ function CollectionTiles({ explore }: { explore: LoaderData["explore"] }) {
                 />
               ) : null}
               <span className="pw-chip absolute start-2.5 bottom-2.5 max-w-[calc(100%-1.25rem)] flex-col !items-start !gap-1 px-3.5 py-3 lg:start-5 lg:bottom-5 lg:max-w-[calc(100%-2.5rem)] lg:px-5 lg:py-4">
-                <span className="font-heading inline-flex items-center gap-2 text-[clamp(1rem,1.5vw,1.375rem)] leading-[1.1] font-semibold tracking-[-0.015em]">
+                <span className="font-heading inline-flex items-center gap-2 text-[clamp(1rem,0.338rem_+_1.125vw,1.375rem)] leading-[1.1] font-semibold tracking-[-0.015em]">
                   {tile.title} <ArrowIcon />
                 </span>
                 {tile.text ? (
@@ -697,7 +701,7 @@ function BrandStatement({ statement }: { statement: LoaderData["statement"] }) {
       <div className="max-w-page px-margin mx-auto flex flex-col items-center gap-6 text-center md:gap-8">
         <h2
           id="statement-heading"
-          className="font-heading text-on-surface flex flex-col items-center gap-[0.06em] text-[clamp(2.25rem,6.4vw,6rem)] leading-none font-semibold tracking-[-0.035em]"
+          className="font-heading text-on-surface flex flex-col items-center gap-[0.06em] text-[clamp(2.25rem,1.44rem_+_4.8vw,5.625rem)] leading-none font-semibold tracking-[-0.035em]"
         >
           {statement.line1 ? (
             <span className="inline-flex flex-wrap items-center justify-center gap-x-[0.22em] text-balance">
@@ -713,7 +717,7 @@ function BrandStatement({ statement }: { statement: LoaderData["statement"] }) {
           ) : null}
         </h2>
         {statement.text ? (
-          <p className="text-on-surface/85 max-w-[56ch] text-[clamp(1rem,1.2vw,1.125rem)] leading-relaxed text-pretty">
+          <p className="text-on-surface/85 max-w-[56ch] text-[clamp(1rem,0.27rem_+_0.9vw,1.125rem)] leading-relaxed text-pretty">
             {statement.text}
           </p>
         ) : null}
@@ -742,15 +746,15 @@ function ProductRail({ section }: { section: ProductSection }) {
   };
 
   const arrowButton =
-    "border-border text-on-surface hover:bg-surface-secondary focus-visible:outline-accent inline-flex size-11 cursor-pointer items-center justify-center rounded-[2px] border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
+    "border-border text-on-surface hover:bg-surface-secondary focus-visible:outline-accent inline-flex size-12 cursor-pointer items-center justify-center rounded-[2px] border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 
   return (
     <section aria-labelledby="trending-heading" className="w-full py-20 md:py-28">
       <div className="max-w-page px-margin mx-auto">
-        <div className="mb-6 flex items-end justify-between gap-6 md:mb-9">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:mb-9">
           <h2
             id="trending-heading"
-            className="font-heading text-on-surface text-[clamp(1.75rem,2.6vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em]"
+            className="font-heading text-on-surface text-[clamp(1.75rem,0.585rem_+_1.95vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em]"
           >
             {section.heading}
           </h2>
@@ -791,7 +795,7 @@ function ProductRail({ section }: { section: ProductSection }) {
         <ul
           ref={trackRef}
           role="list"
-          className="-mx-margin px-margin scroll-px-margin grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col gap-3 overflow-x-auto pb-2 sm:auto-cols-[40%] lg:auto-cols-[calc((100%-36px)/4)]"
+          className="-mx-margin px-margin scroll-px-margin grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col gap-3 overflow-x-auto pb-2 sm:auto-cols-[40%] lg:auto-cols-[calc((100%-2.25rem)/4)]"
           style={{ scrollbarWidth: "none" }}
         >
           {section.products.map((product) => (

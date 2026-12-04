@@ -10,22 +10,18 @@ import { ArrowIcon } from "./Icons";
 import { Wordmark } from "./Logo";
 import { MobileNav, MobileNavTrigger } from "./MobileNav";
 
-function liveCartCountLabel(count: number) {
-  return count === 1 ? "1 item in cart" : `${count} items in cart`;
-}
-
 function displayCount(count: number) {
   return count > 99 ? "99+" : String(count);
 }
 
 const iconButtonClass =
-  "text-on-surface focus-visible:outline-accent relative inline-flex h-11 w-11 items-center justify-center rounded hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-opacity";
+  "text-on-surface focus-visible:outline-accent relative inline-flex size-icon-target items-center justify-center rounded hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-opacity";
 
 function NavLinkItem({ item, hasMenu = false }: { item: NavItem; hasMenu?: boolean }) {
   // Items with a sub-menu sit next to their disclosure button, so they get less end padding
   // and the hover underline is inset to match the text.
-  const spacing = hasMenu ? "ps-3 pe-1 after:start-3 after:end-1" : "px-3 after:inset-x-3";
-  const className = `${spacing} focus-visible:outline-accent relative inline-flex h-full items-center text-sm font-medium whitespace-nowrap text-on-surface no-underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 after:absolute after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-current motion-safe:after:transition-transform hover:after:scale-x-100 aria-[current=page]:after:scale-x-100`;
+  const spacing = hasMenu ? "ps-3 pe-2 after:start-3 after:end-2" : "px-3 after:inset-x-3";
+  const className = `${spacing} focus-visible:outline-accent relative inline-flex h-full min-w-11 items-center justify-center text-sm font-medium whitespace-nowrap text-on-surface no-underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 after:absolute after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-current motion-safe:after:transition-transform hover:after:scale-x-100 aria-[current=page]:after:scale-x-100`;
 
   if (item.external) {
     return (
@@ -102,9 +98,22 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
     if (!open) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      const button = buttonRef.current;
       const hadFocusInside = itemRef.current?.contains(document.activeElement) ?? false;
-      setOpen(false);
-      if (hadFocusInside) buttonRef.current?.focus();
+      if (!hadFocusInside || !button) {
+        setOpen(false);
+        return;
+      }
+      // NVDA with Chrome read "Dogs categories, button, expanded" when the state changed in the
+      // same frame that focus arrived. So the button says collapsed for a frame first, and the
+      // panel, which holds focus, stays up until focus has moved, so it never drops to <body>.
+      button.setAttribute("aria-expanded", "false");
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          button.focus();
+          setOpen(false);
+        }),
+      );
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -140,7 +149,7 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
         aria-label={`${item.title} categories`}
         onClick={() => setOpen((value) => !value)}
         onKeyDown={onKeyDown}
-        className="text-on-surface focus-visible:outline-accent me-1 inline-flex w-6 cursor-pointer items-center justify-center self-center rounded-[2px] py-2.5 hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0"
+        className="text-on-surface focus-visible:outline-accent me-1 inline-flex size-12 cursor-pointer items-center justify-center self-center rounded-[2px] hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0"
       >
         <img
           src="/icons/icon-chevron-down.svg"
@@ -160,7 +169,7 @@ function DesktopNav({ menu }: { menu: readonly NavItem[] }) {
   return (
     <nav
       aria-label="Main navigation"
-      className="hidden h-full justify-center lg:flex"
+      className="hidden h-full justify-center xl:flex"
       data-desktop-nav
     >
       <ul role="list" className="flex h-full items-stretch">
@@ -184,71 +193,87 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
   return (
     <header className="border-border bg-surface sticky top-0 z-40 border-b">
       <div
-        className="max-w-page px-margin mx-auto grid h-16 w-full grid-cols-[1fr_auto_1fr] items-center lg:h-[4.5rem] lg:grid-cols-[auto_1fr_auto] lg:gap-8"
+        className="max-w-page px-margin mx-auto grid min-h-16 w-full grid-cols-[1fr_minmax(0,auto)_1fr] items-center xl:min-h-[4.5rem] xl:grid-cols-[auto_1fr_auto] xl:gap-8"
         data-header-nav-group
       >
-        <div className="flex items-center gap-1 lg:gap-0">
-          <div className="-ms-2.5 lg:hidden" data-hamburger-wrapper>
+        <div className="flex items-center">
+          <div className="-ms-3 xl:hidden" data-hamburger-wrapper>
             <MobileNavTrigger />
           </div>
           <Link
             to="/search"
-            className={`${iconButtonClass} lg:hidden`}
+            className={`${iconButtonClass} xl:hidden`}
             aria-label="Search"
             aria-controls={SEARCH_DRAWER_ID}
             aria-haspopup="dialog"
             onClick={(event) => openDialogFromLinkClick(event, SEARCH_DRAWER_ID)}
           >
-            <img src="/icons/icon-search.svg" alt="" className="size-5" aria-hidden="true" />
+            <img
+              src="/icons/icon-search.svg"
+              alt=""
+              className="size-icon-glyph"
+              aria-hidden="true"
+            />
           </Link>
           <Link
             to="/"
             aria-label={`${shopInfo.name} home`}
-            className="text-on-surface focus-visible:outline-accent hidden items-center rounded-sm py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:inline-flex"
+            className="text-on-surface focus-visible:outline-accent hidden min-h-12 items-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:inline-flex"
           >
-            <Wordmark className="h-[1.125rem] w-auto" decorative />
+            {/* Sized by width, so every logo font takes the same room next to the menu. */}
+            <Wordmark className="h-auto w-40 2xl:w-44" decorative />
           </Link>
         </div>
 
         <Link
           to="/"
           aria-label={`${shopInfo.name} home`}
-          className="text-on-surface focus-visible:outline-accent inline-flex items-center justify-self-center rounded-sm py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden"
+          className="text-on-surface focus-visible:outline-accent inline-flex min-h-12 max-w-full min-w-0 items-center justify-self-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:hidden"
         >
-          <Wordmark className="h-[0.9375rem] w-auto" decorative />
+          <Wordmark className="h-4 w-auto max-w-full" decorative />
         </Link>
 
-        <div className="hidden h-full lg:block">
+        <div className="hidden h-full xl:block">
           <DesktopNav menu={menu} />
         </div>
 
         <div className="flex items-center justify-end gap-0">
           <Link
             to="/search"
-            className={`${iconButtonClass} max-lg:hidden`}
+            className={`${iconButtonClass} max-xl:hidden`}
             aria-label="Search"
             aria-controls={SEARCH_DRAWER_ID}
             aria-haspopup="dialog"
             data-testid="search-trigger"
             onClick={(event) => openDialogFromLinkClick(event, SEARCH_DRAWER_ID)}
           >
-            <img src="/icons/icon-search.svg" alt="" className="size-5" aria-hidden="true" />
+            <img
+              src="/icons/icon-search.svg"
+              alt=""
+              className="size-icon-glyph"
+              aria-hidden="true"
+            />
           </Link>
           <Link to="/account" className={iconButtonClass} aria-label="Account">
-            <img src="/icons/icon-user.svg" alt="" className="size-5" aria-hidden="true" />
+            <img src="/icons/icon-user.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
           </Link>
           {/* No aria-label: the name is the visible count plus hidden words ("2 items in
               cart"), so it starts with the text people see (WCAG 2.5.3). */}
           <Link
             to="/cart"
-            className={`${iconButtonClass} -me-2.5 cursor-pointer`}
+            className={`${iconButtonClass} -me-3 cursor-pointer`}
             aria-controls={CART_DRAWER_ID}
             aria-haspopup="dialog"
             data-testid="cart-trigger"
             onClick={(event) => openDialogFromLinkClick(event, CART_DRAWER_ID)}
           >
-            <span className="relative inline-flex size-5 shrink-0 items-center justify-center">
-              <img src="/icons/icon-cart.svg" alt="" className="size-5" aria-hidden="true" />
+            <span className="size-icon-glyph relative inline-flex shrink-0 items-center justify-center">
+              <img
+                src="/icons/icon-cart.svg"
+                alt=""
+                className="size-icon-glyph"
+                aria-hidden="true"
+              />
               {totalQuantity > 0 ? (
                 <span className="bg-interactive text-interactive-text absolute end-0 top-0 flex h-[1.125rem] min-w-[1.125rem] translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1 text-[0.6875rem] font-semibold">
                   {displayCount(totalQuantity)}
@@ -261,9 +286,6 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
                 : ` ${totalQuantity === 1 ? "item" : "items"} in cart`}
             </span>
           </Link>
-          <span aria-live="polite" aria-atomic="true" className="sr-only">
-            {liveCartCountLabel(totalQuantity)}
-          </span>
         </div>
       </div>
       <MobileNav menu={menu} />

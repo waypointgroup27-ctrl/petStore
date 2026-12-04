@@ -8,7 +8,7 @@ type LogoProps = {
   title?: string;
   /**
    * Hide the SVG from assistive tech. Use inside a link or heading that already
-   * has its own accessible name (for example a "PAWVEN home" link).
+   * has its own accessible name (for example a "Skye & Yogi home" link).
    */
   decorative?: boolean;
   /** Draw a specific logo font instead of the one in the design settings. */
@@ -27,12 +27,17 @@ function useWordmarkOutlines(): WordmarkOutlines {
 }
 
 /**
- * The PAWVEN wordmark in `currentColor`, so it follows the surrounding text colour.
+ * The Skye & Yogi wordmark in `currentColor`, so it follows the surrounding text colour.
  * Each logo font is pre-outlined to a path (wordmarks.generated.ts, from
- * brand/pawven/build-wordmarks.mjs), so the logo never waits for a web font. The root
+ * brand/skye-and-yogi/build-wordmarks.mjs), so the logo never waits for a web font. The root
  * loader sends only the outlines in use, keeping the other options out of every page.
  */
-export function Wordmark({ className, title = "PAWVEN", decorative = false, font }: LogoProps) {
+export function Wordmark({
+  className,
+  title = "Skye & Yogi",
+  decorative = false,
+  font,
+}: LogoProps) {
   const design = useDesign();
   const outlines = useWordmarkOutlines();
   const outline = outlines[font ?? design.logoFont] ?? Object.values(outlines)[0];
@@ -44,10 +49,10 @@ export function Wordmark({ className, title = "PAWVEN", decorative = false, font
   if (!outline) {
     return (
       <span
-        className={`font-heading inline-flex items-center font-extrabold tracking-[0.22em] ${className ?? ""}`}
+        className={`font-heading inline-flex items-center font-extrabold tracking-[0.22em] uppercase ${className ?? ""}`}
         {...a11y}
       >
-        PAWVEN
+        Skye & Yogi
       </span>
     );
   }

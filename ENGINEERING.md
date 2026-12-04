@@ -1,4 +1,4 @@
-# Engineering standards: PAWVEN storefront
+# Engineering standards: Skye & Yogi storefront
 
 How we plan, build, check, test, review, ship, and what the code must look like.
 Every person and every AI agent follows this before any change, review, PR or merge.
@@ -12,7 +12,7 @@ If a request conflicts with a rule here, say so before you start, not after.
 
 | | |
 | --- | --- |
-| What | PAWVEN, a premium dogs and cats lifestyle shop. Catalogue is Shopify Collective imports only |
+| What | Skye & Yogi, a premium dogs and cats lifestyle shop. Catalogue is Shopify Collective imports only |
 | Stack | Hydrogen 2026.10 (a library) + React Router 7 framework mode (SSR), React 19, TypeScript strict, Tailwind 4, gql.tada-typed GraphQL |
 | Runtime | Shopify Oxygen workers (`server.ts`). Node `^22.18 \|\| ^24` locally (the tests need 22.18+). The Checks workflow uses Node 22; the deploy job builds on the current LTS |
 | Store | `isav7f-d5.myshopify.com`, Oxygen storefront `1000186713` |
@@ -27,9 +27,9 @@ If a request conflicts with a rule here, say so before you start, not after.
 | `app/routes/*.tsx` | One file per page. Each owns its `loader`/`action`/`meta` and its GraphQL. Resource routes are `api.*.ts` |
 | `app/lib/*.ts` | Data and helpers (kebab-case). Shared loaders, e.g. `collection.ts`. Server-only modules end in `.server.ts` |
 | `app/components/*.tsx` | UI components (PascalCase, named exports). GraphQL fragments live with the component that renders them |
-| `app/app.css`, `app/tokens.css` | Tailwind, the PAWVEN brand layer, the colour schemes, focus rings |
+| `app/app.css`, `app/tokens.css` | Tailwind, the brand layer, the colour schemes, focus rings |
 | `__test__/*.test.ts` | Tests (`node:test`) |
-| `scripts/` | `check.mjs` (everything CI runs), `a11y-check.mjs` (automated accessibility) |
+| `scripts/` | `check.mjs` (everything CI runs), `a11y-check.mjs` and `a11y-keyboard.mjs` (automated accessibility), `nvda/` (the scripted NVDA run, docs/accessibility.md §6.3) |
 | `.claude/skills/` | Project skills (see §10) |
 
 Content (homepage, menus, product copy, design defaults) lives in Shopify admin, not code.
@@ -46,7 +46,7 @@ See the "Where content lives" table in `README.md`. Collections are driven by pr
 | `npm run check` | Formatting, lint, route types, `tsc`, tests, production build, GraphQL validation. **Run before every push** |
 | `npm run format` | Format every file with Prettier (`prettier.config.js`). `npm run format:check` only checks |
 | `npm run lint` | ESLint (`eslint.config.js`): JavaScript, TypeScript, React hooks and jsx-a11y accessibility rules |
-| `npm run a11y` | Automated accessibility check against a running app (start `npm run dev` first) |
+| `npm run a11y` | Automated accessibility checks against a running app (start `npm run dev` first): the page checks, then the keyboard and announcement flows |
 | `npm run build` / `npm run preview` | Production build / build and serve it locally |
 
 `npm run check` validates every GraphQL query against the Storefront and Customer Account schemas;
@@ -67,6 +67,8 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
 | feature branches | Nothing (test locally with `npm run dev`) | Your commits |
 
 - `.github/workflows/oxygen-deployment-1000186713.yml` deploys pushes to `main` and `staging` only.
+- `.github/workflows/nvda.yml` ("Screen reader (NVDA)") runs `scripts/nvda/flows.mjs` on a Windows runner: by hand before a release,
+  and on PRs that change the NVDA script. It isn't a required check.
 - `.github/workflows/checks.yml` runs on PRs:
   - "Typecheck, test, build" (`npm run check`) on every PR.
   - On PRs into `main`, it also runs "Main accepts staging only" and "Accessibility". The Accessibility job runs `npm run a11y` against a dev server, using the Storefront API secrets stored in GitHub.
@@ -100,6 +102,7 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - Storefront API caching: the strategies in `lib/storefront-cache.ts` (see §9).
   - Money: `formatPrice` and `salePercent` (`lib/money.ts`).
   - Dialogs: `openDialog` and `closeDialog` (`lib/cart-drawer.ts`).
+  - Screen-reader announcements: `announce` (`lib/live-announcer.ts`). It speaks from inside the open dialog. Cart changes go through `recordCartChange` (`lib/cart-announcements.ts`).
   - Page titles: `formatPageTitle` and `getShopNameFromRootMatch` (`lib/storefront-shop.ts`).
   - Menus: `normalizeMenu` and `findMenuBranch` (`lib/menu.ts`).
   - Not found: `missingRecordResponse` (`lib/missing-record.ts`) and `RouteErrorBoundary` (`components/NotFound.tsx`).
@@ -246,6 +249,9 @@ Never write "tested" for something you didn't run.
 
 ## 6. Accessibility: WCAG 2.2 AA minimum
 
+WCAG 2.2 AA plus three AAA house rules: 2.5.5 Target Size (Enhanced), 2.4.13 Focus Appearance, 2.3.3 Animation from Interactions.
+Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
+
 **Keyboard**
 - Everything works with Tab, Shift+Tab, Enter, Space, Escape and the arrow keys (mega menu). Tab order follows the visual order. No traps.
 - Focus is always visible. The base rule in `app/app.css` gives every focusable element a 2px ring that flips colour on dark
@@ -277,15 +283,25 @@ Never write "tested" for something you didn't run.
   scheme's targets (7:1 body text, 4.5:1 secondary, 3:1 borders). A new scheme must meet them in light and dark.
 - Never use colour alone to show state (sale, sold out, selected).
 - Pages work at 200% zoom and at 320px with no horizontal scroll.
-- Touch targets are at least 24×24px, unless they're inline text or spaced well apart.
+- Targets are at least 44×44 CSS px on every breakpoint (2.5.5, a house rule above AA); icon-only buttons are 48×48 with a 24px glyph.
+  Grow the hit area with padding or `::after`, never by scaling the icon. Only links inside a sentence are exempt, and even they meet 2.5.8 (24×24).
+- Units: `rem` for font sizes, spacing, component and target sizes; `em` for values that follow the text (icon beside text, letter-spacing);
+  unitless line-height. `px` only for hairline borders, outlines, shadows, radius and image sizes. No px or bare viewport-unit font sizes.
+- Pages work with the browser default font size at 24px (390px wide) and 32px (768px and wider), and with the WCAG 1.4.12 text-spacing overrides.
+- **The detailed standard, with the reasons, code patterns and test recipes, is [docs/accessibility.md](docs/accessibility.md).**
 - Respect `prefers-reduced-motion`: animate with `motion-safe:` classes. The global fallback is in `app/app.css`.
 
 **Testing.** Automated checks are the floor, not proof.
-1. `npm run a11y` (with `npm run dev` running) covers 15 page views (light and dark, desktop and mobile). It runs:
-   - axe WCAG 2.2 A/AA: serious or critical violations fail; best-practice rules only warn
+1. `npm run a11y` (with `npm run dev` running) covers 18 page views (light and dark, desktop and mobile). It runs:
+   - axe WCAG 2.2 A/AA and 2.5.3 Label in Name: serious or critical violations fail; best-practice rules only warn
    - structure: one h1, heading order, one `<main>`, named navs, alt attributes, lang, title
    - a keyboard sweep: every tab stop must look visibly different focused than unfocused
    - a 320px reflow check
+   - target sizes: a 44×44 hit-tested square on every target (48×48 for icon buttons), including in the open phone menu
+   - large text and text spacing: no sideways scroll with the browser font at 24px (390px) and 32px (768px and 1440px), or with the 1.4.12 overrides
+   - keyboard and announcement flows (`a11y-keyboard.mjs`): real key presses through the menus, search, product page, cart drawer
+     and newsletter, checking focus after every key, that announcements come from inside the open dialog, that failures show in
+     words, forced colours and reduced motion. See docs/accessibility.md §6.1.
 
    `KNOWN_NO_FOCUS_RING` in the script lists temporary exceptions, each with a reason and a fix.
    Never add one to get a pass. Fix the issue instead, and remove the entry when it's fixed (the script warns about unused entries).
@@ -300,7 +316,8 @@ Never write "tested" for something you didn't run.
      5. Submit the newsletter form empty, then with an email, and hear the error and the result.
    - **VoiceOver, iOS (Safari):** Settings › Accessibility › VoiceOver. Swipe right through the home, collection and product pages.
      Use the rotor (two-finger twist) for Headings. Double-tap to open the menu, search and cart. Check nothing is read twice or skipped.
-   - **NVDA, Windows (Firefox or Chrome):**
+   - **NVDA, Windows (Firefox or Chrome):** run `scripts/nvda/flows.mjs` (docs/accessibility.md §6.3). It records
+     every phrase NVDA speaks. By hand:
      1. Insert+F7 lists links, headings and landmarks.
      2. H and Shift+H move by heading, D by landmark.
      3. Tab through forms in focus mode.
@@ -476,6 +493,7 @@ Same checklist as `.github/pull_request_template.md`:
 - [ ] UI: `npm run a11y` passes against `npm run dev`
 - [ ] UI: keyboard pass done (reach everything, visible focus, Escape closes, focus returns)
 - [ ] UI: checked in one light and one dark colour scheme
+- [ ] UI: every target is 44×44px or larger (48×48 for icon buttons); large default font, 320px and text-spacing checks pass (docs/accessibility.md §2.4)
 - [ ] UI: screen-reader check done, or listed under "Not verified"
 - [ ] No secrets, tokens or personal data in code, logs, fixtures or screenshots
 - [ ] `README.md` / `ENGINEERING.md` updated if behaviour or workflow changed
@@ -529,5 +547,5 @@ and delete its line here in that PR.
   - The `Home` and `Settings` default exports break the `<Name>Route` pattern.
   - Most files have no `//` header.
   - `BreadcrumbJsonLd` is duplicated three times.
-  - Five effects call `setState` directly (`CartDrawer.tsx`, `CollectionBrowse.tsx`, `Header.tsx`, `routes/product.tsx`,
+  - Four effects call `setState` directly (`CollectionBrowse.tsx`, `Header.tsx`, `routes/product.tsx`,
     `routes/settings.tsx`). Lint warns (`react-hooks/set-state-in-effect`). See react.dev's "You Might Not Need an Effect".

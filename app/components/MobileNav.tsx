@@ -48,15 +48,17 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
             type="button"
             commandfor={MOBILE_NAV_DRAWER_ID}
             command="close"
-            className="button-icon focus-visible:outline-accent -me-2 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="button-icon focus-visible:outline-accent -me-3 inline-flex size-icon-target cursor-pointer items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             aria-label="Close menu"
             onClick={() => closeMobileNavDrawer()}
           >
-            <img src="/icons/icon-x.svg" alt="" className="size-5" aria-hidden="true" />
+            <img src="/icons/icon-x.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-4 py-2">
-          <nav aria-label="Mobile navigation">
+        {/* The nav holds the Account link too. NVDA reads a dialog's loose text and links when it
+            opens ("Menu, dialog, Account Account"), but not what's inside a landmark. */}
+        <nav aria-label="Mobile navigation" className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 overflow-y-auto px-4 py-2">
             <ul role="list" className="divide-border flex flex-col divide-y">
               {menu.map((item) =>
                 item.items.length > 0 ? (
@@ -94,18 +96,18 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
                 ),
               )}
             </ul>
-          </nav>
-        </div>
-        <div className="border-border shrink-0 border-t px-4 py-4">
-          <Link
-            to="/account"
-            className="text-on-surface flex min-h-11 items-center gap-3 text-sm font-medium no-underline"
-            onClick={() => closeMobileNavDrawer()}
-          >
-            <img src="/icons/icon-user.svg" alt="" className="size-5" aria-hidden="true" />
-            Account
-          </Link>
-        </div>
+          </div>
+          <div className="border-border shrink-0 border-t px-4 py-4">
+            <Link
+              to="/account"
+              className="text-on-surface flex min-h-11 items-center gap-3 text-sm font-medium no-underline"
+              onClick={() => closeMobileNavDrawer()}
+            >
+              <img src="/icons/icon-user.svg" alt="" className="size-5" aria-hidden="true" />
+              Account
+            </Link>
+          </div>
+        </nav>
       </div>
     </dialog>
   );
@@ -117,14 +119,14 @@ export function MobileNavTrigger() {
       type="button"
       commandfor={MOBILE_NAV_DRAWER_ID}
       command="show-modal"
-      className="button-icon focus-visible:outline-accent inline-flex h-11 w-11 cursor-pointer items-center justify-center gap-2 rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
+      className="button-icon focus-visible:outline-accent inline-flex size-icon-target cursor-pointer items-center justify-center gap-2 rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
       aria-label="Menu"
       aria-controls={MOBILE_NAV_DRAWER_ID}
       aria-haspopup="dialog"
       data-testid="nav-trigger"
       onClick={() => openDialogFallback(MOBILE_NAV_DRAWER_ID)}
     >
-      <img src="/icons/icon-menu.svg" alt="" className="size-5" aria-hidden="true" />
+      <img src="/icons/icon-menu.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
     </button>
   );
 }

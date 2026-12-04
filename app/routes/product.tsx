@@ -20,8 +20,10 @@ import {
 import { CheckoutTurnedOff } from "~/components/StagingNotices";
 import { variantSelectedMessage } from "~/lib/announcements";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
+import { announce } from "~/lib/live-announcer";
 import { tidyMerchantHtml } from "~/lib/merchant-html";
 import { useCart } from "~/lib/cart";
+import { cartChangeMessage, failedSince } from "~/lib/cart-announcements";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import {
   cartLineName,
@@ -781,17 +783,17 @@ function QuantitySelector({
         Quantity
       </label>
       <div
-        className="quantity-selector-outlined rounded-input border-border-control inline-flex h-12 items-center"
+        className="quantity-selector-outlined rounded-input border-border-control inline-flex items-center"
         data-testid="quantity-stepper"
       >
         <button
           type="button"
-          className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
+          className="text-on-surface-secondary hover:text-on-surface inline-flex size-12 items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
           aria-label="Decrease quantity"
           onClick={() => setQuantity(clamp(quantity - 1))}
           aria-disabled={atMin || undefined}
         >
-          <img src="/icons/icon-minus.svg" alt="" className="size-4" aria-hidden="true" />
+          <img src="/icons/icon-minus.svg" alt="" className="size-5" aria-hidden="true" />
         </button>
         <input
           type="number"
@@ -800,7 +802,7 @@ function QuantitySelector({
           min={1}
           max={99}
           step={1}
-          className="number-reset text-on-surface h-11 w-12 rounded-none border-0 bg-transparent p-0 text-center text-sm"
+          className="number-reset text-on-surface h-12 w-12 rounded-none border-0 bg-transparent p-0 text-center text-sm"
           aria-label="Quantity"
           onChange={(event) =>
             setQuantity(clamp(Number.parseInt(event.currentTarget.value, 10) || 1))
@@ -808,12 +810,12 @@ function QuantitySelector({
         />
         <button
           type="button"
-          className="text-on-surface-secondary hover:text-on-surface inline-flex size-11 items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
+          className="text-on-surface-secondary hover:text-on-surface inline-flex size-12 items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
           aria-label="Increase quantity"
           onClick={() => setQuantity(clamp(quantity + 1))}
           aria-disabled={atMax || undefined}
         >
-          <img src="/icons/icon-plus.svg" alt="" className="size-4" aria-hidden="true" />
+          <img src="/icons/icon-plus.svg" alt="" className="size-5" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -835,22 +837,40 @@ function AddToCart({
   const staging = useIsStaging();
   const lineErrors = useCart((state) => state.errors.lines);
   const lineWarnings = matchedLineItem ? (lineErrors.get(matchedLineItem.id)?.warnings ?? []) : [];
-  // Counts finished adds. The effect below opens the cart once each result has rendered.
-  const [finishedAdds, setFinishedAdds] = useState(0);
-  const handledAdds = useRef(0);
   const lineName = cartLineName(
     product.title,
     selectedVariant?.selectedOptions.map((option) => option.value),
   );
+  const cartLines = useCart((state) => state.data.lines.nodes);
+  const cartTotal = useCart((state) => state.data.cost.totalAmount);
+  const errorsUpdatedAt = useCart((state) => state.errors.lastUpdatedAt);
+  // Counts adds, with the line's name and the time the shopper pressed Add. The effect below
+  // opens the cart once each result has rendered. The time is taken in beforeSubmit: Hydrogen
+  // calls afterSubmit only once the cart has answered, after any error or warning was recorded,
+  // so a time taken then would make failedSince miss them.
+  const [lastAdd, setLastAdd] = useState({ count: 0, lineName, at: 0, pressedAt: 0 });
+  const handledAdds = useRef(0);
 
   useEffect(() => {
-    if (pending || finishedAdds === handledAdds.current) return;
-    handledAdds.current = finishedAdds;
+    if (pending || lastAdd.count === handledAdds.current) return;
+    handledAdds.current = lastAdd.count;
     // Shopify adds a variant it can't sell at quantity 0 and explains in a warning, shown under
     // the button. Stay here, where that's said, rather than open a cart with nothing new in it.
     if (matchedLineItem && isUnavailableLine(matchedLineItem)) return;
+    // So does a failed add: its alert under the button explains it, and the drawer would make
+    // that alert inert.
+    const change = { kind: "added", lineName: lastAdd.lineName, at: lastAdd.at } as const;
+    if (failedSince(change, errorsUpdatedAt)) return;
     openCartDrawer();
-  }, [finishedAdds, pending, matchedLineItem]);
+    // Spoken from inside the drawer once focus has moved there (lib/live-announcer.ts). This form
+    // doesn't mark the cart busy, so it can't go through the drawer's settle check.
+    const message = cartChangeMessage(change, {
+      lines: cartLines,
+      total: cartTotal,
+      errorsUpdatedAt,
+    });
+    if (message) announce(message);
+  }, [lastAdd, pending, matchedLineItem, errorsUpdatedAt, cartLines, cartTotal]);
   const addable = canAddToCart(product, options);
   // aria-disabled, never `disabled`: disabling the focused button drops focus to <body>, and
   // the cart drawer then hands focus back to <body> when it closes. A sold-out button also
@@ -863,9 +883,20 @@ function AddToCart({
       <form
         {...formProps({
           beforeSubmit: (event) => {
-            if (unavailable) event.preventDefault();
+            if (unavailable) {
+              event.preventDefault();
+              return;
+            }
+            // React runs this update while it handles the press, long before the cart answers.
+            setLastAdd((last) => ({ ...last, pressedAt: Date.now() }));
           },
-          afterSubmit: () => setFinishedAdds((count) => count + 1),
+          afterSubmit: () =>
+            setLastAdd((last) => ({
+              count: last.count + 1,
+              lineName,
+              at: last.pressedAt,
+              pressedAt: last.pressedAt,
+            })),
         })}
         id="product-form"
       >
@@ -933,7 +964,10 @@ function Breadcrumbs({
     <nav aria-label="Breadcrumb">
       <ol className="text-on-surface-secondary flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
         <li>
-          <Link to="/" className="hover:text-on-surface rounded-sm py-1 no-underline">
+          <Link
+            to="/"
+            className="hover:text-on-surface inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm no-underline"
+          >
             Home
           </Link>
         </li>
@@ -943,7 +977,7 @@ function Breadcrumbs({
             <li>
               <Link
                 to={`/collections/${collection.handle}`}
-                className="hover:text-on-surface rounded-sm py-1 no-underline"
+                className="hover:text-on-surface inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm no-underline"
               >
                 {collection.title}
               </Link>
@@ -1115,7 +1149,7 @@ function ProductInfo({
     <div className="flex flex-col gap-6 md:sticky md:top-24 md:self-start">
       <div className="pt-2 md:pt-4">
         <Breadcrumbs product={product} collection={breadcrumbCollection} />
-        <h1 className="font-heading text-on-surface mt-4 text-[clamp(2rem,3.4vw,2.75rem)] leading-[1.04] font-semibold tracking-[-0.025em]">
+        <h1 className="font-heading text-on-surface mt-4 text-[clamp(2rem,0.765rem_+_2.55vw,2.75rem)] leading-[1.04] font-semibold tracking-[-0.025em]">
           {product.title}
         </h1>
         {descriptor ? (
@@ -1325,7 +1359,7 @@ function RecentlyViewed({ currentHandle }: { currentHandle: string }) {
     >
       <h2
         id="recently-viewed-heading"
-        className="font-heading text-on-surface mb-8 text-[clamp(1.5rem,2.2vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"
+        className="font-heading text-on-surface mb-8 text-[clamp(1.5rem,0.495rem_+_1.65vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"
       >
         Recently viewed
       </h2>
@@ -1347,10 +1381,10 @@ function RelatedProducts({ products }: { products: RelatedProduct[] }) {
     <section className="pt-4 pb-16" aria-labelledby="related-products-heading">
       <div className="max-w-page px-margin mx-auto">
         <div className="border-border border-t pt-14">
-          <div className="mb-8 flex items-end justify-between gap-6">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <h2
               id="related-products-heading"
-              className="font-heading text-on-surface text-[clamp(1.5rem,2.2vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"
+              className="font-heading text-on-surface text-[clamp(1.5rem,0.495rem_+_1.65vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"
             >
               You may also like
             </h2>

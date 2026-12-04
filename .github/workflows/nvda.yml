@@ -1,0 +1,120 @@
+# Screen-reader check: NVDA with Chrome on a Windows runner, driven by scripts/nvda/flows.mjs
+# against a dev server on the runner itself (docs/accessibility.md §6.3). It records every
+# phrase NVDA speaks. The runner's desktop has nothing else on it, so this works when nobody is at
+# a Windows PC. Run it by hand before a release (Actions › Screen reader (NVDA) › Run workflow);
+# it also runs on pull requests that change the NVDA script or this file.
+# Not a required check. Separate from the Oxygen deploy workflow.
+name: Screen reader (NVDA)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [staging, main]
+    paths:
+      - "scripts/nvda/**"
+      - ".github/workflows/nvda.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nvda-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nvda:
+    name: NVDA flows
+    # The dev server needs the Storefront API secrets, which forks don't get.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Outside the project, as docs/accessibility.md §6.3 says: guidepup isn't a dependency. From
+      # the lockfile in scripts/nvda/tools, so no package floats to a newer release: this code runs
+      # after the .env with the Storefront API secrets is written.
+      - name: Install NVDA (guidepup)
+        run: |
+          mkdir -p "$RUNNER_TEMP/guidepup"
+          cp scripts/nvda/tools/package.json scripts/nvda/tools/package-lock.json "$RUNNER_TEMP/guidepup/"
+          cd "$RUNNER_TEMP/guidepup"
+          npm ci --no-audit --no-fund
+          npx guidepup setup --ci
+          npx guidepup install nvda
+
+      - name: Write the dev server's .env
+        env:
+          PUBLIC_STORE_DOMAIN: ${{ vars.PUBLIC_STORE_DOMAIN }}
+          PUBLIC_STOREFRONT_ID: ${{ vars.PUBLIC_STOREFRONT_ID }}
+          PUBLIC_STOREFRONT_API_TOKEN: ${{ secrets.PUBLIC_STOREFRONT_API_TOKEN }}
+          PRIVATE_STOREFRONT_API_TOKEN: ${{ secrets.PRIVATE_STOREFRONT_API_TOKEN }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+        run: |
+          if [ -z "$PRIVATE_STOREFRONT_API_TOKEN" ]; then
+            echo "::error::Storefront API secrets aren't available to this run (they're withheld from forks)."
+            exit 1
+          fi
+          {
+            echo "PUBLIC_STORE_DOMAIN=$PUBLIC_STORE_DOMAIN"
+            echo "PUBLIC_STOREFRONT_ID=$PUBLIC_STOREFRONT_ID"
+            echo "PUBLIC_STOREFRONT_API_TOKEN=$PUBLIC_STOREFRONT_API_TOKEN"
+            echo "PRIVATE_STOREFRONT_API_TOKEN=$PRIVATE_STOREFRONT_API_TOKEN"
+            echo "SESSION_SECRET=$SESSION_SECRET"
+          } > .env
+
+      # One step: on Windows a server started in the background may not outlive its step.
+      - name: Start the dev server and run the NVDA flows
+        env:
+          GUIDEPUP_DIR: ${{ runner.temp }}/guidepup
+        run: |
+          nohup npx vite dev --port 5173 > dev-server.log 2>&1 &
+          up=""
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://localhost:5173/; then up=1; break; fi
+            sleep 3
+          done
+          if [ -z "$up" ]; then
+            echo "::error::The dev server didn't answer within 3 minutes"
+            tail -50 dev-server.log
+            exit 1
+          fi
+          node scripts/nvda/flows.mjs http://localhost:5173 "$RUNNER_TEMP/nvda-run"
+
+      - name: Report
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/nvda-run.md" ]; then
+            cat "$RUNNER_TEMP/nvda-run.md"
+            cat "$RUNNER_TEMP/nvda-run.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No report was written."
+          fi
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nvda-run
+          path: |
+            ${{ runner.temp }}/nvda-run.md
+            ${{ runner.temp }}/nvda-run.json
+          if-no-files-found: ignore
+
+      - name: Dev server log
+        if: failure()
+        run: tail -100 dev-server.log

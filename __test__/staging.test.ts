@@ -32,7 +32,7 @@ const { routeTemplates } = await import("../app/lib/route-templates.ts");
 afterEach(() => mock.restoreAll());
 
 test("adds noindex, nofollow and keeps the status, body and other headers", async () => {
-  const original = new Response("<!doctype html><title>PAWVEN</title>", {
+  const original = new Response("<!doctype html><title>Skye &amp; Yogi</title>", {
     status: 404,
     statusText: "Not Found",
     headers: { "Content-Type": "text/html", "Set-Cookie": "cart=abc; Path=/" },
@@ -46,7 +46,7 @@ test("adds noindex, nofollow and keeps the status, body and other headers", asyn
   assert.equal(marked.statusText, "Not Found");
   assert.equal(marked.headers.get("content-type"), "text/html");
   assert.equal(marked.headers.get("set-cookie"), "cart=abc; Path=/");
-  assert.equal(await marked.text(), "<!doctype html><title>PAWVEN</title>");
+  assert.equal(await marked.text(), "<!doctype html><title>Skye &amp; Yogi</title>");
 });
 
 test("replaces any X-Robots-Tag the page set, so staging can't be indexed by mistake", () => {

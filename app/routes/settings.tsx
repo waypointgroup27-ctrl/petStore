@@ -159,7 +159,7 @@ function OptionGroup({
     <fieldset className="border-border min-w-0 border-t pt-8 md:pt-10">
       {/* Floated so the legend lays out like a normal block (and stays the fieldset's name). */}
       <legend className="float-left mb-2 w-full">
-        <h2 className="font-heading text-on-surface text-[clamp(1.375rem,2vw,1.75rem)] leading-tight font-semibold tracking-[-0.02em]">
+        <h2 className="font-heading text-on-surface text-[clamp(1.375rem,0.45rem_+_1.5vw,1.75rem)] leading-tight font-semibold tracking-[-0.02em]">
           {title}
         </h2>
       </legend>
@@ -243,7 +243,7 @@ function SchemePreview({ swatches }: { swatches: (typeof COLOUR_SCHEMES)[number]
   );
 }
 
-const line = "bg-on-surface/70 block h-[3px] rounded-full";
+const line = "bg-on-surface/70 block h-0.75 rounded-full";
 
 /** A small wireframe of each hero layout. */
 function HeroPreview({ style }: { style: HeroStyleId }) {
@@ -255,8 +255,8 @@ function HeroPreview({ style }: { style: HeroStyleId }) {
       return (
         <div className={frame}>
           <span className="bg-surface-secondary flex w-1/2 flex-col justify-center gap-1.5 p-3">
-            <span className={`${line} h-[5px] w-4/5`} />
-            <span className={`${line} h-[5px] w-3/5`} />
+            <span className={`${line} h-1.25 w-4/5`} />
+            <span className={`${line} h-1.25 w-3/5`} />
             <span className={`${line} mt-1 w-2/3 opacity-50`} />
             <span className="bg-on-surface mt-1.5 block h-2.5 w-10 rounded-[1px]" />
           </span>
@@ -267,8 +267,8 @@ function HeroPreview({ style }: { style: HeroStyleId }) {
       return (
         <div className={`${frame} items-center gap-3 p-3`}>
           <span className="flex flex-1 flex-col gap-1.5">
-            <span className={`${line} h-[5px] w-4/5`} />
-            <span className={`${line} h-[5px] w-3/5`} />
+            <span className={`${line} h-1.25 w-4/5`} />
+            <span className={`${line} h-1.25 w-3/5`} />
             <span className={`${line} mt-1 w-2/3 opacity-50`} />
             <span className="bg-on-surface mt-1.5 block h-2.5 w-10 rounded-[1px]" />
           </span>
@@ -284,8 +284,8 @@ function HeroPreview({ style }: { style: HeroStyleId }) {
           <span className={`${photo} absolute inset-0`} />
           <span className="absolute inset-0 bg-gradient-to-t from-black/70 to-black/0" />
           <span className="relative mt-auto flex w-full flex-col gap-1.5 p-3">
-            <span className="block h-[5px] w-1/2 rounded-full bg-white" />
-            <span className="block h-[5px] w-1/3 rounded-full bg-white" />
+            <span className="block h-1.25 w-1/2 rounded-full bg-white" />
+            <span className="block h-1.25 w-1/3 rounded-full bg-white" />
             <span className="mt-1.5 block h-2.5 w-10 rounded-[1px] bg-white" />
           </span>
         </div>
@@ -295,8 +295,8 @@ function HeroPreview({ style }: { style: HeroStyleId }) {
         <div className={`${frame} flex-col`}>
           <span className="flex items-end gap-3 p-3">
             <span className="flex flex-1 flex-col gap-1.5">
-              <span className={`${line} h-[6px] w-full`} />
-              <span className={`${line} h-[6px] w-2/3`} />
+              <span className={`${line} h-1.5 w-full`} />
+              <span className={`${line} h-1.5 w-2/3`} />
             </span>
             <span className="flex w-1/3 flex-col gap-1">
               <span className={`${line} w-full opacity-50`} />
@@ -310,7 +310,7 @@ function HeroPreview({ style }: { style: HeroStyleId }) {
       return (
         <div className={`${frame} flex-col`}>
           <span className="flex flex-col items-center gap-1.5 p-3">
-            <span className={`${line} h-[5px] w-1/2`} />
+            <span className={`${line} h-1.25 w-1/2`} />
             <span className={`${line} w-1/3 opacity-50`} />
           </span>
           <span className="grid flex-1 grid-cols-2 gap-0.5">
@@ -344,7 +344,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
           <p className="text-on-surface-secondary text-sm font-medium tracking-[0.08em] uppercase">
             Store design
           </p>
-          <h1 className="font-heading text-on-surface text-[clamp(2.25rem,4.4vw,3.5rem)] leading-[1.02] font-semibold tracking-[-0.03em]">
+          <h1 className="font-heading text-on-surface text-[clamp(2.25rem,0.99rem_+_3.3vw,3.5rem)] leading-[1.02] font-semibold tracking-[-0.03em]">
             Design settings
           </h1>
           <p className="text-on-surface/80 text-[1.0625rem] leading-relaxed">
@@ -389,7 +389,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
                   type="submit"
                   name="intent"
                   value="reset"
-                  className="text-on-surface border-border-control hover:bg-surface inline-flex h-10 cursor-pointer items-center rounded-[2px] border px-4 text-sm font-medium"
+                  className="text-on-surface border-border-control hover:bg-surface inline-flex h-11 cursor-pointer items-center rounded-[2px] border px-4 text-sm font-medium"
                 >
                   Reset to store defaults
                 </button>
@@ -397,7 +397,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
               {hydrated ? null : (
                 <button
                   type="submit"
-                  className="button-primary rounded-button inline-flex h-10 items-center px-4 text-sm font-semibold"
+                  className="button-primary rounded-button inline-flex h-11 items-center px-4 text-sm font-semibold"
                 >
                   Apply
                 </button>
@@ -432,7 +432,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 
           <OptionGroup
             title="Logo"
-            intro="The PAWVEN wordmark in capitals, set in each typeface. It updates in the header, menu and footer."
+            intro="The Skye & Yogi wordmark in capitals, set in each typeface. It updates in the header, menu and footer."
           >
             {FONT_GROUPS.map((group) => (
               <OptionList
@@ -558,7 +558,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
             <div className="flex flex-col items-start gap-4">
               <h2
                 id="store-defaults-heading"
-                className="font-heading text-on-surface text-[clamp(1.375rem,2vw,1.75rem)] leading-tight font-semibold tracking-[-0.02em]"
+                className="font-heading text-on-surface text-[clamp(1.375rem,0.45rem_+_1.5vw,1.75rem)] leading-tight font-semibold tracking-[-0.02em]"
               >
                 Make it the store default
               </h2>

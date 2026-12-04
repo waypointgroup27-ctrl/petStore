@@ -1,4 +1,4 @@
-// Small inline icons for PAWVEN UI. Decorative: always hidden from assistive tech,
+// Small inline icons for the storefront UI. Decorative: always hidden from assistive tech,
 // so the surrounding control must carry the accessible name.
 
 type IconProps = { className?: string };

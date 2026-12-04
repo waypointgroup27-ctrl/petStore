@@ -1,12 +1,12 @@
 ---
 name: onboard-imported-products
-description: Make newly imported Shopify Collective products (MichanDirect, Ralph & Co, or any other supplier) appear in the right PAWVEN collections and on the Hydrogen storefront. It finds imports with no PAWVEN tags, reads the live collection tag rules, proposes category tags, adds them, checks the products are published to the PetStore channel, and verifies the collections. Use this whenever the owner says they imported products, asks why new products don't show on the site or in a collection, asks to tag or categorise products, or when collection counts look wrong, even if they don't say "tag".
+description: Make newly imported Shopify Collective products (MichanDirect, Ralph & Co, or any other supplier) appear in the right storefront collections and on the Hydrogen storefront. It finds imports with none of our collection tags, reads the live collection tag rules, proposes category tags, adds them, checks the products are published to the PetStore channel, and verifies the collections. Use this whenever the owner says they imported products, asks why new products don't show on the site or in a collection, asks to tag or categorise products, or when collection counts look wrong, even if they don't say "tag".
 ---
 
 # Onboard imported products
 
-PAWVEN sells only products imported through Shopify Collective. Imports arrive with only the supplier's tags
-(e.g. "Michan Direct", "Shopify Collective"). Every PAWVEN collection is a smart collection driven by
+Skye & Yogi sells only products imported through Shopify Collective. Imports arrive with only the supplier's tags
+(e.g. "Michan Direct", "Shopify Collective"). Every storefront collection is a smart collection driven by
 **our** tags, so an untagged import appears only in `/collections/all` and search, never in Dogs, Cats,
 Home or any sub-collection. This skill closes that gap.
 

@@ -391,7 +391,7 @@ function PriceRangeFacet({
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
         <label
           htmlFor={minId}
-          className="border-border-control rounded-input bg-surface has-[input:focus-visible]:outline-interactive flex min-w-0 items-center gap-1 border px-2 py-2 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2"
+          className="border-border-control rounded-input bg-surface has-[input:focus-visible]:outline-interactive flex min-h-11 min-w-0 items-center gap-1 border px-2 py-2 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2"
         >
           <span className="text-on-surface-secondary shrink-0 text-sm" aria-hidden="true">
             {currencySymbol}
@@ -413,7 +413,7 @@ function PriceRangeFacet({
         <span className="text-on-surface-secondary text-center text-sm">to</span>
         <label
           htmlFor={maxId}
-          className="border-border-control rounded-input bg-surface has-[input:focus-visible]:outline-interactive flex min-w-0 items-center gap-1 border px-2 py-2 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2"
+          className="border-border-control rounded-input bg-surface has-[input:focus-visible]:outline-interactive flex min-h-11 min-w-0 items-center gap-1 border px-2 py-2 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2"
         >
           <span className="text-on-surface-secondary shrink-0 text-sm" aria-hidden="true">
             {currencySymbol}
@@ -570,7 +570,7 @@ export function Toolbar({
           id="sort-by"
           name="sort_by"
           value={resolvedSortValue}
-          className="w-auto max-w-full cursor-pointer font-medium"
+          className="min-h-11 w-auto max-w-full cursor-pointer font-medium"
           onChange={requestFormSubmit}
         >
           {sortOptions.map((option) => (
@@ -653,11 +653,11 @@ export function FilterDrawer({
             type="button"
             commandfor={id}
             command="close"
-            className="button-icon focus-visible:outline-accent inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
+            className="button-icon focus-visible:outline-accent inline-flex size-icon-target cursor-pointer items-center justify-center rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
             aria-label="Close"
             onClick={() => closeDialog(id)}
           >
-            <img src="/icons/icon-x.svg" alt="" className="size-5" aria-hidden="true" />
+            <img src="/icons/icon-x.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-4">

@@ -5,10 +5,13 @@
 // because consent must be a fresh action. Without JavaScript the form still posts natively, and
 // the action sends the shopper back to the same page with the outcome in `?newsletter=`, which
 // this form shows (rendered on the server, so that needs no JavaScript either).
+// With JavaScript the form checks the address itself (`noValidate`) and shows the error in words
+// under the field, where it stays, rather than in the browser's bubble.
 // The copy lives in `lib/newsletter.ts`; nothing here is edited in Shopify admin.
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 
+import { markRepeat } from "~/lib/live-announcer";
 import {
   NEWSLETTER_EMAIL_FIELD,
   NEWSLETTER_ENDPOINT,
@@ -17,7 +20,9 @@ import {
   NEWSLETTER_OUTCOME_PARAM,
   NEWSLETTER_TIMEOUT_MS,
   classifyNewsletterFailure,
+  newsletterDescribedBy,
   newsletterFailureMessage,
+  newsletterFieldError,
   newsletterResult,
   parseNewsletterOutcome,
   parseNewsletterResult,
@@ -29,6 +34,9 @@ type Outcome = NewsletterResult & { invalidEmail: boolean };
 export function NewsletterForm() {
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  // Counts submits. A repeat of the same message differs by a no-break space, so the live
+  // region still changes and screen readers say it again.
+  const [submits, setSubmits] = useState(0);
   // State updates land after a render, so a ref blocks a second submit straight away.
   const inFlight = useRef(false);
   const honeypotId = useId();
@@ -49,6 +57,15 @@ export function NewsletterForm() {
     event.preventDefault();
     // The button stays focusable while pending (aria-disabled, not disabled), so guard here.
     if (inFlight.current) return;
+    setSubmits((count) => count + 1);
+    const field = event.currentTarget.elements.namedItem(NEWSLETTER_EMAIL_FIELD);
+    const fieldError =
+      field instanceof HTMLInputElement ? newsletterFieldError(field.validity) : null;
+    if (fieldError) {
+      setOutcome({ ok: false, message: fieldError, invalidEmail: true });
+      if (field instanceof HTMLInputElement) field.focus();
+      return;
+    }
     inFlight.current = true;
     const body = new FormData(event.currentTarget);
     setPending(true);
@@ -81,11 +98,21 @@ export function NewsletterForm() {
     }
   }
 
+  const message = shown ? markRepeat(shown.message, submits % 2 === 1) : "";
+  const describedBy = newsletterDescribedBy(
+    {
+      fieldError: Boolean(shown?.invalidEmail),
+      returnedWithoutScript: !outcome && Boolean(returned),
+    },
+    { error: errorId, status: statusId },
+  );
+
   return (
     <form
       method="post"
       action={NEWSLETTER_ENDPOINT}
       onSubmit={handleSubmit}
+      noValidate
       className="relative w-full"
     >
       <label
@@ -101,9 +128,9 @@ export function NewsletterForm() {
           name={NEWSLETTER_EMAIL_FIELD}
           required
           autoComplete="email"
-          aria-describedby={`${errorId} ${statusId}`}
+          aria-describedby={describedBy}
           aria-invalid={shown?.invalidEmail || undefined}
-          className="border-on-inverse/60 text-on-inverse focus-visible:outline-on-inverse h-12 flex-1 scroll-mt-10 !rounded-[2px] !border !bg-transparent px-4 !text-base"
+          className="border-on-inverse/60 text-on-inverse focus-visible:outline-on-inverse h-12 scroll-mt-10 sm:flex-1 !rounded-[2px] !border !bg-transparent px-4 !text-base"
         />
         <button
           type="submit"
@@ -132,10 +159,10 @@ export function NewsletterForm() {
       </div>
       <div className="mt-3 min-h-5 text-sm">
         <p id={errorId} role="alert" className="text-on-inverse">
-          {shown && !shown.ok ? shown.message : ""}
+          {shown && !shown.ok ? message : ""}
         </p>
         <p id={statusId} role="status" className="text-on-inverse/85">
-          {shown?.ok ? shown.message : ""}
+          {shown?.ok ? message : ""}
         </p>
       </div>
     </form>

@@ -112,7 +112,7 @@ function Breadcrumb({ collection, branch }: { collection: CollectionData; branch
         <li>
           <Link
             to="/"
-            className="hover:text-on-surface rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-[color,background-color]"
+            className="hover:text-on-surface inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-[color,background-color]"
           >
             Home
           </Link>
@@ -125,7 +125,7 @@ function Breadcrumb({ collection, branch }: { collection: CollectionData; branch
             <li>
               <Link
                 to={branch.parent.to}
-                className="hover:text-on-surface rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-[color,background-color]"
+                className="hover:text-on-surface inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-[color,background-color]"
               >
                 {branch.parent.title}
               </Link>
@@ -149,7 +149,7 @@ function SubCollectionLinks({ branch, currentPath }: { branch: MenuBranch; curre
   if (!branch || branch.parent.items.length === 0) return null;
   const { parent } = branch;
   const pillClass =
-    "focus-visible:outline-accent inline-flex min-h-10 items-center rounded-[2px] border px-4 text-sm font-medium whitespace-nowrap no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color]";
+    "focus-visible:outline-accent inline-flex min-h-11 items-center rounded-[2px] border px-4 text-sm font-medium whitespace-nowrap no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color]";
   const pill = (active: boolean) =>
     `${pillClass} ${active ? "border-on-surface bg-on-surface text-surface" : "border-border-control text-on-surface hover:border-on-surface"}`;
 
@@ -203,7 +203,7 @@ function CollectionHeader({
     <div className="mb-10">
       <div className="grid gap-6 md:grid-cols-[1fr_16rem] md:items-start">
         <div className="grid gap-4 lg:grid-cols-2 lg:items-end lg:gap-12">
-          <h1 className="font-heading text-on-surface text-[clamp(2.25rem,5vw,4.25rem)] leading-none font-semibold tracking-[-0.03em] text-balance">
+          <h1 className="font-heading text-on-surface text-[clamp(2.25rem,1.125rem_+_3.75vw,4.25rem)] leading-none font-semibold tracking-[-0.03em] text-balance">
             {collection.title}
           </h1>
           {collection.description ? (
