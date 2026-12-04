@@ -537,7 +537,9 @@ npm i @guidepup/guidepup@0.40.0 @guidepup/setup@0.29.3
 npx guidepup install nvda
 ```
 
-**Run it** against a dev server or another local URL. It refuses any other host, so it never runs against the live shop:
+**Without a Windows PC to hand, run it in CI.** The "Screen reader (NVDA)" workflow (`.github/workflows/nvda.yml`) does the same on a GitHub Windows runner, against a dev server on the runner. Start it from Actions › Screen reader (NVDA) › Run workflow. It also runs on pull requests that change `scripts/nvda/`. The report is in the job summary and the `nvda-run` artifact. The runner's desktop has nothing else on it, so nothing can steal the foreground.
+
+**Run it locally** against a dev server or another local URL. It refuses any other host, so it never runs against the live shop:
 
 ```sh
 GUIDEPUP_DIR=<scratch folder> node scripts/nvda/flows.mjs http://localhost:5173 <out-prefix> [flows]

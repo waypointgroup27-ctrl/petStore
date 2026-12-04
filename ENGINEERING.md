@@ -67,6 +67,8 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
 | feature branches | Nothing (test locally with `npm run dev`) | Your commits |
 
 - `.github/workflows/oxygen-deployment-1000186713.yml` deploys pushes to `main` and `staging` only.
+- `.github/workflows/nvda.yml` ("Screen reader (NVDA)") runs `scripts/nvda/flows.mjs` on a Windows runner: by hand before a release,
+  and on PRs that change the NVDA script. It isn't a required check.
 - `.github/workflows/checks.yml` runs on PRs:
   - "Typecheck, test, build" (`npm run check`) on every PR.
   - On PRs into `main`, it also runs "Main accepts staging only" and "Accessibility". The Accessibility job runs `npm run a11y` against a dev server, using the Storefront API secrets stored in GitHub.

@@ -214,7 +214,9 @@ async function step(
 }
 
 async function goto(pagePath, { width } = {}) {
-  await page.setViewport(width ? { width, height: 844 } : null);
+  // Desktop flows emulate a 1440px viewport too: CI's Windows runner has a 1024 × 768 screen,
+  // which would show the phone header instead of the desktop menu.
+  await page.setViewport(width ? { width, height: 844 } : { width: 1440, height: 900 });
   await page.goto(BASE + pagePath, { waitUntil: "networkidle0", timeout: 90_000 });
   await sleep(800);
   await bringToFront();
