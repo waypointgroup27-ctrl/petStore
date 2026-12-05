@@ -57,6 +57,13 @@ jobs:
           npx guidepup setup --ci
           npx guidepup install voiceover
 
+      # macOS's default bottom-right hot corner opens Quick Note. VoiceOver moves the pointer with its
+      # cursor, so the pointer can land in a corner and bring Notes to the front mid-run.
+      - name: Turn off hot corners
+        run: |
+          for corner in tl tr bl br; do defaults write com.apple.dock "wvous-$corner-corner" -int 1; done
+          killall Dock || true
+
       - name: Write the dev server's .env
         env:
           PUBLIC_STORE_DOMAIN: ${{ vars.PUBLIC_STORE_DOMAIN }}
