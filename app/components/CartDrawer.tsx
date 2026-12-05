@@ -192,9 +192,11 @@ export function CartLineItem({
     >
       <div className="bg-surface-secondary size-20 shrink-0 overflow-hidden">
         {merchandise?.image ? (
+          // Decorative: the line's name, with its option, is right beside it. The photo's alt
+          // text describes it for the product page and would only repeat the name here.
           <img
             {...fixedWidthImage(merchandise.image.url, 80, 1)}
-            alt={merchandise.image.altText ?? product?.title ?? merchandise.title ?? ""}
+            alt=""
             className="h-full w-full object-cover"
             loading="lazy"
           />

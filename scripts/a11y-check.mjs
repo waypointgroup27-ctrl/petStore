@@ -13,6 +13,10 @@
 // - large text (docs/accessibility.md §2.4): with the browser's default font size at 24px (390px
 //   wide) and 32px (768px and 1440px wide), with the WCAG 1.4.12 text-spacing overrides, and at
 //   200% zoom, nothing scrolls sideways
+// - text size (house rule, docs/accessibility.md §2.3): no visible text, input or badge is under
+//   12px (0.75rem) at the browser's default font size
+// - every page linked from the header, footer, /collections and /collections/all, at 390px and
+//   1440px: target sizes and text sizes, so a new collection or product can't slip through
 // `npm run a11y` then runs `a11y-keyboard.mjs`: keyboard paths, focus and announcements.
 // Passing it is the floor, not proof: the manual keyboard and screen-reader checks in
 // ENGINEERING.md §6 still apply.
@@ -34,6 +38,7 @@ const axeSource = fs.readFileSync(
 const DESIGN_COOKIE = "pawven_design";
 const DARK_PREVIEW = "scheme%3Dmidnight"; // a dark colour scheme, as /settings would save it
 const MAX_TAB_STOPS = 250;
+const MIN_TEXT_PX = 12;
 
 // Tab stops allowed to have no focus indicator, for now. Each needs a reason and a fix; remove it once fixed.
 // Entries look like { selector: "#id", reason: "What it is. Fix: how" }.
@@ -371,6 +376,46 @@ function measureTargets(scopeSelector) {
   );
 }
 
+/**
+ * In the page: visible text, and the text in visible form fields, smaller than `minPx`. Visually
+ * hidden text (`.sr-only`) isn't seen, so it doesn't count; text hidden by opacity (a quick-add
+ * button that appears on hover) does. Shopify's cookie banner is third-party and skipped.
+ */
+function measureTextSizes(scopeSelector, minPx) {
+  const scope = scopeSelector ? document.querySelector(scopeSelector) : document.body;
+  if (!scope) return [`no element matches ${scopeSelector}`];
+  const small = new Map();
+  const note = (el, text, size) => {
+    const name = text.replace(/\s+/g, " ").trim().slice(0, 40);
+    const key = `${el.tagName.toLowerCase()} "${name}" is ${size}px`;
+    small.set(key, (small.get(key) ?? 0) + 1);
+  };
+  const skip = "script, style, noscript, template, .sr-only, #shopify-pc__banner";
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const el = node.parentElement;
+    if (!node.textContent.trim() || !el || el.closest(skip)) continue;
+    if (!el.checkVisibility({ visibilityProperty: true })) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const box = range.getBoundingClientRect();
+    if (box.width < 1 || box.height < 1) continue;
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    if (size < minPx) note(el, node.textContent, size);
+  }
+  const fields = scope.querySelectorAll(
+    'input:not([type="hidden"], [type="checkbox"], [type="radio"]), select, textarea',
+  );
+  for (const el of fields) {
+    if (el.closest(skip) || !el.checkVisibility({ visibilityProperty: true })) continue;
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    if (size < minPx) note(el, el.value || el.placeholder || el.name, size);
+  }
+  return [...small].map(
+    ([key, count]) => `text size: ${key}, under ${minPx}px${count > 1 ? ` (×${count})` : ""}`,
+  );
+}
+
 // The browser's own default font size, as a reader would set it (Chrome Settings › Appearance).
 // `html { font-size }` is not the same: rem media queries ignore it.
 async function largeTextBrowser(fontSize) {
@@ -460,7 +505,10 @@ async function measureOpened(page, opener, scope) {
     scope,
   );
   await new Promise((resolve) => setTimeout(resolve, 200));
-  const found = await page.evaluate(measureTargets, scope);
+  const found = [
+    ...(await page.evaluate(measureTargets, scope)),
+    ...(await page.evaluate(measureTextSizes, scope, MIN_TEXT_PX)),
+  ];
   await page.keyboard.press("Escape");
   await new Promise((resolve) => setTimeout(resolve, 400));
   return found;
@@ -557,7 +605,10 @@ for (const [label, path, width, options] of pages) {
   const page = await open(path, width, options);
   const violations = await axe(page);
   const structural = await structure(page);
-  const targets = await page.evaluate(measureTargets);
+  const targets = [
+    ...(await page.evaluate(measureTargets)),
+    ...(await page.evaluate(measureTextSizes, null, MIN_TEXT_PX)),
+  ];
   const extraWarnings = [];
   for (const [name, opener, scope] of openables(label, path, width)) {
     const found = await measureOpened(page, opener, scope);
@@ -582,6 +633,46 @@ for (const [label, path, width, options] of pages) {
 }
 for (const path of ["/", "/collections/all", "/collections", "/cart", ...product([productPath])]) {
   report(`Reflow at 320px ${path}`, await reflowAt320(path), []);
+}
+
+// Every page the site links to, so each product and collection is measured, not just one of each.
+const linked = new Set();
+for (const start of ["/", "/collections", "/collections/all"]) {
+  const page = await open(start, 1440);
+  const hrefs = await page.$$eval("a[href]", (links) => links.map((a) => a.getAttribute("href")));
+  await page.close();
+  for (const href of hrefs)
+    if (/^\/(collections|products|pages|policies)\//.test(href ?? ""))
+      linked.add(href.split(/[?#]/)[0]);
+}
+for (const path of [...linked].sort()) {
+  const failures = [];
+  const warnings = [];
+  for (const width of [390, 1440]) {
+    const page = await open(path, width);
+    const found = [
+      ...(await page.evaluate(measureTargets)),
+      ...(await page.evaluate(measureTextSizes, null, MIN_TEXT_PX)),
+    ];
+    // A gallery photo with no alt text in Shopify admin falls back to the product title
+    // (routes/product.tsx). That's store data, so it warns rather than fails; write the alt text
+    // in admin (the onboard-imported-products skill, step 5).
+    if (width === 1440 && path.startsWith("/products/")) {
+      const missing = await page.evaluate(() => {
+        const title = document.querySelector("main h1")?.textContent?.trim();
+        return [...document.querySelectorAll('main [aria-roledescription="slide"] img')].filter(
+          (img) => img.getAttribute("alt")?.trim() === title,
+        ).length;
+      });
+      if (missing)
+        warnings.push(
+          `${missing} gallery photo(s) have no alt text in Shopify admin, so they fall back to the product title`,
+        );
+    }
+    await page.close();
+    failures.push(...found.map((f) => `${width}px: ${f}`));
+  }
+  report(`Targets and text size ${path} (390px, 1440px)`, failures, warnings);
 }
 const robustPaths = ["/", "/collections/all", ...product([productPath]), "/cart"];
 for (const [fontSize, widths] of [

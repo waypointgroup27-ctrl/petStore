@@ -189,9 +189,11 @@ function SuggestionLink({ product, term }: { product: PredictiveSearchProductIte
       onClick={() => closeSearchDrawer()}
     >
       {image !== null ? (
+        // Decorative: the link already names the product, and the photo's alt text (written for
+        // the product page) would be read before the name in every suggestion.
         <img
           {...fixedWidthImage(image.url, 48, 1)}
-          alt={image.altText ?? ""}
+          alt=""
           width={48}
           height={48}
           className="bg-surface-secondary size-12 shrink-0 rounded object-cover"
