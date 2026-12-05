@@ -370,102 +370,83 @@ async function menuAndSearch(context) {
 }
 
 /**
- * Diagnostic: which ways of updating a polite live region inside an open modal dialog does
- * VoiceOver with WebKit speak? The cart's messages (lib/live-announcer.ts: an empty span appended,
- * then textContent replaced) were written on time but not spoken, while React's text updates in the
- * search dialog were. Five regions go into the open Menu dialog; each is updated a different way.
+ * Diagnostic: VoiceOver with WebKit spoke every way of updating a live region added to an open
+ * dialog, but not the cart's messages, written the same way into the cart's own region. That
+ * region is in the page from load, inside the closed cart. Inside the real open cart, this writes
+ * to that region, then to a fresh one added after the cart opened.
  */
-async function liveRegionVariants(context) {
+async function cartRegionDiagnostic(context) {
   const page = await context.newPage();
-  await page.setViewportSize({ width: 1024, height: 800 });
-  await openPage(page, "/");
-  const screen = "Live region variants (diagnostic)";
-  await page.focus("[data-testid=nav-trigger]");
+  await page.goto(`${BASE}/collections/all`, { waitUntil: "load", timeout: 90_000 });
+  const productPath = await page.$eval(
+    "main a[href*='/products/']",
+    (a) => a.getAttribute("href").split("?")[0],
+  );
+  await openPage(page, productPath);
+  const screen = "Cart region (diagnostic)";
+  await page.focus("#product-add-to-cart");
   await sleep(800);
   await step(
     page,
     screen,
     "VO+Space",
-    "the Menu dialog opens (the test regions go inside it)",
+    "the cart opens (the test writes go inside it)",
     () => voiceOver.act(),
-    has("menu"),
+    has("cart"),
+    7000,
+  );
+  const write = (selector, message) =>
+    page.evaluate(
+      async ({ selector, message }) => {
+        const region = document.querySelector(selector);
+        if (!region.textContent) region.append(document.createElement("span"));
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        region.textContent = message;
+      },
+      { selector, message },
+    );
+  await step(
+    page,
+    screen,
+    "existing region",
+    'the cart\'s own region (in the page since load) speaks "X-ray announcement…"',
+    () => write("#cart-drawer [data-live-announcer]", "X-ray announcement, the cart's own region."),
+    has("x-ray"),
+    4000,
   );
   await page.evaluate(() => {
-    const dialog = document.querySelector("dialog[open]");
-    for (const id of ["a", "b", "c", "d", "e"]) {
-      const region = document.createElement("div");
-      region.id = `lr-${id}`;
-      region.setAttribute("role", "status");
-      region.setAttribute("aria-live", "polite");
-      region.setAttribute("aria-atomic", "true");
-      region.className = "sr-only";
-      // c is updated through an existing text node, as React does.
-      if (id === "c") region.append(document.createTextNode(""));
-      dialog.append(region);
-    }
+    const region = document.createElement("div");
+    region.id = "fresh-cart-region";
+    region.setAttribute("role", "status");
+    region.setAttribute("aria-live", "polite");
+    region.setAttribute("aria-atomic", "true");
+    region.className = "sr-only";
+    document.querySelector("#cart-drawer").append(region);
   });
-  await sleep(2000);
-  const variants = [
-    [
-      "A: as lib/live-announcer.ts (empty span, then textContent)",
-      "Alpha",
-      async () => {
-        await page.evaluate(() =>
-          document.getElementById("lr-a").append(document.createElement("span")),
-        );
-        await sleep(250);
-        await page.evaluate(() => {
-          document.getElementById("lr-a").textContent = "Alpha announcement, primed then replaced.";
-        });
-      },
-    ],
-    [
-      "B: textContent only",
-      "Bravo",
-      () =>
-        page.evaluate(() => {
-          document.getElementById("lr-b").textContent = "Bravo announcement, text content only.";
-        }),
-    ],
-    [
-      "C: an existing text node's data (React's way)",
-      "Charlie",
-      () =>
-        page.evaluate(() => {
-          document.getElementById("lr-c").firstChild.data = "Charlie announcement, text node data.";
-        }),
-    ],
-    [
-      "D: replaceChildren with a new text node",
-      "Delta",
-      () =>
-        page.evaluate(() =>
-          document
-            .getElementById("lr-d")
-            .replaceChildren(document.createTextNode("Delta announcement, replaced children.")),
-        ),
-    ],
-    [
-      "E: a new span appended",
-      "Echo",
-      () =>
-        page.evaluate(() => {
-          const span = document.createElement("span");
-          span.textContent = "Echo announcement, appended span.";
-          document.getElementById("lr-e").append(span);
-        }),
-    ],
-  ];
-  for (const [name, word, act] of variants)
-    await step(
-      page,
-      screen,
-      name,
-      `VoiceOver speaks "${word} announcement…"`,
-      act,
-      has(word),
-      4000,
-    );
+  await sleep(1500);
+  await step(
+    page,
+    screen,
+    "fresh region",
+    'a region added after the cart opened speaks "Yankee announcement…"',
+    () => write("#fresh-cart-region", "Yankee announcement, a fresh region in the cart."),
+    has("yankee"),
+    4000,
+  );
+  // The existing region again, now that VoiceOver has seen a region change in this dialog.
+  await step(
+    page,
+    screen,
+    "existing region again",
+    'the cart\'s own region speaks "Zulu announcement…"',
+    () =>
+      write(
+        "#cart-drawer [data-live-announcer]",
+        "Zulu announcement, the cart's own region again.",
+      ),
+    has("zulu"),
+    4000,
+  );
   await page.close();
 }
 
@@ -516,7 +497,7 @@ const browser = await webkit.launch({ headless: false });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 await voiceOver.start({ capture: "initial" });
 try {
-  for (const flow of [productAndCart, menuAndSearch, newsletter, liveRegionVariants]) {
+  for (const flow of [productAndCart, menuAndSearch, newsletter, cartRegionDiagnostic]) {
     try {
       await flow(context);
     } catch (cause) {
