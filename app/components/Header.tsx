@@ -275,7 +275,7 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
                 aria-hidden="true"
               />
               {totalQuantity > 0 ? (
-                <span className="bg-interactive text-interactive-text absolute end-0 top-0 flex h-[1.125rem] min-w-[1.125rem] translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1 text-[0.6875rem] font-semibold">
+                <span className="bg-interactive text-interactive-text absolute end-0 top-0 flex h-5 min-w-5 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1 text-xs leading-none font-semibold">
                   {displayCount(totalQuantity)}
                 </span>
               ) : null}

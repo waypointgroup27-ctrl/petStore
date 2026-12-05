@@ -285,6 +285,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 - Pages work at 200% zoom and at 320px with no horizontal scroll.
 - Targets are at least 44×44 CSS px on every breakpoint (2.5.5, a house rule above AA); icon-only buttons are 48×48 with a 24px glyph.
   Grow the hit area with padding or `::after`, never by scaling the icon. Only links inside a sentence are exempt, and even they meet 2.5.8 (24×24).
+- Text is never smaller than `0.75rem` (12px at the default font size; Tailwind's `text-xs`), including badges, captions and form fields. A house rule; WCAG sets no minimum.
 - Units: `rem` for font sizes, spacing, component and target sizes; `em` for values that follow the text (icon beside text, letter-spacing);
   unitless line-height. `px` only for hairline borders, outlines, shadows, radius and image sizes. No px or bare viewport-unit font sizes.
 - Pages work with the browser default font size at 24px (390px wide) and 32px (768px and wider), and with the WCAG 1.4.12 text-spacing overrides.
@@ -299,6 +300,8 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
    - a 320px reflow check
    - target sizes: a 44×44 hit-tested square on every target (48×48 for icon buttons), including in the open phone menu
    - large text and text spacing: no sideways scroll with the browser font at 24px (390px) and 32px (768px and 1440px), or with the 1.4.12 overrides
+   - text size: no visible text or form field under 12px
+   - every page linked from the header, footer, `/collections` and `/collections/all` (each collection and product), at 390px and 1440px, for target size and text size
    - keyboard and announcement flows (`a11y-keyboard.mjs`): real key presses through the menus, search, product page, cart drawer
      and newsletter, checking focus after every key, that announcements come from inside the open dialog, that failures show in
      words, forced colours and reduced motion. See docs/accessibility.md §6.1.
@@ -493,7 +496,7 @@ Same checklist as `.github/pull_request_template.md`:
 - [ ] UI: `npm run a11y` passes against `npm run dev`
 - [ ] UI: keyboard pass done (reach everything, visible focus, Escape closes, focus returns)
 - [ ] UI: checked in one light and one dark colour scheme
-- [ ] UI: every target is 44×44px or larger (48×48 for icon buttons); large default font, 320px and text-spacing checks pass (docs/accessibility.md §2.4)
+- [ ] UI: every target is 44×44px or larger (48×48 for icon buttons); no text under 12px; large default font, 320px and text-spacing checks pass (docs/accessibility.md §2.3, §2.4)
 - [ ] UI: screen-reader check done, or listed under "Not verified"
 - [ ] No secrets, tokens or personal data in code, logs, fixtures or screenshots
 - [ ] `README.md` / `ENGINEERING.md` updated if behaviour or workflow changed
@@ -512,8 +515,9 @@ and delete its line here in that PR.
   - each cart line's quantity field (`CartDrawer.tsx`) and the price filter's Min and Max (`CollectionBrowse.tsx`):
     `aria-label` only, plus a placeholder on the price fields;
   - the colour swatch checkboxes (`CollectionBrowse.tsx`): the colour is shown, but its name only in a hover `title`.
-- **§6:** a product gallery image with no alt text in admin falls back to the product title, so every slide reads the
-  same (`routes/product.tsx`). Write alt text in admin, and fall back to `alt=""` plus the slide's position.
+- **§6:** every product photo had alt text written in admin on 4 December 2026. A photo without it (a new import, or
+  one a supplier sync replaced) falls back to the product title (`routes/product.tsx`); each slide is still labelled
+  "Slide N of M". `npm run a11y` warns about it; write the alt text as the `onboard-imported-products` skill says.
 - **§9 images:**
   - The arch hero photo (4 / 5) and pill images on the homepage (`routes/home.tsx`) keep one shape but don't pass it.
     The CDN only crops at the centre, and both use an off-centre `object-position`, so passing the aspect would

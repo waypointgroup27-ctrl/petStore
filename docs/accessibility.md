@@ -92,6 +92,8 @@ The failures are what happens without them:
 
 For fluid type, write `clamp(<rem min>, <rem + vw>, <rem max>)` and keep the max at most 2.5 times the min (see 5.2 for why).
 
+**Minimum text size (house rule): 0.75rem, which is 12px at the default font size.** This applies to every piece of visible text, including badges, captions, prices, legal lines, labels and the text in form fields. WCAG sets no minimum font size. We do, because most shoppers read on phones, and small text is the first thing people with low vision lose. Tailwind's smallest step, `text-xs`, is exactly 0.75rem, so never go below it with an arbitrary value. `npm run a11y` measures every visible text node and field (see 6.1). Text that is visually hidden for screen readers (`.sr-only`) is exempt.
+
 ### 2.4 Robustness tests every UI change must pass
 
 These are our own test points, chosen to cover 1.4.4, 1.4.10 and 1.4.12.
@@ -410,7 +412,7 @@ If suggestions are a plain list of links below the field, keep them in the Tab o
 
 Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every release PR.
 
-**`scripts/a11y-check.mjs`** covers 18 page views: light and dark schemes, on desktop and mobile. It checks:
+**`scripts/a11y-check.mjs`** covers 18 page views in full (light and dark schemes, desktop and mobile), then every linked page for targets and text size. It checks:
 
 - axe-core for WCAG 2.2 A/AA, plus 2.5.3 Label in Name (axe's experimental `label-content-name-mismatch`). Serious or critical violations fail; best-practice rules only warn.
 - Page structure: one h1, heading order, one `<main>`, named navs, alt attributes, `lang` and title.
@@ -424,6 +426,8 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
 - **Large text:** no horizontal scroll with Chrome's default font size at 24px (390px wide) and 32px (768px and 1440px wide), set through a real browser profile.
 - **Text spacing (1.4.12):** no horizontal scroll at 390px and 1440px with the overrides in 6.2.
 - **Zoom:** no horizontal scroll at 200% zoom in a 1440px window (a 720px layout). 400% is the 320px check.
+- **Text size (house rule, 2.3):** no visible text or form field under 12px, on each page view and inside the drawers and menus it opens.
+- **Every linked page:** every collection, product and page linked from the header, footer, `/collections` and `/collections/all` is opened at 390px and 1440px, and checked for target size and text size. A new import is covered without editing the script.
 
 **`scripts/a11y-keyboard.mjs`** presses real keys through the flows a shopper uses. After every key it checks where focus is (element, accessible name, whether it's inside the open dialog). It also records every change to a live region, with where the region sits and where focus was. It checks:
 
