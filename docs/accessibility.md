@@ -602,6 +602,13 @@ The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` e
 - **Newsletter requests** are answered in the browser, so no sign-up reaches the server. It never goes near checkout.
 - **Each step also records the open dialog and any live-region text,** so the report tells "nothing was said" apart from "nothing happened". VoiceOver's usage hints ("You are currently on a button…") are kept in the log but ignored by the checks.
 - **Checks are on words, not exact phrases,** because VoiceOver's wording ("web dialog", "dimmed") differs from NVDA's. Read the quoted phrases in the report, not only pass and fail.
+- **Announcements are warnings, not failures.** On the runner, VoiceOver with WebKit speaks live-region announcements in some runs and not others. Affected: the cart's added, quantity and removed messages, and the search suggestion count.
+  - The page wrote them on time in every run, and the timeline shows it.
+  - Every way of writing a region was spoken in a dedicated test, including the cart's own region.
+  - NVDA speaks them every time.
+
+  So a warning there is VoiceOver on the runner, not the page. It's still worth a check by a person with an iPhone before a big release.
+- **Escape after Remove is a warning too.** Focus is on the cart's heading, and VoiceOver keeps the Escape key for itself. The run then sends the same Escape from the browser; that it closes the cart and returns focus to Add to cart is a real check.
 
 **What it checks:**
 
