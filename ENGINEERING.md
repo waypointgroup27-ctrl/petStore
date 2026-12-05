@@ -518,9 +518,21 @@ and delete its line here in that PR.
   - each cart line's quantity field (`CartDrawer.tsx`) and the price filter's Min and Max (`CollectionBrowse.tsx`):
     `aria-label` only, plus a placeholder on the price fields;
   - the colour swatch checkboxes (`CollectionBrowse.tsx`): the colour is shown, but its name only in a hover `title`.
-- **§6:** every product photo had alt text written in admin on 4 December 2026. A photo without it (a new import, or
-  one a supplier sync replaced) falls back to the product title (`routes/product.tsx`); each slide is still labelled
-  "Slide N of M". `npm run a11y` warns about it; write the alt text as the `onboard-imported-products` skill says.
+- **§6:** product photos get alt text in admin (all of them were done on 4 and 5 December 2026). A photo without it (a
+  new import, or one a supplier sync replaced) falls back to the product title (`routes/product.tsx`); each slide is
+  still labelled "Slide N of M". `npm run a11y` warns about it; write the alt text as the `onboard-imported-products`
+  skill says, or with the alt-text service.
+- **§6 product page, desktop:** on tall products (a long title, two option groups, or long details), the sticky info
+  column is taller than the window, so Add to cart sits below it while the gallery scrolls. A negative sticky `top`
+  was tried in release #50 and dropped: it hid focused controls under the header (2.4.11). Likely fix: show the phone's
+  sticky Add to cart bar on desktop too while the column's button is off-screen.
+- **§6 large text (house rule, docs/accessibility.md §2.4):**
+  - `/cart` at 390px with a 24px default font: each line is 440px wide, so the page scrolls sideways.
+  - The header's cart badge at "99+" with a 24px default font, at 390px: the page is 394px wide, and the badge
+    covers most of the bag icon.
+  - The product page at 768 to about 850px: "Add to cart" wraps to three lines and spills out of its fixed-height
+    `h-12` button (`routes/product.tsx`). Use `min-h-12`.
+  - `/settings` colour previews at 390px with a 24px default font: "Shop now" and the colour dots are cut off.
 - **§9 images:**
   - The arch hero photo (4 / 5) and pill images on the homepage (`routes/home.tsx`) keep one shape but don't pass it.
     The CDN only crops at the centre, and both use an off-centre `object-position`, so passing the aspect would
