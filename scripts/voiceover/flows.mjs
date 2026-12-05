@@ -181,7 +181,7 @@ async function step(page, screen, key, expected, act, check, listenMs = 2500, wa
     .toLowerCase();
   const focus = await focusOf(page).catch(() => "unknown");
   const state = await pageState(page).catch(() => "unknown");
-  const pass = !error && check(text);
+  const pass = !error && check(text, { focus, state });
   const level = pass ? "pass" : warnOnly ? "warn" : "fail";
   steps.push({ screen, key, expected, phrases, focus, state, timeline, pass, level, error });
   console.log(`${{ pass: "✔", warn: "⚠", fail: "✖" }[level]} [${screen}] ${key}: ${expected}`);
@@ -190,6 +190,16 @@ async function step(page, screen, key, expected, act, check, listenMs = 2500, wa
   if (timeline.length) console.log(`    timeline:\n      ${timeline.join("\n      ")}`);
   return text;
 }
+
+/**
+ * For Escape: the dialog closed and focus is back on the control whose accessible name starts with
+ * `opener`. Checked on the page, not on speech: VoiceOver's usage hint can replace the name before
+ * it's read, while what matters is where focus went.
+ */
+const closedBackOn =
+  (opener) =>
+  (_text, { focus, state }) =>
+    state.startsWith("dialog: none") && focus.toLowerCase().includes(`: ${opener.toLowerCase()}`);
 
 const has =
   (...words) =>
@@ -307,7 +317,7 @@ async function productAndCart(context) {
       "Escape (from the browser)",
       "the same Escape sent by the browser closes the cart, and focus is back on Add to cart",
       () => page.keyboard.press("Escape"),
-      has("add to cart"),
+      closedBackOn("Add to cart"),
     );
   }
   await page.close();
@@ -341,7 +351,7 @@ async function menuAndSearch(context) {
     "Escape",
     "the dialog closes and focus is back on Menu",
     () => voiceOver.press("Escape"),
-    has("menu"),
+    closedBackOn("Menu"),
   );
   await focusOn(
     page,
@@ -375,7 +385,7 @@ async function menuAndSearch(context) {
     "Escape",
     "the dialog closes and focus is back on Search",
     () => voiceOver.press("Escape"),
-    has("search"),
+    closedBackOn("Search"),
   );
   await page.close();
 }
