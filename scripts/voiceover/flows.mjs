@@ -84,14 +84,23 @@ async function startLiveLog(page) {
       for (const mutation of mutations) {
         const node =
           mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
-        const region = node?.closest(regions);
-        if (!region || seen.has(region)) continue;
-        seen.add(region);
-        window.__liveWrites.push({
-          t: Date.now(),
-          text: region.textContent.replace(/\s+/g, " ").trim() || "(emptied)",
-          where: region.closest("dialog")?.id || "page",
-        });
+        // A region whose text changed, and any region inserted whole (an error alert).
+        const candidates = [node?.closest(regions)];
+        for (const added of mutation.addedNodes)
+          if (added.nodeType === 1)
+            candidates.push(
+              ...(added.matches(regions) ? [added] : []),
+              ...added.querySelectorAll(regions),
+            );
+        for (const region of candidates) {
+          if (!region || seen.has(region)) continue;
+          seen.add(region);
+          window.__liveWrites.push({
+            t: Date.now(),
+            text: region.textContent.replace(/\s+/g, " ").trim() || "(emptied)",
+            where: region.closest("dialog")?.id || "page",
+          });
+        }
       }
     });
     window.__liveObserver.observe(document.body, {
