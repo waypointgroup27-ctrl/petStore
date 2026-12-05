@@ -597,6 +597,31 @@ The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` e
 
 **Report** a table per screen (key | expected | observed | pass/fail), the phrases quoted exactly, and what you couldn't test (VoiceOver, TalkBack, JAWS) and why.
 
+### 6.4 VoiceOver, scripted (macOS, in CI)
+
+`scripts/voiceover/flows.mjs` drives VoiceOver with [guidepup](https://www.guidepup.dev/) and WebKit, Safari's engine, with Playwright. It runs only on macOS, and it sends real keystrokes, so run it through the **"Screen reader (VoiceOver)"** workflow (`.github/workflows/voiceover.yml`) on a GitHub macOS runner, not on a Mac someone is using. Start it from Actions › Screen reader (VoiceOver) › Run workflow. It also runs on pull requests that change `scripts/voiceover/`. The report is in the job summary and the `voiceover-run` artifact.
+
+- **The tools** come from the lockfile in `scripts/voiceover/tools`. Update them as 6.3 says for NVDA.
+- **What VoiceOver said:** each step records the phrases guidepup captures for the key, then polls VoiceOver's last phrase for a few seconds. That catches live-region speech that no key asked for, such as "added to your cart".
+- **Newsletter requests** are answered in the browser, so no sign-up reaches the server. It never goes near checkout.
+- **Each step also records the open dialog and any live-region text,** so the report tells "nothing was said" apart from "nothing happened". VoiceOver's usage hints ("You are currently on a button…") are kept in the log but ignored by the checks.
+- **Checks are on words, not exact phrases,** because VoiceOver's wording ("web dialog", "dimmed") differs from NVDA's. Read the quoted phrases in the report, not only pass and fail.
+- **Announcements are warnings, not failures.** On the runner, VoiceOver with WebKit speaks live-region announcements in some runs and not others. Affected: the cart's added, quantity and removed messages, and the search suggestion count.
+  - The page wrote them on time in every run, and the timeline shows it.
+  - Every way of writing a region was spoken in a dedicated test, including the cart's own region.
+  - NVDA speaks them every time.
+
+  So a warning there is VoiceOver on the runner, not the page. It's still worth a check by a person with an iPhone before a big release.
+- **Escape after Remove is a warning too.** Focus is on the cart's heading, and VoiceOver keeps the Escape key for itself. The run then sends the same Escape from the browser; that it closes the cart and returns focus to Add to cart is a real check.
+
+**What it checks:**
+
+- **The product page and cart:** the first heading is the product name; Add to cart is a button; VO+Space on it opens the cart and "<product> added to your cart." is spoken; VO+Space on Increase gives "quantity 2" and on Remove gives "removed"; Escape returns to Add to cart. Buttons are pressed with VO+Space, as VoiceOver users do.
+- **The menu and search (1024px wide):** Menu is a button; VO+Space opens the Menu dialog and Escape returns to Menu; the search dialog opens, typing announces the number of suggestions, and Escape returns to Search.
+- **The newsletter form:** an empty submit speaks "Please enter your email address."; a success speaks its message.
+
+**Not covered:** VoiceOver on iOS (the CI runner can't run it). WebKit with VoiceOver on macOS is the closest automated stand-in; a person with an iPhone still needs to swipe through once before a big release (ENGINEERING.md §6).
+
 ## Sources
 
 All fetched with `curl` on 3 December 2026.
