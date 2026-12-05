@@ -146,9 +146,21 @@ async function focusOf(page) {
  *
  * `warnOnly` marks a check that reports but doesn't fail the run. Live-region announcements are
  * warn-only: on the runner VoiceOver with WebKit speaks them in some runs and not others, though
- * the page writes them on time in every run (the timeline shows it) and NVDA always speaks them.
+ * the page writes them on time (the timeline shows it) and NVDA always speaks them. For those,
+ * `pageWrote(writes)` says whether the page wrote the message: if it didn't, that's the page's
+ * fault, and the step fails.
  */
-async function step(page, screen, key, expected, act, check, listenMs = 2500, warnOnly = false) {
+async function step(
+  page,
+  screen,
+  key,
+  expected,
+  act,
+  check,
+  listenMs = 2500,
+  warnOnly = false,
+  pageWrote = null,
+) {
   await voiceOver.clearSpokenPhraseLog();
   await startLiveLog(page).catch(() => {});
   const stopListening = await startListening();
@@ -182,8 +194,21 @@ async function step(page, screen, key, expected, act, check, listenMs = 2500, wa
   const focus = await focusOf(page).catch(() => "unknown");
   const state = await pageState(page).catch(() => "unknown");
   const pass = !error && check(text, { focus, state });
-  const level = pass ? "pass" : warnOnly ? "warn" : "fail";
-  steps.push({ screen, key, expected, phrases, focus, state, timeline, pass, level, error });
+  const pageDidItsPart = !pageWrote || pageWrote(writes);
+  const level = pass ? "pass" : warnOnly && !error && pageDidItsPart ? "warn" : "fail";
+  steps.push({
+    screen,
+    key,
+    expected,
+    phrases,
+    focus,
+    state,
+    timeline,
+    pass,
+    level,
+    warnOnly,
+    error: error || (pageDidItsPart ? "" : "the page wrote no such message"),
+  });
   console.log(`${{ pass: "✔", warn: "⚠", fail: "✖" }[level]} [${screen}] ${key}: ${expected}`);
   console.log(`    heard: ${phrases.join(" | ") || "(nothing)"}`);
   console.log(`    focus: ${focus}; ${state}${error ? `\n    error: ${error}` : ""}`);
@@ -205,6 +230,10 @@ const has =
   (...words) =>
   (text) =>
     words.every((word) => text.includes(word.toLowerCase()));
+
+/** For `pageWrote`: some live-region write contained `words`. */
+const wrote = (words) => (writes) =>
+  writes.some((write) => write.text.toLowerCase().includes(words.toLowerCase()));
 
 /** Opens `pathname` and moves VoiceOver into the page, ready for keys. */
 async function openPage(page, pathname) {
@@ -263,6 +292,7 @@ async function productAndCart(context) {
     (text) => text.includes("cart") && text.includes("added to your cart"),
     8000,
     true,
+    wrote("added to your cart"),
   );
   await focusOn(
     page,
@@ -280,6 +310,7 @@ async function productAndCart(context) {
     has("quantity 2"),
     8000,
     true,
+    wrote("quantity 2"),
   );
   await focusOn(
     page,
@@ -297,16 +328,17 @@ async function productAndCart(context) {
     has("removed"),
     8000,
     true,
+    wrote("removed"),
   );
   // Warn-only: after Remove, focus is on the cart's heading and VoiceOver on the runner keeps the
-  // Escape key for itself. The browser Escape below is the real check that the page closes the cart.
+  // Escape key for itself. If the cart is still open, the browser Escape below is the real check.
   await step(
     page,
     screen,
     "Escape",
     "the dialog closes and focus is back on Add to cart",
     () => voiceOver.press("Escape"),
-    has("add to cart"),
+    closedBackOn("Add to cart"),
     2500,
     true,
   );
@@ -366,7 +398,8 @@ async function menuAndSearch(context) {
     "VO+Space",
     "the search dialog opens with focus in the search field",
     () => voiceOver.act(),
-    has("search"),
+    (_text, { focus, state }) =>
+      state.startsWith("dialog: search-drawer") && focus.startsWith("input:"),
     3000,
   );
   await step(
@@ -378,6 +411,7 @@ async function menuAndSearch(context) {
     has("suggestion"),
     5000,
     true,
+    wrote("suggestion"),
   );
   await step(
     page,
@@ -435,6 +469,17 @@ async function newsletter(context) {
 
 const browser = await webkit.launch({ headless: false });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+// Never leave the local shop. VO+Space acts on VoiceOver's cursor, not keyboard focus, and the cart
+// shows real Checkout and Shop Pay links unless APP_ENV=staging, so a stray press must go nowhere.
+const localOrigin = new URL(BASE).origin;
+await context.route("**/*", (route) => {
+  const request = route.request();
+  if (request.isNavigationRequest() && new URL(request.url()).origin !== localOrigin) {
+    console.log(`!! Blocked a navigation to ${new URL(request.url()).origin}`);
+    return route.abort();
+  }
+  return route.continue();
+});
 await voiceOver.start({ capture: "initial" });
 try {
   for (const flow of [productAndCart, menuAndSearch, newsletter]) {
@@ -483,10 +528,10 @@ for (const screen of [...new Set(steps.map((s) => s.screen))]) {
 }
 const failed = steps.filter((s) => s.level === "fail").length;
 const warned = steps.filter((s) => s.level === "warn").length;
-const required = steps.length - warned;
+const required = steps.filter((s) => !s.warnOnly).length;
 lines.push(
   failed
-    ? `**${failed} of ${required} required checks failed.**`
+    ? `**${failed} check(s) failed** (of ${steps.length}, ${required} of them required; an announcement fails too when the page wrote nothing).`
     : `All ${required} required checks passed.`,
 );
 if (warned)
@@ -497,7 +542,7 @@ if (warned)
 fs.writeFileSync(`${OUT}.md`, lines.join("\n") + "\n");
 console.log(
   failed
-    ? `\n✖ ${failed} of ${required} required checks failed.`
+    ? `\n✖ ${failed} check(s) failed.`
     : `\n✔ All ${required} required checks passed${warned ? ` (${warned} warning(s))` : ""}.`,
 );
 process.exit(failed ? 1 : 0);

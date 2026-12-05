@@ -660,6 +660,8 @@ for (const path of [...linked].sort()) {
     if (width === 1440 && path.startsWith("/products/")) {
       const missing = await page.evaluate(() => {
         const title = document.querySelector("main h1")?.textContent?.trim();
+        // No title (an error page): nothing to compare against.
+        if (!title) return 0;
         return [...document.querySelectorAll('main [aria-roledescription="slide"] img')].filter(
           (img) => img.getAttribute("alt")?.trim() === title,
         ).length;

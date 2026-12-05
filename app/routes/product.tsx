@@ -38,7 +38,6 @@ import { ProductProvider, useProductForm } from "~/lib/product";
 import { readProductCards } from "~/lib/product-card-data";
 import { RECENTLY_VIEWED_ENDPOINT } from "~/lib/recently-viewed";
 import { useIsStaging } from "~/lib/staging";
-import { stickyTopFor } from "~/lib/sticky";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -1128,40 +1127,6 @@ function ProductDetailsAccordion({
   );
 }
 
-/**
- * Keeps a sticky column reachable when it's taller than the window (a long supplier title and two
- * option groups do it at 1440×900): it then sticks with its bottom in view (`lib/sticky.ts`).
- * The column's class reads `--sticky-top`, so its usual offset stays in CSS.
- */
-function useStickyColumn() {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const column = ref.current;
-    if (!column) return;
-    const fit = () => {
-      column.style.removeProperty("--sticky-top");
-      // "auto" (not a number) below md, where the column isn't sticky.
-      const usualTop = parseFloat(getComputedStyle(column).top);
-      if (Number.isNaN(usualTop)) return;
-      const top = stickyTopFor({
-        columnHeight: column.offsetHeight,
-        windowHeight: window.innerHeight,
-        usualTop,
-      });
-      if (top !== null) column.style.setProperty("--sticky-top", `${top}px`);
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(column);
-    window.addEventListener("resize", fit);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", fit);
-    };
-  }, []);
-  return ref;
-}
-
 function ProductInfo({
   product,
   selectedVariant,
@@ -1176,16 +1141,12 @@ function ProductInfo({
   const [quantity, setQuantity] = useState(1);
   const variantAnnouncement = useVariantAnnouncement(product, selectedVariant);
   const descriptor = productDescriptor(product);
-  const stickyRef = useStickyColumn();
   const summary =
     product.summary?.value?.trim() ||
     (product.description ? product.description.split(/\s+/).slice(0, 30).join(" ") + "…" : "");
 
   return (
-    <div
-      ref={stickyRef}
-      className="flex flex-col gap-6 md:sticky md:top-[var(--sticky-top,6rem)] md:self-start"
-    >
+    <div className="flex flex-col gap-6 md:sticky md:top-24 md:self-start">
       <div className="pt-2 md:pt-4">
         <Breadcrumbs product={product} collection={breadcrumbCollection} />
         <h1 className="font-heading text-on-surface mt-4 text-[clamp(2rem,0.765rem_+_2.55vw,2.75rem)] leading-[1.04] font-semibold tracking-[-0.025em]">
