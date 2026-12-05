@@ -369,6 +369,106 @@ async function menuAndSearch(context) {
   await page.close();
 }
 
+/**
+ * Diagnostic: which ways of updating a polite live region inside an open modal dialog does
+ * VoiceOver with WebKit speak? The cart's messages (lib/live-announcer.ts: an empty span appended,
+ * then textContent replaced) were written on time but not spoken, while React's text updates in the
+ * search dialog were. Five regions go into the open Menu dialog; each is updated a different way.
+ */
+async function liveRegionVariants(context) {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await openPage(page, "/");
+  const screen = "Live region variants (diagnostic)";
+  await page.focus("[data-testid=nav-trigger]");
+  await sleep(800);
+  await step(
+    page,
+    screen,
+    "VO+Space",
+    "the Menu dialog opens (the test regions go inside it)",
+    () => voiceOver.act(),
+    has("menu"),
+  );
+  await page.evaluate(() => {
+    const dialog = document.querySelector("dialog[open]");
+    for (const id of ["a", "b", "c", "d", "e"]) {
+      const region = document.createElement("div");
+      region.id = `lr-${id}`;
+      region.setAttribute("role", "status");
+      region.setAttribute("aria-live", "polite");
+      region.setAttribute("aria-atomic", "true");
+      region.className = "sr-only";
+      // c is updated through an existing text node, as React does.
+      if (id === "c") region.append(document.createTextNode(""));
+      dialog.append(region);
+    }
+  });
+  await sleep(2000);
+  const variants = [
+    [
+      "A: as lib/live-announcer.ts (empty span, then textContent)",
+      "Alpha",
+      async () => {
+        await page.evaluate(() =>
+          document.getElementById("lr-a").append(document.createElement("span")),
+        );
+        await sleep(250);
+        await page.evaluate(() => {
+          document.getElementById("lr-a").textContent = "Alpha announcement, primed then replaced.";
+        });
+      },
+    ],
+    [
+      "B: textContent only",
+      "Bravo",
+      () =>
+        page.evaluate(() => {
+          document.getElementById("lr-b").textContent = "Bravo announcement, text content only.";
+        }),
+    ],
+    [
+      "C: an existing text node's data (React's way)",
+      "Charlie",
+      () =>
+        page.evaluate(() => {
+          document.getElementById("lr-c").firstChild.data = "Charlie announcement, text node data.";
+        }),
+    ],
+    [
+      "D: replaceChildren with a new text node",
+      "Delta",
+      () =>
+        page.evaluate(() =>
+          document
+            .getElementById("lr-d")
+            .replaceChildren(document.createTextNode("Delta announcement, replaced children.")),
+        ),
+    ],
+    [
+      "E: a new span appended",
+      "Echo",
+      () =>
+        page.evaluate(() => {
+          const span = document.createElement("span");
+          span.textContent = "Echo announcement, appended span.";
+          document.getElementById("lr-e").append(span);
+        }),
+    ],
+  ];
+  for (const [name, word, act] of variants)
+    await step(
+      page,
+      screen,
+      name,
+      `VoiceOver speaks "${word} announcement…"`,
+      act,
+      has(word),
+      4000,
+    );
+  await page.close();
+}
+
 async function newsletter(context) {
   const page = await context.newPage();
   // Answer every sign-up here, so nothing reaches the server.
@@ -416,7 +516,7 @@ const browser = await webkit.launch({ headless: false });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 await voiceOver.start({ capture: "initial" });
 try {
-  for (const flow of [productAndCart, menuAndSearch, newsletter]) {
+  for (const flow of [productAndCart, menuAndSearch, newsletter, liveRegionVariants]) {
     try {
       await flow(context);
     } catch (cause) {
