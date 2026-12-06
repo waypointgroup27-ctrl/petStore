@@ -41,6 +41,12 @@ function SearchDialog() {
       aria-labelledby={TITLE_ID}
       data-testid="search-drawer"
       closedby="any"
+      onToggle={(event) => {
+        // Chrome focuses the first field when a dialog opens. WebKit sometimes focuses the dialog
+        // itself (seen with VoiceOver), and typing then goes nowhere. So put focus in the field.
+        const dialog = event.currentTarget;
+        if (dialog.open && document.activeElement === dialog) inputRef.current?.focus();
+      }}
       onClose={() => {
         // Assigning through the element keeps React's input value tracker in
         // sync. form.reset() bypasses it, so a later paste of the same term
