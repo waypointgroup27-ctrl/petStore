@@ -35,8 +35,6 @@ const axeSource = fs.readFileSync(
   createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
   "utf8",
 );
-const DESIGN_COOKIE = "pawven_design";
-const DARK_PREVIEW = "scheme%3Dmidnight"; // a dark colour scheme, as /settings would save it
 const MAX_TAB_STOPS = 250;
 const MIN_TEXT_PX = 12;
 
@@ -53,11 +51,8 @@ if (!isLocalUrl(BASE)) {
 await requireRunningApp();
 const browser = await puppeteer.launch(launchOptions());
 
-async function open(path, width, { dark = false } = {}) {
+async function open(path, width) {
   const page = await browser.newPage();
-  // Cookies are shared across pages, so set or clear the scheme preview every time.
-  if (dark) await page.setCookie({ name: DESIGN_COOKIE, value: DARK_PREVIEW, url: BASE });
-  else await page.deleteCookie({ name: DESIGN_COOKIE, url: BASE });
   const mobile = width < 600;
   await page.setViewport({ width, height: mobile ? 844 : 900, isMobile: mobile, hasTouch: mobile });
   await page.goto(BASE + path, { waitUntil: "load", timeout: 90_000 });
@@ -182,7 +177,7 @@ function inspectTabStop(knownSelectors) {
   state.seen.add(inner);
 
   // The indicator may be drawn on the element, inside its shadow root, on its label (custom
-  // checkboxes, swatches, /settings cards) or on a wrapper (focus-within).
+  // checkboxes, swatches) or on a wrapper (focus-within).
   const label =
     (host.id && document.querySelector(`label[for="${CSS.escape(host.id)}"]`)) ||
     host.closest("label, li");
@@ -518,7 +513,7 @@ const clickFirstVisible = (selector) =>
   `[...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => el.getBoundingClientRect().width > 0)?.click()`;
 
 /** Drawers and menus to open on a page view, as [name, script that opens it, scope to measure]. */
-function openables(label, pagePath, width) {
+function openables(pagePath, width) {
   const phone = width < 600;
   const list = [];
   if (phone && pagePath === "/") {
@@ -535,7 +530,7 @@ function openables(label, pagePath, width) {
       clickFirstVisible('main button[command="show-modal"]'),
       "dialog[open]",
     ]);
-  if (!phone && pagePath === "/collections/all" && !label.includes("dark"))
+  if (!phone && pagePath === "/collections/all")
     list.push([
       "desktop menu panel",
       clickFirstVisible("header nav button[aria-expanded]"),
@@ -595,14 +590,13 @@ const pages = [
   ["Cart (mobile)", "/cart", 390],
   ["Not found", "/a11y-check-missing-page", 1440],
   ["Not found (mobile)", "/a11y-check-missing-page", 390],
-  ["Design settings", "/settings", 1440],
-  ["Design settings (mobile)", "/settings", 390],
-  ["Home, dark scheme", "/", 1440, { dark: true }],
-  ...product([["Product, dark scheme", productPath, 1440, { dark: true }]]),
+  ["Dogs", "/collections/dogs", 1440],
+  ["Dogs (mobile)", "/collections/dogs", 390],
+  ["Privacy policy", "/policies/privacy-policy", 1440],
 ];
 
-for (const [label, path, width, options] of pages) {
-  const page = await open(path, width, options);
+for (const [label, path, width] of pages) {
+  const page = await open(path, width);
   const violations = await axe(page);
   const structural = await structure(page);
   const targets = [
@@ -610,7 +604,7 @@ for (const [label, path, width, options] of pages) {
     ...(await page.evaluate(measureTextSizes, null, MIN_TEXT_PX)),
   ];
   const extraWarnings = [];
-  for (const [name, opener, scope] of openables(label, path, width)) {
+  for (const [name, opener, scope] of openables(path, width)) {
     const found = await measureOpened(page, opener, scope);
     if (found === null) extraWarnings.push(`couldn't open the ${name} to measure it`);
     else targets.push(...found.map((f) => `${name}: ${f}`));

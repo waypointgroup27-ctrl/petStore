@@ -165,10 +165,10 @@ N/A means it doesn't apply to anything on the site today. Re-check when that cha
 | [1.3.6](https://www.w3.org/WAI/WCAG22/Understanding/identify-purpose.html) | Identify Purpose | AAA | The purpose of icons and regions can be determined. | AAA. Landmarks and named icon buttons cover most of it. |
 | [1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) | Use of Color | A | Colour isn't the only way to show something. | Sale, sold out and selected states also use text, borders or icons. |
 | [1.4.2](https://www.w3.org/WAI/WCAG22/Understanding/audio-control.html) | Audio Control | A | Audio that plays by itself can be stopped. | N/A: no autoplay audio. |
-| [1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) | Contrast (Minimum) | AA | Text contrast 4.5:1 (3:1 for large text). | Every colour scheme meets it; app.css documents each scheme's targets. |
+| [1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) | Contrast (Minimum) | AA | Text contrast 4.5:1 (3:1 for large text). | The palette meets it; app.css documents its targets. |
 | [1.4.4](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html) | Resize Text | AA | Text can be resized to 200% without losing content or function. | Font sizes in rem; see the units deep dive and the large-text test. |
 | [1.4.5](https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html) | Images of Text | AA | Use real text, not pictures of text. | Logos are allowed. Banners and tiles use live text over images. |
-| [1.4.6](https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html) | Contrast (Enhanced) | AAA | Text contrast 7:1 (4.5:1 large). | AAA. Our schemes aim for 7:1 body text but we don't claim it. |
+| [1.4.6](https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html) | Contrast (Enhanced) | AAA | Text contrast 7:1 (4.5:1 large). | AAA. Our palette aims for 7:1 body text but we don't claim it. |
 | [1.4.7](https://www.w3.org/WAI/WCAG22/Understanding/low-or-no-background-audio.html) | Low or No Background Audio | AAA | Speech recordings have little background noise. | N/A (AAA). |
 | [1.4.8](https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html) | Visual Presentation | AAA | User can choose colours, line length ≤ 80 characters, etc. | AAA. We cap prose at about 52–62ch. |
 | [1.4.9](https://www.w3.org/WAI/WCAG22/Understanding/images-of-text-no-exception.html) | Images of Text (No Exception) | AAA | No images of text at all. | AAA. Logo excepted. |
@@ -314,7 +314,7 @@ Users may set line height 1.5, paragraph spacing 2em, letter spacing 0.12em and 
 
 - **Text:** 4.5:1, or 3:1 for large text (1.4.3). Logos and brand names are exempt; decorative and disabled text too.
 - **Non-text (1.4.11):** 3:1 for the parts that identify a control and its state against adjacent colours. That covers input borders, checkbox and radio outlines, the selected swatch or pill, focus rings and the quantity stepper's border.
-- **Every colour scheme**, light and dark, meets these. The scheme block in `app/app.css` records each scheme's targets.
+- **The palette** meets these. The brand layer in `app/app.css` records its targets.
 
 ### 5.7 Content on hover or focus (1.4.13)
 
@@ -412,7 +412,7 @@ If suggestions are a plain list of links below the field, keep them in the Tab o
 
 Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every release PR.
 
-**`scripts/a11y-check.mjs`** covers 18 page views in full (light and dark schemes, desktop and mobile), then every linked page for targets and text size. It checks:
+**`scripts/a11y-check.mjs`** covers 17 page views in full (desktop and mobile), then every linked page for targets and text size. It checks:
 
 - axe-core for WCAG 2.2 A/AA, plus 2.5.3 Label in Name (axe's experimental `label-content-name-mismatch`). Serious or critical violations fail; best-practice rules only warn.
 - Page structure: one h1, heading order, one `<main>`, named navs, alt attributes, `lang` and title.

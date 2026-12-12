@@ -10,7 +10,6 @@ export default [
   route("account", "routes/account.tsx"),
   route("pages/:handle", "routes/page.tsx"),
   route("policies/:handle", "routes/policy.tsx"),
-  route("settings", "routes/settings.tsx"),
   route("api/newsletter", "routes/api.newsletter.ts"),
   route("api/recently-viewed", "routes/api.recently-viewed.ts"),
   route("api/products/*", "routes/api.products.ts"),

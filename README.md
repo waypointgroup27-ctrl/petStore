@@ -3,7 +3,7 @@
 The Skye & Yogi storefront: a modern pet lifestyle shop for dogs, cats and the homes they share.
 
 The shop was called PAWVEN until December 2026. `pawven` survives only as an internal prefix: Shopify menu
-handles, metaobject types, the `pawven` metafield namespace, the `pawven_design` cookie and `pawven:` storage keys.
+handles, metaobject types, the `pawven` metafield namespace and `pawven:` storage keys.
 Renaming those would break the links to store data and reset shoppers' saved state, so leave them.
 Hydrogen 2026-10 + React Router 7, deployed to Shopify Oxygen.
 Shopify store: isav7f-d5.myshopify.com · Oxygen storefront ID 1000186713.
@@ -34,24 +34,20 @@ To use a demo catalog instead of the real store, set `MOCK_SHOP=1` in `.env`.
 | Product descriptor, summary, key benefits, specs, FAQs | Product metafields in the `pawven` namespace (FAQs are **Product FAQ** metaobjects) |
 | About page, policies | Online Store › Pages (`/pages/:handle`) and Settings › Policies (`/policies/:handle`) |
 
-The storefront caches what it reads from Shopify, so an admin edit takes a moment to show: seconds for products, collections and the homepage, about a minute for pages and the design settings, and up to an hour for menus, policies and shop settings ([ENGINEERING.md](ENGINEERING.md) §9).
+The storefront caches what it reads from Shopify, so an admin edit takes a moment to show: seconds for products, collections and the homepage, about a minute for pages, and up to an hour for menus, policies and shop settings ([ENGINEERING.md](ENGINEERING.md) §9).
 
 Collections are tag-driven smart collections (`dogs-walking`, `cats-beds`, `home-feeding`, `featured`, `new-trending`, ...): tag a product and it appears in the right places. `/collections/all` is a real collection of every active product.
 
 ## Brand
 
-Design tokens (palette, type, 2px radius) are in the "Skye & Yogi brand layer" in `app/app.css`; fonts are self-hosted via `@fontsource-variable`. The colour scheme, fonts and hero style are chosen in the design settings below. The wordmark (`app/components/Logo.tsx`) is drawn in the chosen logo font. Every logo font option is pre-outlined to an SVG path in `app/components/wordmarks.generated.ts` by `brand/skye-and-yogi/build-wordmarks.mjs` in the WaypointGroup repo.
+The site has one design, set in code rather than in admin:
 
-## Design settings
+- **Colours:** the clay palette, in the "Skye & Yogi brand layer" in `app/app.css` (body text 7:1+, secondary text 4.5:1+, control borders and focus rings 3:1+). Radius is 2px.
+- **Type:** DM Sans for headings and Figtree for body text, self-hosted through `@fontsource-variable` (imported at the top of `app/app.css`).
+- **Logo:** the wordmark (`app/components/Logo.tsx`) is an SVG path in Plus Jakarta Sans, outlined by `brand/skye-and-yogi/build-wordmarks.mjs` in the WaypointGroup repo, so it never waits for a web font.
+- **Homepage hero:** Two doors, the dog and cat panels from the homepage metaobject as two tall photos with the headline across the top. If neither panel has a photo, the homepage falls back to the headline beside the *Hero: image* photo.
 
-Colour scheme (15: ten light, five dark), logo font (28), heading font (24), body font (20) and homepage hero style (Split, Arch, Full-bleed, Editorial, Shop by pet, Two doors) are switchable:
-
-- **Store default (what customers see):** Shopify admin › Content › Metaobjects › *PAWVEN design settings* › `default`. Each field is a dropdown of the option names.
-- **Preview:** `/settings` (`noindex`; linked as "Design settings" in the footer's bottom bar while testing, remove that link in `app/components/Footer.tsx` before launch). Changes apply to the whole site at once, in that browser only (cookie `pawven_design`), and the announcement bar shows a "Design preview" notice with a reset link.
-
-Options live in `app/lib/design.ts`. Colour schemes are the "Design settings" block in `app/app.css` (every scheme holds 7:1+ body text, 4.5:1+ secondary text, 3:1+ control borders and focus rings; dark schemes share the `html[data-tone="dark"]` rules). Fonts are set as `--font-heading` / `--font-body` on `<html>` by `app/root.tsx`, and each family is an `@fontsource-variable` import at the top of `app/app.css`; browsers only download the families a page uses. The hero photo is the *Hero: image* field on the homepage metaobject.
-
-To add an option: add it to the list in `app/lib/design.ts` (the `id` must be the label in lowercase with hyphens), add a scheme block or font import in `app/app.css`, and add the label to the matching field's choices in the *PAWVEN design settings* metaobject definition. A new logo font also needs an outline: add it to `brand/skye-and-yogi/build-wordmarks.mjs` and regenerate `app/components/wordmarks.generated.ts` (pages only receive the outlines they draw; `/settings` loads the full set).
+The *PAWVEN design settings* metaobject in admin is no longer read and can be deleted.
 
 ## Accessibility
 

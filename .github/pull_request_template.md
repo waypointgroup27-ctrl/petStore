@@ -12,7 +12,7 @@
 
 ## Screenshots (UI changes)
 
-<!-- Desktop and mobile (390px), one light and one dark colour scheme. -->
+<!-- Desktop and mobile (390px). -->
 
 ## Accessibility
 
@@ -33,7 +33,7 @@
 - [ ] I ran the app and used the change for real, on desktop and at 390px
 - [ ] UI: `npm run a11y` passes against `npm run dev`
 - [ ] UI: keyboard pass done (reach everything, visible focus, Escape closes, focus returns)
-- [ ] UI: checked in one light and one dark colour scheme
+- [ ] UI: checked on the dark surfaces too (footer, text over photos), where text and focus rings turn light
 - [ ] UI: every target is 44×44px or larger (48×48 for icon buttons); no text under 12px; large default font, 320px and text-spacing checks pass (docs/accessibility.md §2.3, §2.4)
 - [ ] UI: screen-reader check done, or listed under "Not verified"
 - [ ] No secrets, tokens or personal data in code, logs, fixtures or screenshots
