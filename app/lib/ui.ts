@@ -1,5 +1,5 @@
 // Class names for the shared button styles, so every page's buttons match. Colours come
-// from the active colour scheme (app/app.css); the button text is set in Shopify admin
+// from the brand layer (app/app.css); the button text is set in Shopify admin
 // or in the component that uses it.
 
 /** Primary: the filled main action. Secondary: outlined, for the second choice. */

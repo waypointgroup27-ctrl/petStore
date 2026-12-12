@@ -1,6 +1,6 @@
 ---
 name: verify-ui
-description: Verify a storefront UI change the way ENGINEERING.md requires: run the automated accessibility check, do a keyboard pass, inspect the accessibility tree, check light and dark colour schemes at desktop, 390px and 320px, walk the shop's edge cases, and write up what was and wasn't verified for the PR. Use this whenever you change anything a shopper sees or interacts with in this repo (components, routes, CSS, design settings, copy that changes layout), before you commit, push or open a PR, and whenever someone asks you to "check", "test", "QA" or "make sure it works" on a page, even if they don't mention accessibility.
+description: Verify a storefront UI change the way ENGINEERING.md requires: run the automated accessibility check, do a keyboard pass, inspect the accessibility tree, check it at desktop, 390px and 320px, walk the shop's edge cases, and write up what was and wasn't verified for the PR. Use this whenever you change anything a shopper sees or interacts with in this repo (components, routes, CSS, design settings, copy that changes layout), before you commit, push or open a PR, and whenever someone asks you to "check", "test", "QA" or "make sure it works" on a page, even if they don't mention accessibility.
 ---
 
 # Verify a UI change
@@ -18,7 +18,7 @@ Work through it in order and keep notes as you go, because the last step turns t
 
 ## 2. Automated accessibility check
 
-Run `npm run a11y` in a second terminal. It covers 15 page views (light and dark, desktop and mobile) plus 320px reflow.
+Run `npm run a11y` in a second terminal. It covers 17 page views (desktop and mobile) plus 320px reflow.
 
 - Every `FAIL` must be fixed before you push. A failure on a page you didn't touch still counts.
   To see whether it's already on `staging`, check out `staging` in a separate worktree
@@ -36,8 +36,8 @@ Run `npm run a11y` in a second terminal. It covers 15 page views (light and dark
 Use whatever browser automation you have (the `agent-browser` or `run` skills, or puppeteer-core, which is
 already a dev dependency). Open the page you changed at:
 
-- **1440px and 390px** in the store default scheme (light)
-- **a dark scheme**: set the cookie `pawven_design=scheme%3Dmidnight`, or pick one on `/settings` (it previews in that browser only)
+- **1440px and 390px**
+- **the dark surfaces** the change touches: the footer, and text over photos (Two doors, collection tiles)
 - **320px** if you changed layout
 
 On each one:
@@ -52,7 +52,7 @@ On each one:
    - Is the name present, and does it start with the visible text?
    - Does it keep words like "Sold out"?
    - If the change updates content asynchronously, check that a `role="status"` or `role="alert"` region actually gets text.
-3. **Look at it.** Take a screenshot of each viewport and scheme and read it. Look for:
+3. **Look at it.** Take a screenshot of each viewport and read it. Look for:
    - clipped or overlapping text
    - long Collective product titles breaking the layout
    - low-contrast text over images
@@ -73,9 +73,9 @@ Try the ones your change could reach. These are where this storefront has broken
 Write these straight into the PR template sections:
 
 - **How it was tested:** the commands and their results (`npm run check`, `npm run a11y`: pass, or which failures).
-  Then the pages, viewports and schemes you checked by hand.
+  Then the pages and viewports you checked by hand.
 - **Accessibility:** the keyboard path you took, the focus-return results, and the names you checked in the tree.
-- **Screenshots:** desktop and 390px, light and dark.
+- **Screenshots:** desktop and 390px.
 - **Not verified:** screen readers. An agent can't run VoiceOver or NVDA, so copy the matching steps from ENGINEERING.md §6
   for a person to do before release, especially for forms, dialogs, the cart, variant pickers and navigation.
   Also list any edge case you couldn't set up (e.g. "no sold-out products in the store to test with").

@@ -22,12 +22,12 @@ If a request conflicts with a rule here, say so before you start, not after.
 
 | Path | What lives there |
 | --- | --- |
-| `app/root.tsx` | Middleware (storefront client, customer account, session) and the root loader (cart, layout, design settings) |
+| `app/root.tsx` | Middleware (storefront client, customer account, session) and the root loader (cart, layout) |
 | `app/routes.ts` | Route registry. Every route must be registered here |
 | `app/routes/*.tsx` | One file per page. Each owns its `loader`/`action`/`meta` and its GraphQL. Resource routes are `api.*.ts` |
 | `app/lib/*.ts` | Data and helpers (kebab-case). Shared loaders, e.g. `collection.ts`. Server-only modules end in `.server.ts` |
 | `app/components/*.tsx` | UI components (PascalCase, named exports). GraphQL fragments live with the component that renders them |
-| `app/app.css`, `app/tokens.css` | Tailwind, the brand layer, the colour schemes, focus rings |
+| `app/app.css`, `app/tokens.css` | Tailwind, the brand layer (colours, fonts, radius), focus rings |
 | `__test__/*.test.ts` | Tests (`node:test`) |
 | `scripts/` | `check.mjs` (everything CI runs), `a11y-check.mjs` and `a11y-keyboard.mjs` (automated accessibility), `nvda/` and `voiceover/` (the scripted NVDA and VoiceOver runs, docs/accessibility.md §6.3 and §6.4) |
 | `.claude/skills/` | Project skills (see §10) |
@@ -127,14 +127,14 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - logged out
   - slow network or JavaScript not yet loaded
   - 320px width
-  - a dark colour scheme
+  - text on a dark surface or a photo (footer, Two doors, collection tiles)
 - What did I assume without checking? Check it now.
 
 **Verify**
 - `npm run check` passes: formatting, lint, types, tests, build and GraphQL. If formatting fails, run `npm run format`.
 - Run the app and use the change for real, on desktop and at 390px.
 - UI changes: `npm run a11y` passes, plus the manual keyboard and screen-reader checks in §6.
-  Check one light scheme and one dark scheme. Preview any scheme from `/settings`.
+  Check the dark surfaces too: the footer and text over photos.
 - Every bug fix gets a regression test that fails without the fix (where §7 makes that possible).
 
 **Done means** checks green, behaviour seen working, accessibility checked, docs updated if behaviour
@@ -160,7 +160,7 @@ Never write "tested" for something you didn't run.
 - **PR description:** `.github/pull_request_template.md` fills in automatically. Complete every section:
   - what and why
   - how it was tested (commands and results)
-  - screenshots for UI: desktop and mobile, light and dark
+  - screenshots for UI: desktop and mobile
   - the accessibility checks you did
   - risks and rollback
   - anything not verified
@@ -224,8 +224,9 @@ Never write "tested" for something you didn't run.
   - No `as` casts on external data (request bodies, cookies, API responses). Validate the data instead.
   - Avoid `!`.
   - Read root data with `useRouteLoaderData<typeof rootLoader>`.
-- **Design settings:** options live in `app/lib/design.ts`. To add one, follow "To add an option" in `README.md`
-  (an option list entry, the CSS in `app/app.css`, and the admin metaobject choices).
+- **Design:** the site has one design, in code: colours and fonts in the brand layer of `app/app.css`, the logo in
+  `components/Logo.tsx`, the Two doors hero in `routes/home.tsx` (see "Brand" in `README.md`). There are no
+  switchable schemes, fonts or hero styles; don't add them back without the owner asking.
 - **Comments:**
   - Each file starts with a short `//` header: what it does and where its content lives in Shopify admin.
   - Exports get JSDoc.
@@ -242,7 +243,7 @@ Never write "tested" for something you didn't run.
 - One `<h1>` per page. Headings go in order, never skipping a level. Never pick a heading level for its size; use classes for that.
 - `<button>` for actions, `<a>`/`<Link>` for navigation. Never put `onClick` on a `div` or `span`.
 - Use real lists for lists, `<ol>` for breadcrumbs (`aria-current="page"` on the last item), and `<table>` with `<th>` for tabular data.
-- Every input has a visible `<label>`. Group related controls in `<fieldset>` + `<legend>` (variant pickers, filters, `/settings`).
+- Every input has a visible `<label>`. Group related controls in `<fieldset>` + `<legend>` (variant pickers, filters).
 - Drawers and modals use native `<dialog>` opened with `showModal()` through the helpers in `lib/cart-drawer.ts`.
   Header links must still work without JavaScript. Mobile sub-menus use `<details>`.
 - Use a wrapper `div` only for layout, never for something that has a native element.
@@ -257,7 +258,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 **Keyboard**
 - Everything works with Tab, Shift+Tab, Enter, Space, Escape and the arrow keys (mega menu). Tab order follows the visual order. No traps.
 - Focus is always visible. The base rule in `app/app.css` gives every focusable element a 2px ring that flips colour on dark
-  surfaces (`html[data-tone="dark"]`). Never set `outline: none` without an equal replacement.
+  surfaces (`.bg-surface-inverse`). Never set `outline: none` without an equal replacement.
   Never animate the ring: use `transition-[color,background-color]`, not Tailwind's `transition-colors` or bare
   `transition` (both include `outline-color`).
 - Dialogs trap focus, close on Escape, and return focus to the control that opened them.
@@ -281,8 +282,8 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   - no `aria-hidden` on anything focusable; use `inert` with it, as the sticky product bar does
 
 **Visual**
-- Contrast: 4.5:1 for text and 3:1 for large text, controls and focus rings. The scheme block in `app/app.css` documents each
-  scheme's targets (7:1 body text, 4.5:1 secondary, 3:1 borders). A new scheme must meet them in light and dark.
+- Contrast: 4.5:1 for text and 3:1 for large text, controls and focus rings. The brand layer in `app/app.css` documents the
+  palette's targets (7:1 body text, 4.5:1 secondary, 3:1 borders). A colour change must keep them.
 - Never use colour alone to show state (sale, sold out, selected).
 - Pages work at 200% zoom and at 320px with no horizontal scroll.
 - Targets are at least 44×44 CSS px on every breakpoint (2.5.5, a house rule above AA); icon-only buttons are 48×48 with a 24px glyph.
@@ -295,7 +296,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 - Respect `prefers-reduced-motion`: animate with `motion-safe:` classes. The global fallback is in `app/app.css`.
 
 **Testing.** Automated checks are the floor, not proof.
-1. `npm run a11y` (with `npm run dev` running) covers 18 page views (light and dark, desktop and mobile). It runs:
+1. `npm run a11y` (with `npm run dev` running) covers 17 page views (desktop and mobile). It runs:
    - axe WCAG 2.2 A/AA and 2.5.3 Label in Name: serious or critical violations fail; best-practice rules only warn
    - structure: one h1, heading order, one `<main>`, named navs, alt attributes, lang, title
    - a keyboard sweep: every tab stop must look visibly different focused than unfocused
@@ -344,7 +345,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 - `tsc` (in `npm run check`) type-checks `__test__` too. Type a query fixture as the query's result type
   (`RootLayoutQueryResult` in `root-layout.test.ts`) so it can't drift from the query.
 - What must have tests:
-  - pure logic in `app/lib`: parsing, formatting, cookie and redirect validation, money, menus, design option matching
+  - pure logic in `app/lib`: parsing, formatting, cookie and redirect validation, money, menus
   - every `api.*.ts` action, happy path and each error path
   - every bug fix, as a regression test
 - There's no component or end-to-end test framework yet. UI behaviour is verified with `npm run a11y` plus the manual browser checks in §2 and §6.
@@ -402,12 +403,11 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   | Strategy | Fresh, then stale | Used by | Why |
   | --- | --- | --- | --- |
   | `CATALOGUE_CACHE` (`Cache.short()`) | 1 s, then 9 s | product page (`routes/product.tsx`), collection page (`lib/collection.ts`), `/collections` (`lib/collections.ts`), search (`lib/search.ts`), recently viewed (`routes/api.recently-viewed.ts`), homepage (`routes/home.tsx`) | Price and stock must stay fresh. The homepage query returns product cards as well as the homepage metaobject, so it takes this stricter strategy, not `CONTENT_CACHE` |
-  | `CONTENT_CACHE` (`Cache({ maxAge: 60, staleWhileRevalidate: 600 })`) | 60 s, then 10 min | design defaults (`DESIGN_DEFAULTS_QUERY` in `lib/root-layout.ts`), pages (`routes/page.tsx`) | Content merchants edit in admin. An edit reaches shoppers within about a minute |
+  | `CONTENT_CACHE` (`Cache({ maxAge: 60, staleWhileRevalidate: 600 })`) | 60 s, then 10 min | pages (`routes/page.tsx`) | Content merchants edit in admin. An edit reaches shoppers within about a minute |
   | `SHOP_CACHE` (`Cache.long()`) | 1 h, then 23 h | shop settings, menus and the policy list (`ROOT_LAYOUT_QUERY` in `lib/root-layout.ts`), policy page (`routes/policy.tsx`) | Rarely changes. A menu or policy edit can take up to an hour to show |
   | none | | cart and predictive search (Hydrogen's handlers), customer account (`routes/account.tsx`, Customer Account API), the redirect lookup on a 404 (Hydrogen) | Buyer-specific, or managed by Hydrogen |
 
-  The design defaults have their own query, apart from the layout, so a design change shows within a minute while
-  menus stay cached for an hour. Never cache a query whose answer depends on who asks (a customer access token,
+  Never cache a query whose answer depends on who asks (a customer access token,
   a cart ID, `buyer` in `@inContext`): give it no strategy.
 
   **Why nothing leaks between buyers.** Hydrogen's cache key is a SHA-256 hash of the API URL (store domain and API
@@ -445,12 +445,12 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   - Mark a fragment in a component file `/* @__PURE__ */ gql(...)`. Only loaders use its text, and without the
     annotation the browser bundle keeps it.
 - **Fonts:**
-  - Only the active scheme's families load (`@fontsource-variable`, set as `--font-heading` / `--font-body` on `<html>`).
-  - Don't add a font family without removing one or updating `design.ts`.
+  - Two families: DM Sans (headings) and Figtree (body), through `@fontsource-variable`, set as `--font-heading` /
+    `--font-body` in the brand layer. Don't add a family without removing one.
   - No third-party font hosts.
 - **Budgets** (gzip; the build prints sizes, so compare before and after when you add a dependency):
   - JS shared by all pages: 155 KB or less (now 149).
-  - JS per storefront page: 170 KB or less (now 155–163). `/settings` is exempt while it's a noindex testing page.
+  - JS per storefront page: 170 KB or less (now 155–163).
   - Render-blocking CSS: 25 KB or less (now about 21).
   - Server bundle: 2 MB raw or less (now 1.5).
 - **Core Web Vitals (p75):** LCP 2.5 s or less, CLS 0.1 or less, INP 200 ms or less.
@@ -498,7 +498,7 @@ Same checklist as `.github/pull_request_template.md`:
 - [ ] I ran the app and used the change for real, on desktop and at 390px
 - [ ] UI: `npm run a11y` passes against `npm run dev`
 - [ ] UI: keyboard pass done (reach everything, visible focus, Escape closes, focus returns)
-- [ ] UI: checked in one light and one dark colour scheme
+- [ ] UI: checked on the dark surfaces too (footer, text over photos), where text and focus rings turn light
 - [ ] UI: every target is 44×44px or larger (48×48 for icon buttons); no text under 12px; large default font, 320px and text-spacing checks pass (docs/accessibility.md §2.3, §2.4)
 - [ ] UI: screen-reader check done, or listed under "Not verified"
 - [ ] No secrets, tokens or personal data in code, logs, fixtures or screenshots
@@ -531,10 +531,9 @@ and delete its line here in that PR.
     covers most of the bag icon.
   - The product page at 768 to about 850px: "Add to cart" wraps to three lines and spills out of its fixed-height
     `h-12` button (`routes/product.tsx`). Use `min-h-12`.
-  - `/settings` colour previews at 390px with a 24px default font: "Shop now" and the colour dots are cut off.
 - **§9 images:**
-  - The arch hero photo (4 / 5) and pill images on the homepage (`routes/home.tsx`) keep one shape but don't pass it.
-    The CDN only crops at the centre, and both use an off-centre `object-position`, so passing the aspect would
+  - The pill images on the homepage (`routes/home.tsx`) keep one shape but don't pass it.
+    The CDN only crops at the centre, and they use an off-centre `object-position`, so passing the aspect would
     reframe them. Fix: a focal point in admin, or accept the centre crop.
   - The other homepage images sit in boxes that change shape at each breakpoint (e.g. `aspect-[4/5] sm:aspect-[16/9]
     md:aspect-auto`), so they need a `<picture>` with one cropped source per shape. So does the collection
@@ -555,7 +554,6 @@ and delete its line here in that PR.
     After "invalid email" the typed address is gone, because only a fixed outcome may go in the URL, and the message
     shows again if the shopper reloads. Screen readers hear it as the description of the email input, which the
     `#newsletter-email` anchor focuses (checked in Chrome only); nothing announces it on its own.
-  - `/settings` and its footer link are public. Remove the link before launch (`Footer.tsx`).
   - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
 - **§4 code:**
   - `routes/home.tsx` and `lib/collections.ts` don't read GraphQL `errors`. During a Storefront API outage the homepage
@@ -563,8 +561,7 @@ and delete its line here in that PR.
     `missingRecordResponse` when their data is missing and `errors` is set.
   - `as` casts on external data (`CollectionBrowse.tsx`: the filter JSON in `filterValueInputParamEntries`; `mediaImage` in
     `routes/home.tsx`).
-  - The `Home` and `Settings` default exports break the `<Name>Route` pattern.
+  - The `Home` default export breaks the `<Name>Route` pattern.
   - Most files have no `//` header.
   - `BreadcrumbJsonLd` is duplicated three times.
-  - Three effects call `setState` directly (`CollectionBrowse.tsx`, `Header.tsx`,
-    `routes/settings.tsx`). Lint warns (`react-hooks/set-state-in-effect`). See react.dev's "You Might Not Need an Effect".
+  - Two effects call `setState` directly (`CollectionBrowse.tsx`, `Header.tsx`). Lint warns (`react-hooks/set-state-in-effect`). See react.dev's "You Might Not Need an Effect".

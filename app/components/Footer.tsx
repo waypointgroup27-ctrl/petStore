@@ -124,15 +124,6 @@ export function Footer({
                 </Link>
               </li>
             ))}
-            {/* Testing aid: remove before launch, customers don't need the design preview page. */}
-            <li>
-              <Link
-                to="/settings"
-                className="hover:text-on-inverse inline-flex min-h-11 items-center no-underline"
-              >
-                Design settings
-              </Link>
-            </li>
           </ul>
         </div>
       </div>
