@@ -809,7 +809,7 @@ function QuantitySelector({
       >
         <button
           type="button"
-          className="text-on-surface-secondary hover:text-on-surface inline-flex size-12 items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
+          className="text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary aria-disabled:hover:bg-transparent inline-flex size-12 cursor-pointer items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
           aria-label="Decrease quantity"
           onClick={() => setQuantity(clamp(quantity - 1))}
           aria-disabled={atMin || undefined}
@@ -831,7 +831,7 @@ function QuantitySelector({
         />
         <button
           type="button"
-          className="text-on-surface-secondary hover:text-on-surface inline-flex size-12 items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
+          className="text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary aria-disabled:hover:bg-transparent inline-flex size-12 cursor-pointer items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
           aria-label="Increase quantity"
           onClick={() => setQuantity(clamp(quantity + 1))}
           aria-disabled={atMax || undefined}

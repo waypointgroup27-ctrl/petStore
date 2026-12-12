@@ -243,7 +243,7 @@ export function CartLineItem({
               <button
                 type="submit"
                 {...register("decrease")}
-                className="text-on-surface-secondary hover:text-on-surface inline-flex size-12 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+                className="text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary disabled:hover:bg-transparent inline-flex size-12 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.90]"
                 aria-label={`Decrease quantity for ${lineName}`}
               >
                 <img src="/icons/icon-minus.svg" alt="" className="size-5" aria-hidden="true" />
@@ -258,7 +258,7 @@ export function CartLineItem({
               <button
                 type="submit"
                 {...register("increase")}
-                className="text-on-surface-secondary hover:text-on-surface inline-flex size-12 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+                className="text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary disabled:hover:bg-transparent inline-flex size-12 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.90]"
                 aria-label={`Increase quantity for ${lineName}`}
               >
                 <img src="/icons/icon-plus.svg" alt="" className="size-5" aria-hidden="true" />
