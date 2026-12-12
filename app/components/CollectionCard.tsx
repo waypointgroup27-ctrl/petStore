@@ -44,7 +44,12 @@ export type CollectionCardProps = {
   productCount: number;
   priority?: boolean;
   useProductImageFallback?: boolean;
+  /** The card's drawn width, for `sizes`. Defaults to the /collections grid. */
+  sizes?: string;
 };
+
+// Cards are 4:5 portrait everywhere, so the CDN crops to that shape.
+const CARD_ASPECT = 4 / 5;
 
 // The card's width in the /collections grid: one, two, then three columns inside the page width.
 const CARD_SIZES =
@@ -67,6 +72,7 @@ export function CollectionCard({
   productCount,
   priority = false,
   useProductImageFallback = true,
+  sizes = CARD_SIZES,
 }: CollectionCardProps) {
   const image = collectionCardImage(collection, useProductImageFallback);
 
@@ -77,13 +83,13 @@ export function CollectionCard({
       // No aria-label: the link takes its name from the title and product count it shows.
       data-testid="collection-card"
     >
-      <div className="bg-surface-secondary relative block aspect-square overflow-hidden">
+      <div className="bg-surface-secondary relative block aspect-[4/5] overflow-hidden">
         {image ? (
           <div className="h-full w-full motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.04]">
             <img
-              src={imageAtWidth(image.url, 720, 1, image)}
-              srcSet={imageSrcSet(image.url, CARD_WIDTHS, 1, image)}
-              sizes={CARD_SIZES}
+              src={imageAtWidth(image.url, 720, CARD_ASPECT, image)}
+              srcSet={imageSrcSet(image.url, CARD_WIDTHS, CARD_ASPECT, image)}
+              sizes={sizes}
               alt=""
               width={image.width ?? undefined}
               height={image.height ?? undefined}
@@ -94,10 +100,17 @@ export function CollectionCard({
           </div>
         ) : null}
       </div>
-      <div className="overlay-dark pointer-events-none absolute inset-0" />
-      <div className="text-interactive-text absolute inset-x-0 bottom-0 z-10 p-4 text-left">
-        <h3 className="type-body-lg font-medium">{collection.title}</h3>
-        <p className="type-body-sm mt-0.5 opacity-80">{formatProductCount(productCount)}</p>
+      <div className="absolute inset-x-0 bottom-0 z-10 grid gap-1 p-3.5 pt-12 text-left text-white sm:p-5 sm:pt-14">
+        {/* As tall as the words, so white text keeps 4.5:1 or more on the palest photo at any
+            text size: at least 80% black behind every line, fading out above them. */}
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/80 via-[calc(100%-3rem)] to-black/0 sm:via-[calc(100%-3.5rem)]"
+        />
+        <h3 className="font-heading text-[1.0625rem] leading-tight font-semibold tracking-[-0.01em] sm:text-[1.375rem]">
+          {collection.title}
+        </h3>
+        <p className="text-sm">{formatProductCount(productCount)}</p>
       </div>
     </Link>
   );
