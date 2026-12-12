@@ -408,7 +408,9 @@ const flows = {
       expectSpeech: /suggestions? for/i,
     });
     await step("Tab", "“Close, button”", { expectSpeech: /close, button/i });
-    await step("Tab", "The first suggestion: name and price, link", { expectSpeech: /link/i });
+    await step("Tab", "The first suggestion (a search term, collection or product), link", {
+      expectSpeech: /link/i,
+    });
     await step("Escape", "Closes; focus returns to the Search link", {
       expectSpeech: /search/i,
       expectFocus: /<a> "Search"/,

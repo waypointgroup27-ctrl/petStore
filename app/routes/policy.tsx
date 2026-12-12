@@ -1,5 +1,7 @@
 import { gql } from "@shopify/hydrogen";
 
+import { DocPage } from "~/components/DocPage";
+import { addHeadingAnchors } from "~/lib/heading-anchors";
 import { tidyMerchantHtml } from "~/lib/merchant-html";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { policyQueryFlags } from "~/lib/policy";
@@ -60,25 +62,13 @@ export async function loader({ context, params }: Route.LoaderArgs) {
 
   // A policy that hasn't been written in admin doesn't exist: 404. A failed query: 503.
   if (!policy) throw missingRecordResponse("Policy", errors);
-  return { policy: { title: policy.title, body: tidyMerchantHtml(policy.body) } };
+  const { html, headings } = addHeadingAnchors(tidyMerchantHtml(policy.body));
+  return { policy: { title: policy.title, body: html, headings } };
 }
 
 export default function PolicyRoute({ loaderData }: Route.ComponentProps) {
   const { policy } = loaderData;
-
-  return (
-    <main className="flex-1" id="main-content" tabIndex={-1}>
-      <article className="max-w-page px-margin mx-auto w-full py-14 md:py-24">
-        <div className="mx-auto max-w-[44rem]">
-          <h1 className="type-display text-on-surface mb-8 md:mb-12">{policy.title}</h1>
-          <div
-            className="richtext pw-prose text-on-surface"
-            dangerouslySetInnerHTML={{ __html: policy.body }}
-          />
-        </div>
-      </article>
-    </main>
-  );
+  return <DocPage title={policy.title} body={policy.body} headings={policy.headings} />;
 }
 
 export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";

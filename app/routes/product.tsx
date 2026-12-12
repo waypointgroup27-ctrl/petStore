@@ -19,7 +19,7 @@ import {
 } from "~/components/ProductCard";
 import { CheckoutTurnedOff } from "~/components/StagingNotices";
 import { variantSelectedMessage } from "~/lib/announcements";
-import { imageAtWidth, imageSrcSet } from "~/lib/image";
+import { fixedWidthImage, imageAtWidth, imageSrcSet } from "~/lib/image";
 import { announce } from "~/lib/live-announcer";
 import { tidyMerchantHtml } from "~/lib/merchant-html";
 import { useCart } from "~/lib/cart";
@@ -199,8 +199,8 @@ const PRODUCT_QUERY = gql(
   [PRODUCT_VARIANT_FRAGMENT, PRODUCT_CARD_FRAGMENT],
 );
 
-// Each gallery slide is a 4:5 box (`aspect-[4/5]`), so the CDN crops to that shape.
-const GALLERY_ASPECT = 4 / 5;
+// Each gallery slide is a square box (`aspect-square`), so the CDN crops to that shape.
+const GALLERY_ASPECT = 1;
 const GALLERY_WIDTHS = [480, 720, 960, 1200, 1600];
 
 // Breadcrumbs go through the first of these collections that contains the product.
@@ -410,11 +410,20 @@ function useGalleryImages(product: ProductData, selectedVariant: ProductVariant 
   }, [product, selectedVariant]);
 }
 
-function galleryDotClass(active: boolean) {
-  if (active) return "bg-on-surface size-2 rounded-full";
-  return "bg-on-surface/30 size-2 rounded-full";
+/** Scrolls the gallery to a photo, without animating it for people who ask for less motion. */
+function scrollToSlide(track: HTMLElement, index: number) {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  track.scrollTo({ left: index * track.clientWidth, behavior: reduce ? "auto" : "smooth" });
 }
 
+// Thumbnails are a sixth of the gallery column: about 120px at most.
+const THUMB_WIDTH = 120;
+
+/**
+ * One square photo at a time in a row that scrolls sideways. Phones swipe, with a
+ * "2 / 6" counter. From 48rem thumbnails below jump to a photo; the row still scrolls
+ * with a trackpad or, once focused, the arrow keys.
+ */
 function ProductGallery({
   product,
   selectedVariant,
@@ -426,36 +435,29 @@ function ProductGallery({
   const primaryImageUrl = images[0]?.url;
   const [activeIndex, setActiveIndex] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
-  const [scrollable, setScrollable] = useState(false);
+  const hasMany = images.length > 1;
 
-  useEffect(() => setActiveIndex(0), [primaryImageUrl]);
-
-  // The track is a tab stop only while it scrolls (phones, more than one image), so keyboard
-  // users can scroll it with the arrow keys. On desktop the images sit in a grid, where a tab
-  // stop would lead nowhere.
+  // A new variant photo leads the row, so go back to the start to show it. Scrolling
+  // updates the counter and thumbnails through onScroll.
   useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    const observer = new ResizeObserver(() => setScrollable(track.scrollWidth > track.clientWidth));
-    observer.observe(track);
-    return () => observer.disconnect();
-  }, [images.length]);
+    trackRef.current?.scrollTo({ left: 0 });
+  }, [primaryImageUrl]);
 
   return (
-    <div data-testid="product-gallery">
-      <div className="relative grid">
+    <div data-testid="product-gallery" className="grid content-start gap-3">
+      <div className="relative max-md:-mx-margin">
         <div
           ref={trackRef}
           data-product-gallery-track
           role="region"
           aria-roledescription="carousel"
           aria-label="Product images"
-          className={`flex snap-x snap-mandatory gap-2 overflow-x-auto md:grid md:overflow-visible ${images.length > 1 ? "md:grid-cols-2" : "md:grid-cols-1"}`}
+          className="bg-surface-secondary flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
           style={{ scrollbarWidth: "none" }}
           // A scroll container is the documented exception to this rule: without a tab stop,
           // keyboard users in Safari and Firefox can't scroll it.
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-          tabIndex={scrollable ? 0 : undefined}
+          tabIndex={hasMany ? 0 : undefined}
           onScroll={(event) => {
             const track = event.currentTarget;
             if (track.clientWidth > 0) {
@@ -469,43 +471,62 @@ function ProductGallery({
               role="group"
               aria-roledescription="slide"
               aria-label={`Slide ${index + 1} of ${images.length}`}
-              className="w-full shrink-0 snap-center contain-paint md:w-auto md:shrink"
+              className="aspect-square w-full shrink-0 snap-start snap-always contain-paint"
             >
-              <div className="bg-surface-secondary aspect-[4/5] overflow-hidden">
-                <img
-                  src={imageAtWidth(image.url, 1200, GALLERY_ASPECT, image)}
-                  srcSet={imageSrcSet(image.url, GALLERY_WIDTHS, GALLERY_ASPECT, image)}
-                  sizes={
-                    images.length > 1
-                      ? "(min-width: 48rem) 30vw, 100vw"
-                      : "(min-width: 48rem) 55vw, 100vw"
-                  }
-                  alt={image.altText ?? product.title}
-                  width={image.width ?? undefined}
-                  height={image.height ?? undefined}
-                  className="h-full w-full object-cover"
-                  loading={index === 0 ? "eager" : "lazy"}
-                  fetchPriority={index === 0 ? "high" : "auto"}
-                  data-testid={index === 0 ? "product-gallery-image" : undefined}
-                />
-              </div>
+              <img
+                src={imageAtWidth(image.url, 1200, GALLERY_ASPECT, image)}
+                srcSet={imageSrcSet(image.url, GALLERY_WIDTHS, GALLERY_ASPECT, image)}
+                sizes="(min-width: 80rem) 44rem, (min-width: 48rem) 55vw, 100vw"
+                alt={image.altText ?? product.title}
+                width={image.width ?? undefined}
+                height={image.height ?? undefined}
+                className="h-full w-full object-cover"
+                loading={index === 0 ? "eager" : "lazy"}
+                fetchPriority={index === 0 ? "high" : "auto"}
+                data-testid={index === 0 ? "product-gallery-image" : undefined}
+              />
             </div>
           ))}
         </div>
-        {images.length > 1 ? (
-          <div className="absolute inset-x-0 bottom-4 z-10 flex items-center justify-center gap-3 md:hidden">
-            <div
-              data-slideshow-dots
-              aria-hidden="true"
-              className="flex items-center justify-center gap-2"
-            >
-              {images.map((image, index) => (
-                <span key={image.url} className={galleryDotClass(index === activeIndex)} />
-              ))}
-            </div>
-          </div>
+        {hasMany ? (
+          // Each slide already says "Slide N of M", so the counter is for eyes only.
+          <p
+            aria-hidden="true"
+            className="bg-on-surface text-surface absolute right-3 bottom-3 rounded-full px-2.5 py-1 text-xs leading-snug font-semibold md:hidden"
+          >
+            {Math.min(activeIndex, images.length - 1) + 1} / {images.length}
+          </p>
         ) : null}
       </div>
+      {hasMany ? (
+        <ul role="list" className="hidden grid-cols-6 gap-2 md:grid">
+          {images.map((image, index) => (
+            <li key={image.url}>
+              <button
+                type="button"
+                aria-label={`Show slide ${index + 1} of ${images.length}`}
+                aria-current={index === activeIndex ? "true" : undefined}
+                onClick={() => {
+                  if (!trackRef.current) return;
+                  scrollToSlide(trackRef.current, index);
+                  // Focus stays on the thumbnail, so say which photo is now showing.
+                  announce(`Showing slide ${index + 1} of ${images.length}`);
+                }}
+                className={`bg-surface-secondary block aspect-square w-full cursor-pointer overflow-hidden rounded-[2px] border focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[border-color] ${index === activeIndex ? "border-on-surface shadow-[inset_0_0_0_1px_var(--color-on-surface)]" : "hover:border-border-control border-transparent"}`}
+              >
+                <img
+                  {...fixedWidthImage(image.url, THUMB_WIDTH, GALLERY_ASPECT)}
+                  alt=""
+                  width={THUMB_WIDTH}
+                  height={THUMB_WIDTH}
+                  className="h-full w-full object-cover"
+                  loading="lazy"
+                />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

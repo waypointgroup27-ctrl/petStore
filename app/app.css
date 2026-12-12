@@ -226,6 +226,32 @@ body:has(.drawer-left[open]) {
     white-space: nowrap;
   }
 
+  /* A bordered link or button in a row of choices: category links, search shortcuts. The
+     current one (aria-current="page") is filled. 44px tall (docs/accessibility.md §2.2). */
+  .pw-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.75rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--color-border-control);
+    border-radius: 2px;
+    color: var(--color-on-surface);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .pw-pill:hover {
+    border-color: var(--color-on-surface);
+  }
+
+  .pw-pill[aria-current="page"] {
+    border-color: var(--color-on-surface);
+    background: var(--color-on-surface);
+    color: var(--color-surface);
+  }
+
   /* Solid cream label laid over photography, so text is always legible. */
   .pw-chip {
     display: inline-flex;

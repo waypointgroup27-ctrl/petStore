@@ -19,8 +19,11 @@ import {
   Toolbar,
   useLoadMore,
 } from "~/components/CollectionBrowse";
+import { CollectionCard } from "~/components/CollectionCard";
+import { EmptyPanel } from "~/components/EmptyPanel";
 import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
+import { stockedMembers } from "~/lib/collection-family";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { findMenuBranch, type NavItem } from "~/lib/menu";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
@@ -57,7 +60,7 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   if (!handle) throw new Response("Not Found", { status: 404 });
 
   const storefrontClient = context.get(storefrontClientContext);
-  return loadCollectionPage({ storefrontClient, handle, request });
+  return loadCollectionPage({ storefrontClient, handle, request, withFamily: true });
 }
 
 type CollectionData = Route.ComponentProps["loaderData"]["collection"];
@@ -145,13 +148,20 @@ function Breadcrumb({ collection, branch }: { collection: CollectionData; branch
   );
 }
 
-function SubCollectionLinks({ branch, currentPath }: { branch: MenuBranch; currentPath: string }) {
+function SubCollectionLinks({
+  branch,
+  currentPath,
+  hiddenPaths,
+}: {
+  branch: MenuBranch;
+  currentPath: string;
+  hiddenPaths: ReadonlySet<string>;
+}) {
   if (!branch || branch.parent.items.length === 0) return null;
   const { parent } = branch;
-  const pillClass =
-    "focus-visible:outline-accent inline-flex min-h-11 items-center rounded-[2px] border px-4 text-sm font-medium whitespace-nowrap no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color]";
-  const pill = (active: boolean) =>
-    `${pillClass} ${active ? "border-on-surface bg-on-surface text-surface" : "border-border-control text-on-surface hover:border-on-surface"}`;
+  const children = parent.items.filter((child) => !hiddenPaths.has(child.to));
+  const pill =
+    "pw-pill focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color]";
 
   return (
     <nav aria-label={`${parent.title} categories`} className="-mx-margin mt-6">
@@ -163,18 +173,18 @@ function SubCollectionLinks({ branch, currentPath }: { branch: MenuBranch; curre
         <li>
           <Link
             to={parent.to}
-            className={pill(currentPath === parent.to)}
+            className={pill}
             aria-current={currentPath === parent.to ? "page" : undefined}
             preventScrollReset
           >
             All {parent.title}
           </Link>
         </li>
-        {parent.items.map((child) => (
+        {children.map((child) => (
           <li key={child.id}>
             <Link
               to={child.to}
-              className={pill(currentPath === child.to)}
+              className={pill}
               aria-current={currentPath === child.to ? "page" : undefined}
               preventScrollReset
             >
@@ -194,9 +204,11 @@ const HERO_WIDTHS = [256, 512, 768, 1024, 1440];
 function CollectionHeader({
   collection,
   branch,
+  hiddenPaths,
 }: {
   collection: CollectionData;
   branch: MenuBranch;
+  hiddenPaths: ReadonlySet<string>;
 }) {
   const path = `/collections/${collection.handle}`;
   return (
@@ -228,8 +240,104 @@ function CollectionHeader({
           </div>
         ) : null}
       </div>
-      <SubCollectionLinks branch={branch} currentPath={path} />
+      <SubCollectionLinks branch={branch} currentPath={path} hiddenPaths={hiddenPaths} />
     </div>
+  );
+}
+
+const SECTION_HEADING =
+  "font-heading text-on-surface text-[clamp(1.75rem,0.585rem_+_1.95vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em] text-balance";
+
+// The lander photo fills half the width from 48rem, the full width below.
+const LANDER_SIZES = "(min-width: 48rem) 50vw, 100vw";
+const LANDER_WIDTHS = [480, 768, 1024, 1440, 1920];
+
+/**
+ * The top of a menu parent's page (Dogs, Cats): the title, description and category links
+ * beside the collection's photo (Shopify admin › Products › Collections › the image).
+ */
+function LanderHero({
+  collection,
+  branch,
+  hiddenPaths,
+}: {
+  collection: CollectionData;
+  branch: MenuBranch;
+  hiddenPaths: ReadonlySet<string>;
+}) {
+  const image = collection.image;
+  return (
+    <div // One column that may shrink below its content, so the scrolling category row can't
+      // stretch the page sideways at a large text size.
+      className={`bg-surface-secondary grid grid-cols-1 ${image ? "md:min-h-[28rem] md:grid-cols-2" : ""}`}
+    >
+      <div className="px-margin flex min-w-0 flex-col justify-center py-10 md:py-14">
+        <Breadcrumb collection={collection} branch={branch} />
+        <h1 className="font-heading text-on-surface text-[clamp(2.5rem,1.6rem_+_3.6vw,4.5rem)] leading-none font-semibold tracking-[-0.035em] text-balance">
+          {collection.title}
+        </h1>
+        {collection.description ? (
+          <p className="text-on-surface-secondary mt-5 max-w-[38rem] text-lg leading-relaxed">
+            {collection.description}
+          </p>
+        ) : null}
+        <SubCollectionLinks
+          branch={branch}
+          currentPath={`/collections/${collection.handle}`}
+          hiddenPaths={hiddenPaths}
+        />
+      </div>
+      {image ? (
+        <div className="relative min-h-64 max-md:order-first">
+          <img
+            src={imageAtWidth(image.url, 1024, undefined, image)}
+            srcSet={imageSrcSet(image.url, LANDER_WIDTHS, undefined, image)}
+            sizes={LANDER_SIZES}
+            // Decorative beside the heading; admin alt text is used when there is some.
+            alt={image.altText ?? ""}
+            width={image.width ?? undefined}
+            height={image.height ?? undefined}
+            className="absolute inset-0 h-full w-full object-cover"
+            loading="eager"
+            fetchPriority="high"
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+// Two tiles a row on phones, four from 48rem, inside the page width.
+const TILE_SIZES = "(min-width: 80rem) 19rem, (min-width: 48rem) 25vw, 50vw";
+
+/** The lander's sub-collections with products, as photo tiles. */
+function CategoryTiles({
+  members,
+}: {
+  members: ReturnType<typeof stockedMembers<CollectionData["image"]>>;
+}) {
+  return (
+    <section aria-labelledby="categories-heading" className="mb-16 md:mb-24">
+      <h2 id="categories-heading" className={`${SECTION_HEADING} mb-6 md:mb-9`}>
+        Shop by category
+      </h2>
+      <ul role="list" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+        {members.map((member) => (
+          <li key={member.handle}>
+            <CollectionCard
+              collection={{
+                handle: member.handle,
+                title: member.title,
+                image: member.image,
+                products: { nodes: [] },
+              }}
+              productCount={member.productCount}
+              sizes={TILE_SIZES}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -273,23 +381,23 @@ function ProductGrid({
 
 function EmptyState({ collectionPath }: { collectionPath: string }) {
   return (
-    <div className="border-border bg-surface-secondary rounded-card border p-8 text-center">
-      <h2 className="type-heading-md text-on-surface">No products found</h2>
-      <p className="text-on-surface-secondary mt-2 text-sm">
-        Try removing filters to see more products in this collection.
-      </p>
-      <Link
-        to={collectionPath}
-        preventScrollReset
-        className="rounded-button button-primary focus-visible:outline-accent mt-6 inline-flex h-11 items-center justify-center px-4 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
-      >
-        Clear all filters
-      </Link>
-    </div>
+    <EmptyPanel
+      heading="No products found"
+      actions={[{ to: collectionPath, label: "Clear all filters", preventScrollReset: true }]}
+    >
+      Try removing filters to see more products in this collection.
+    </EmptyPanel>
   );
 }
 
-function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["loaderData"] }) {
+function CollectionResults({
+  loaderData,
+  hasVisibleHeading = false,
+}: {
+  loaderData: Route.ComponentProps["loaderData"];
+  /** The page shows its own heading above the products, so skip the hidden one. */
+  hasVisibleHeading?: boolean;
+}) {
   const location = useLocation();
   const navigation = useNavigation();
   const isUpdating =
@@ -317,7 +425,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
         clearAllTo={collectionPath}
         currencyCode={loaderData.currencyCode}
       />
-      <h2 className="sr-only">Products</h2>
+      {hasVisibleHeading ? null : <h2 className="sr-only">Products</h2>}
       <div
         aria-busy={isUpdating}
         className={`motion-safe:transition-opacity motion-safe:duration-150 ${isUpdating ? "opacity-60" : "opacity-100"}`}
@@ -349,7 +457,16 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
 export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const branch = useMenuBranch(`/collections/${loaderData.collection.handle}`);
+  const { collection, family } = loaderData;
+  const branch = useMenuBranch(`/collections/${collection.handle}`);
+  const stocked = family ? stockedMembers(family, collection.handle) : [];
+  // Sub-collections with no products yet get no link, so nobody lands on an empty page.
+  const hiddenPaths = new Set(
+    (family?.members ?? [])
+      .filter((member) => !stocked.includes(member))
+      .map((member) => `/collections/${member.handle}`),
+  );
+  const isLander = Boolean(family?.isParent) && stocked.length > 0;
   return (
     <CollectionProvider
       data={{ handle: loaderData.collection.handle, dataSearch: loaderData.dataSearch }}
@@ -371,14 +488,24 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
     >
       <CollectionViewedTracker collection={loaderData.collection} />
       <main className="flex-1" id="main-content" tabIndex={-1}>
+        <BreadcrumbJsonLd collection={collection} origin={loaderData.origin} branch={branch} />
+        {isLander ? (
+          <LanderHero collection={collection} branch={branch} hiddenPaths={hiddenPaths} />
+        ) : null}
         <div className="max-w-page px-margin mx-auto w-full py-8 md:py-12">
-          <BreadcrumbJsonLd
-            collection={loaderData.collection}
-            origin={loaderData.origin}
-            branch={branch}
-          />
-          <Breadcrumb collection={loaderData.collection} branch={branch} />
-          <CollectionHeader collection={loaderData.collection} branch={branch} />
+          {isLander ? (
+            <>
+              <CategoryTiles members={stocked} />
+              <h2 className={`${SECTION_HEADING} mb-6 md:mb-9`}>
+                All {collection.title.toLowerCase()}
+              </h2>
+            </>
+          ) : (
+            <>
+              <Breadcrumb collection={collection} branch={branch} />
+              <CollectionHeader collection={collection} branch={branch} hiddenPaths={hiddenPaths} />
+            </>
+          )}
           <div className="lg:grid lg:grid-cols-[15rem_1fr] lg:gap-10">
             <aside className="hidden lg:block" aria-label="Filters">
               <div className="sticky top-8">
@@ -390,7 +517,7 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
               </div>
             </aside>
             <div>
-              <CollectionResults loaderData={loaderData} />
+              <CollectionResults loaderData={loaderData} hasVisibleHeading={isLander} />
             </div>
           </div>
         </div>

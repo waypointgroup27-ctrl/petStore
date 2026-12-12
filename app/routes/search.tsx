@@ -16,11 +16,13 @@ import {
   Toolbar,
   useLoadMore,
 } from "~/components/CollectionBrowse";
+import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
 import { ProductCard, type ProductCardData } from "~/components/ProductCard";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { loadSearchPage, type SearchPageData } from "~/lib/search";
 import { storefrontClientContext } from "~/lib/storefront";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { buttonClass } from "~/lib/ui";
 
 import type { Route } from "./+types/search";
 
@@ -116,41 +118,41 @@ const registerSearchForm = createPredictiveSearchFormRegister();
 function SearchHeader({ term }: { term: string }) {
   return (
     <div className="mb-8">
-      <h1 className="type-display text-on-surface mb-6">Search</h1>
-      <form
-        action="/search"
-        method="get"
-        role="search"
-        aria-label="Search"
-        className="mb-8 max-w-lg"
-      >
-        <label htmlFor="search-q" className="text-on-surface mb-1.5 block text-sm font-medium">
-          Search
+      <h1 className="font-heading text-on-surface mb-6 text-[clamp(2rem,1.55rem_+_1.8vw,3rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-balance">
+        {term ? <>Results for “{term}”</> : "Search"}
+      </h1>
+      <form action="/search" method="get" role="search" aria-label="Search" className="max-w-xl">
+        <label htmlFor="search-q" className="text-on-surface mb-1.5 block text-sm font-semibold">
+          Search products
         </label>
-        <div className="relative">
-          <span
-            className="text-on-surface-secondary pointer-events-none absolute start-3 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center"
-            aria-hidden="true"
-          >
-            <img src="/icons/icon-search.svg" alt="" className="size-5" />
-          </span>
-          <input
-            key={term}
-            {...registerSearchForm("query")}
-            id="search-q"
-            defaultValue={term}
-            placeholder="Search"
-            className="peer h-12 w-full ps-10 pe-14"
-          />
-          {term ? (
-            <Link
-              to="/search"
-              aria-label="Clear search"
-              className="text-on-surface-secondary hover:text-on-surface focus-visible:outline-accent absolute end-0 top-1/2 size-12 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]"
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <span
+              className="text-on-surface-secondary pointer-events-none absolute start-3 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center"
+              aria-hidden="true"
             >
-              <img src="/icons/icon-x.svg" alt="" className="size-5" aria-hidden="true" />
-            </Link>
-          ) : null}
+              <img src="/icons/icon-search.svg" alt="" className="size-5" />
+            </span>
+            <input
+              key={term}
+              {...registerSearchForm("query")}
+              id="search-q"
+              defaultValue={term}
+              className="peer h-12 w-full ps-10 pe-12"
+            />
+            {term ? (
+              <Link
+                to="/search"
+                aria-label="Clear search"
+                className="text-on-surface-secondary hover:text-on-surface absolute end-0 top-1/2 inline-flex size-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm motion-safe:transition-[color,background-color]"
+              >
+                <img src="/icons/icon-x.svg" alt="" className="size-5" aria-hidden="true" />
+              </Link>
+            ) : null}
+          </div>
+          <button type="submit" className={buttonClass("primary", "cursor-pointer")}>
+            Search
+          </button>
         </div>
       </form>
     </div>
@@ -171,7 +173,7 @@ function ProductGrid({ products }: { products: readonly ProductCardData[] }) {
         id="product-grid"
         data-testid="product-grid"
         role="list"
-        className="grid grid-cols-2 gap-x-1 gap-y-10 lg:grid-cols-3"
+        className="grid grid-cols-2 gap-x-3 gap-y-9 lg:grid-cols-3"
       >
         {products.map((product, index) => (
           <li key={`${product.handle}-${index}`}>
@@ -185,12 +187,9 @@ function ProductGrid({ products }: { products: readonly ProductCardData[] }) {
 
 function NoResults({ term }: { term: string }) {
   return (
-    <div aria-live="polite">
-      <p className="type-body text-on-surface-secondary">No results for “{term}”</p>
-      <p className="text-on-surface-secondary mt-2 text-sm">
-        Check your spelling or try a more general term.
-      </p>
-    </div>
+    <EmptyPanel heading={`No results for “${term}”`} actions={PET_ACTIONS}>
+      Check the spelling, try a different word, or browse by pet.
+    </EmptyPanel>
   );
 }
 

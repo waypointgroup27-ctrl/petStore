@@ -1,5 +1,7 @@
 import { gql } from "@shopify/hydrogen";
 
+import { DocPage } from "~/components/DocPage";
+import { addHeadingAnchors } from "~/lib/heading-anchors";
 import { tidyMerchantHtml } from "~/lib/merchant-html";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { storefrontClientContext } from "~/lib/storefront";
@@ -44,25 +46,13 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   });
   if (!data?.page) throw missingRecordResponse("Page", errors);
 
-  return { page: { ...data.page, body: tidyMerchantHtml(data.page.body) } };
+  const { html, headings } = addHeadingAnchors(tidyMerchantHtml(data.page.body));
+  return { page: { ...data.page, body: html, headings } };
 }
 
 export default function PageRoute({ loaderData }: Route.ComponentProps) {
   const { page } = loaderData;
-
-  return (
-    <main className="flex-1" id="main-content" tabIndex={-1}>
-      <article className="max-w-page px-margin mx-auto w-full py-14 md:py-24">
-        <div className="mx-auto max-w-[44rem]">
-          <h1 className="type-display text-on-surface mb-8 md:mb-12">{page.title}</h1>
-          <div
-            className="richtext pw-prose text-on-surface"
-            dangerouslySetInnerHTML={{ __html: page.body }}
-          />
-        </div>
-      </article>
-    </main>
-  );
+  return <DocPage title={page.title} body={page.body} headings={page.headings} />;
 }
 
 export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";

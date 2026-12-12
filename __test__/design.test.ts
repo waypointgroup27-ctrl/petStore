@@ -88,6 +88,7 @@ test("matches labels whatever their case, spacing and surrounding punctuation", 
   assert.equal(withField("scheme", "  WARM natural ").scheme, "warm-natural");
   assert.equal(withField("scheme", "“Noir”").scheme, "noir");
   assert.equal(withField("hero", "Shop By Pet").hero, "shop-by-pet");
+  assert.equal(withField("hero", " two DOORS ").hero, "two-doors");
   assert.equal(withField("bodyFont", "source sans 3.").bodyFont, "source-sans-3");
 });
 
