@@ -485,6 +485,12 @@ export const HERO_STYLES = [
     label: "Shop by pet",
     description: "Dogs and cats side by side, from the two hero panels.",
   },
+  {
+    id: "two-doors",
+    label: "Two doors",
+    description:
+      "Dogs and cats as two tall photos, each one link, with the headline across the top.",
+  },
 ] as const;
 
 type OptionId<T extends readonly { id: string }[]> = T[number]["id"];
