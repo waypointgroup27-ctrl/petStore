@@ -16,7 +16,7 @@ function FooterMenu({ id, heading, items }: { id: string; heading: string; items
 
   return (
     <nav aria-labelledby={id}>
-      <h2 id={id} className="text-on-inverse mb-3 text-xs font-medium tracking-[0.12em] uppercase">
+      <h2 id={id} className="text-on-inverse/85 mb-2 text-sm font-semibold">
         {heading}
       </h2>
       <ul role="list" className="flex flex-col">
@@ -90,7 +90,7 @@ export function Footer({
             <div>
               <h2
                 id="footer-payment-methods-heading"
-                className="text-on-inverse mb-3 text-xs font-medium tracking-[0.12em] uppercase"
+                className="text-on-inverse/85 mb-2 text-sm font-semibold"
               >
                 We accept
               </h2>
