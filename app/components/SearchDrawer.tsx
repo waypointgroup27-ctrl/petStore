@@ -1,5 +1,10 @@
 import { getPredictiveSearchItemUrl, getSearchResultUrl } from "@shopify/hydrogen";
-import type { PredictiveSearchProductItem, PredictiveSearchState } from "@shopify/hydrogen";
+import type {
+  PredictiveSearchCollectionItem,
+  PredictiveSearchProductItem,
+  PredictiveSearchQueryItem,
+  PredictiveSearchState,
+} from "@shopify/hydrogen";
 import {
   PredictiveSearchProvider,
   usePredictiveSearch,
@@ -7,13 +12,16 @@ import {
   usePredictiveSearchForm,
 } from "@shopify/hydrogen/react";
 import { useRef } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useRouteLoaderData } from "react-router";
 
 import { SEARCH_DRAWER_ID, closeSearchDrawer } from "~/lib/cart-drawer";
 import { fixedWidthImage } from "~/lib/image";
 import { formatPrice } from "~/lib/money";
-import { describeSuggestions } from "~/lib/predictive-search";
+import { collectionHasProducts, describeSuggestions } from "~/lib/predictive-search";
 import { routeTemplates } from "~/lib/route-templates";
+import type { loader as rootLoader } from "~/root";
+
+import { ArrowIcon } from "./Icons";
 
 const SEARCH_PAGE_PATH = "/search";
 const TITLE_ID = "search-drawer-title";
@@ -56,7 +64,7 @@ function SearchDialog() {
       }}
     >
       <div className="flex h-full flex-col">
-        <div className="flex shrink-0 items-center gap-2 py-2 ps-4 pe-2">
+        <div className="border-border flex shrink-0 items-center gap-1 border-b py-3 ps-4 pe-2">
           <h2 id={TITLE_ID} className="sr-only">
             Search
           </h2>
@@ -86,7 +94,7 @@ function SearchDialog() {
                 id: INPUT_ID,
                 placeholder: "Search",
                 "aria-controls": RESULTS_ID,
-                className: "h-11 w-full ps-10",
+                className: "min-h-12 w-full ps-10",
                 onKeyDown: (event) => {
                   // Chromium spends the first Escape on clearing a type=search
                   // input, which would stop the dialog's own Escape handling.
@@ -114,6 +122,53 @@ function SearchDialog() {
   );
 }
 
+const SECTION_HEADING = "text-on-surface-secondary mb-1.5 text-sm font-semibold";
+const ROW_LINK =
+  "hover:bg-surface-secondary flex min-h-11 items-center gap-3 rounded-[2px] px-2 no-underline motion-safe:transition-[color,background-color]";
+
+/** The main menu's collections, as shortcuts before typing and when nothing matches. */
+function useShortcuts() {
+  const menu = useRouteLoaderData<typeof rootLoader>("root")?.menus.main ?? [];
+  return menu.filter(
+    (item) =>
+      !item.external && item.to.startsWith("/collections/") && item.to !== "/collections/all",
+  );
+}
+
+function Shortcuts({ withShopAll = false }: { withShopAll?: boolean }) {
+  const shortcuts = useShortcuts();
+  if (shortcuts.length === 0 && !withShopAll) return null;
+  return (
+    <ul role="list" className="flex flex-wrap gap-2">
+      {shortcuts.map((item) => (
+        <li key={item.id}>
+          <Link to={item.to} className="pw-pill" onClick={() => closeSearchDrawer()}>
+            {item.title}
+          </Link>
+        </li>
+      ))}
+      {withShopAll ? (
+        <li>
+          <Link to="/collections/all" className="pw-pill" onClick={() => closeSearchDrawer()}>
+            Shop all
+          </Link>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
+/** Before typing: the menu's collections, with no heading when there are none. */
+function BrowseShortcuts() {
+  if (useShortcuts().length === 0) return null;
+  return (
+    <div>
+      <h3 className={SECTION_HEADING}>Browse</h3>
+      <Shortcuts />
+    </div>
+  );
+}
+
 function SearchSuggestions() {
   const state = usePredictiveSearch();
   const { status, result, term } = state;
@@ -123,20 +178,35 @@ function SearchSuggestions() {
       {/* Kept outside the aria-busy container: screen readers may hold back live-region
           updates inside a busy subtree (WAI-ARIA aria-busy). */}
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
-        {describeSuggestions(state)}
+        {describeSuggestions({
+          status,
+          result: {
+            ...result,
+            items: {
+              ...result.items,
+              collections: result.items.collections.filter(collectionHasProducts),
+            },
+          },
+        })}
       </p>
-      <div id={RESULTS_ID} className="flex-1 overflow-y-auto p-4" aria-busy={status === "loading"}>
+      <div
+        id={RESULTS_ID}
+        className="grid flex-1 content-start gap-7 overflow-y-auto px-4 pt-5 pb-6"
+        aria-busy={status === "loading"}
+      >
         <SuggestionsBody status={status} result={result} />
-        {term.length > 0 ? (
+      </div>
+      {term.length > 0 ? (
+        <div className="border-border shrink-0 border-t p-4">
           <Link
             to={getSearchResultUrl({ baseUrl: SEARCH_PAGE_PATH, term })}
-            className="text-on-surface focus-visible:outline-accent mt-4 inline-flex min-h-11 items-center text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="rounded-button border-on-surface text-on-surface hover:bg-surface-secondary inline-flex min-h-12 w-full items-center justify-center border px-6 text-[0.9375rem] font-semibold no-underline motion-safe:transition-[color,background-color]"
             onClick={() => closeSearchDrawer()}
           >
             View all results for “{term}”
           </Link>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </>
   );
 }
@@ -144,9 +214,15 @@ function SearchSuggestions() {
 type SuggestionsBodyProps = Pick<PredictiveSearchState, "status" | "result">;
 
 function SuggestionsBody({ status, result }: SuggestionsBodyProps) {
+  // Collections with no products yet are left out, so nobody lands on an empty page.
+  const items = {
+    ...result.items,
+    collections: result.items.collections.filter(collectionHasProducts),
+  };
+  const found = items.queries.length + items.collections.length + items.products.length;
   switch (status) {
     case "idle":
-      return null;
+      return <BrowseShortcuts />;
     case "error":
       return (
         <p role="alert" className="text-critical text-sm">
@@ -154,33 +230,102 @@ function SuggestionsBody({ status, result }: SuggestionsBodyProps) {
         </p>
       );
     case "loading":
-      if (result.items.products.length === 0) {
+      if (found === 0) {
         return <p className="text-on-surface-secondary text-sm">Searching…</p>;
       }
-      return <SuggestionList products={result.items.products} term={result.term} stale />;
+      return <SuggestionGroups items={items} term={result.term} stale />;
     case "success":
-      if (result.items.products.length === 0) {
-        return <p className="text-on-surface-secondary text-sm">No results for “{result.term}”</p>;
+      if (found === 0) {
+        return (
+          <div className="grid gap-4">
+            <p className="text-on-surface">
+              <strong className="font-semibold">No results for “{result.term}”.</strong> Check the
+              spelling, try a different word, or browse:
+            </p>
+            <Shortcuts withShopAll />
+          </div>
+        );
       }
-      return <SuggestionList products={result.items.products} term={result.term} />;
+      return <SuggestionGroups items={items} term={result.term} />;
   }
 }
 
-type SuggestionListProps = {
-  products: readonly PredictiveSearchProductItem[];
+type SuggestionGroupsProps = {
+  items: {
+    queries: readonly PredictiveSearchQueryItem[];
+    collections: readonly PredictiveSearchCollectionItem[];
+    products: readonly PredictiveSearchProductItem[];
+  };
   term: string;
   stale?: boolean;
 };
 
-function SuggestionList({ products, term, stale = false }: SuggestionListProps) {
+/** Search suggestions, then collections, then products, each under its own heading. */
+function SuggestionGroups({ items, term, stale = false }: SuggestionGroupsProps) {
   return (
-    <ul role="list" className={stale ? "grid gap-1 opacity-60" : "grid gap-1"}>
-      {products.map((product) => (
-        <li key={product.id}>
-          <SuggestionLink product={product} term={term} />
-        </li>
-      ))}
-    </ul>
+    <div className={`grid gap-7 ${stale ? "opacity-60" : ""}`}>
+      {items.queries.length > 0 ? (
+        <section aria-labelledby="search-drawer-queries">
+          <h3 id="search-drawer-queries" className={SECTION_HEADING}>
+            Suggestions
+          </h3>
+          <ul role="list">
+            {items.queries.map((query) => (
+              <li key={query.text}>
+                <Link
+                  to={getSearchResultUrl({ baseUrl: SEARCH_PAGE_PATH, term: query.text })}
+                  className={ROW_LINK}
+                  onClick={() => closeSearchDrawer()}
+                >
+                  <img
+                    src="/icons/icon-search.svg"
+                    alt=""
+                    aria-hidden="true"
+                    className="size-4 shrink-0 opacity-70"
+                  />
+                  <span>{query.text}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {items.collections.length > 0 ? (
+        <section aria-labelledby="search-drawer-collections">
+          <h3 id="search-drawer-collections" className={SECTION_HEADING}>
+            Collections
+          </h3>
+          <ul role="list">
+            {items.collections.map((collection) => (
+              <li key={collection.id}>
+                <Link
+                  to={getPredictiveSearchItemUrl(collection, { routes: routeTemplates, term })}
+                  className={ROW_LINK}
+                  onClick={() => closeSearchDrawer()}
+                >
+                  <ArrowIcon />
+                  <span>{collection.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {items.products.length > 0 ? (
+        <section aria-labelledby="search-drawer-products">
+          <h3 id="search-drawer-products" className={SECTION_HEADING}>
+            Products
+          </h3>
+          <ul role="list" className="grid gap-1">
+            {items.products.map((product) => (
+              <li key={product.id}>
+                <SuggestionLink product={product} term={term} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
   );
 }
 
@@ -191,7 +336,7 @@ function SuggestionLink({ product, term }: { product: PredictiveSearchProductIte
   return (
     <Link
       to={getPredictiveSearchItemUrl(product, { routes: routeTemplates, term })}
-      className="hover:bg-surface-secondary focus-visible:outline-accent flex items-center gap-3 rounded p-2 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]"
+      className="hover:bg-surface-secondary flex items-center gap-3 rounded-[2px] p-2 no-underline motion-safe:transition-[color,background-color]"
       onClick={() => closeSearchDrawer()}
     >
       {image !== null ? (
