@@ -1,6 +1,6 @@
 import { handleShopifyRedirects, handleShopifyRoutes } from "@shopify/hydrogen";
 import { ShopifyScripts } from "@shopify/hydrogen/react";
-import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import {
   Links,
   Meta,
@@ -25,13 +25,11 @@ import { CartProvider } from "~/lib/cart";
 import { cartHandlers } from "~/lib/cart-handlers";
 import { useNonce } from "~/lib/csp";
 import { createRequestCustomerAccount, customerAccountContext } from "~/lib/customer-account";
-import { fontFamilies, resolveDesign, schemeTone, useDesign } from "~/lib/design";
 import { envContext, isStaging } from "~/lib/env";
 import { predictiveSearchHandlers } from "~/lib/predictive-search-handlers";
 import { loadRootLayout } from "~/lib/root-layout";
 import { ROUTE_ERROR_COPY, routeErrorKind, takeRetryFocus, useOnline } from "~/lib/route-error";
 import { routeTemplates } from "~/lib/route-templates";
-import { wordmarksFor } from "~/lib/wordmarks.server";
 import { createEphemeralSessionManager } from "~/lib/session";
 import { analyticsConsent, resolveShopIdentity } from "~/lib/shop";
 import { refuseCheckoutOnStaging } from "~/lib/staging";
@@ -106,8 +104,6 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     loadRootLayout(storefrontClient),
   ]);
 
-  const design = resolveDesign(layout.designDefaults, request.headers.get("Cookie"));
-
   return {
     cartData: cartResult.data,
     shopInfo: layout.shopInfo,
@@ -116,17 +112,14 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     menus: layout.menus,
     policies: layout.policies,
     locale: storefrontClient.locale,
-    design,
-    designEntryId: layout.designEntryId,
-    wordmarks: wordmarksFor(design),
     staging: isStaging(env),
   };
 }
 
 /**
- * The root loader runs again only after an action, such as a design change from /settings. Its
- * data doesn't depend on the URL: the cart store reads `cartData` once, and the rest changes
- * with the design cookie or in Shopify admin. Not re-running it on navigation also keeps a
+ * The root loader runs again only after an action, such as a cart change. Its data
+ * doesn't depend on the URL: the cart store reads `cartData` once, and the rest changes only
+ * in Shopify admin. Not re-running it on navigation also keeps a
  * failed navigation (offline, say) on the page route's error boundary, inside the layout:
  * React Router fetches every loader in one request, and an error on the root's share of it
  * would show the root boundary instead, with no header or footer. That includes Try again,
@@ -142,18 +135,9 @@ export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   // Absent when the root loader failed (error page only).
   const rootData = useRouteLoaderData<typeof loader>("root");
-  const design = useDesign();
-  const fonts = fontFamilies(design);
 
   return (
-    <html
-      lang="en-GB"
-      data-scheme={design.scheme}
-      data-tone={schemeTone(design.scheme)}
-      data-heading-font={design.headingFont}
-      data-body-font={design.bodyFont}
-      style={{ "--font-heading": fonts.heading, "--font-body": fonts.body } as CSSProperties}
-    >
+    <html lang="en-GB">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />

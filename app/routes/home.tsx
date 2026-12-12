@@ -3,7 +3,6 @@ import { useRef } from "react";
 import { Link } from "react-router";
 
 import { ArrowIcon } from "~/components/Icons";
-import { useDesign } from "~/lib/design";
 import { ProductCard, PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { storefrontClientContext } from "~/lib/storefront";
@@ -203,8 +202,7 @@ export async function loader({ context }: Route.LoaderArgs) {
       text: text(home?.heroText),
       buttonLabel: text(home?.heroButtonLabel),
       buttonLink: text(home?.heroButtonLink) ?? "/collections/all",
-      // Optional dedicated hero photo. Without one, single-photo styles use the first
-      // panel's image and Editorial shows both panels.
+      // Used only when there are no panel photos for Two doors (see SplitHero).
       image: mediaImage(home?.heroImage),
       panels,
     },
@@ -241,300 +239,54 @@ type LoaderData = Route.ComponentProps["loaderData"];
 
 type HeroData = LoaderData["hero"];
 
-/** The photo for single-image hero styles: the hero photo, else the first panel's. */
-function heroPhoto(hero: HeroData): Image | null {
-  return hero.image ?? hero.panels[0]?.image ?? null;
-}
-
 const HEADING_CLASS =
   "font-heading max-w-[17ch] text-[clamp(2.75rem,1.35rem_+_4.5vw,5.5rem)] leading-[0.96] font-semibold tracking-[-0.035em] text-balance";
 const TEXT_CLASS =
   "max-w-[38ch] text-[clamp(1rem,0.281rem_+_0.938vw,1.1875rem)] leading-relaxed text-pretty";
 const BUTTON_CLASS =
-  "rounded-button focus-visible:outline-accent inline-flex h-12 items-center justify-center px-7 text-[0.9375rem] font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 max-sm:w-full";
-
-/** The hero photo. It is the page's largest image, so it loads first. */
-function HeroPhoto({
-  image,
-  sizes,
-  className,
-}: {
-  image: Image;
-  sizes: string;
-  className: string;
-}) {
-  return (
-    <img
-      src={imageAtWidth(image.url, 1200, undefined, image)}
-      srcSet={imageSrcSet(image.url, [390, 600, 800, 1000, 1200, 1600, 2000], undefined, image)}
-      sizes={sizes}
-      alt={image.altText ?? ""}
-      loading="eager"
-      fetchPriority="high"
-      className={className}
-    />
-  );
-}
+  "rounded-button button-primary focus-visible:outline-accent inline-flex h-12 items-center justify-center px-7 text-[0.9375rem] font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 max-sm:w-full";
 
 /**
- * The hero's call to action plus the "Shop dogs / Shop cats" links taken from the two
- * hero panels. `onPhoto` switches to light colours for text laid over the photo.
+ * Text on a tinted panel on one side, the hero photo filling the other half edge to edge.
+ * Shown only when admin has no dog or cat panel photos for the Two doors hero.
  */
-function HeroActions({ hero, onPhoto = false }: { hero: HeroData; onPhoto?: boolean }) {
-  const links = hero.panels.filter((panel) => panel.label);
-  if (!hero.buttonLabel && links.length === 0) return null;
-
-  return (
-    <div className="flex w-full flex-col items-start gap-5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-7">
-      {hero.buttonLabel ? (
-        <Link
-          to={hero.buttonLink}
-          prefetch="intent"
-          className={`${BUTTON_CLASS} ${onPhoto ? "bg-white text-[#1e221c] hover:bg-white/90" : "button-primary"}`}
-        >
-          {hero.buttonLabel}
-        </Link>
-      ) : null}
-      {links.length > 0 ? (
-        <ul role="list" className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          {links.map((panel) => (
-            <li key={panel.to}>
-              <Link
-                to={panel.to}
-                prefetch="intent"
-                className={`pw-link-arrow ${onPhoto ? "text-white" : "text-on-surface"}`}
-              >
-                {panel.label} <ArrowIcon />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
-}
-
-function HeroCopy({ hero, onPhoto = false }: { hero: HeroData; onPhoto?: boolean }) {
-  return (
-    <div className="flex flex-col items-start gap-6 md:gap-8">
-      <h1
-        id="hero-heading"
-        className={`${HEADING_CLASS} ${onPhoto ? "text-white" : "text-on-surface"}`}
-      >
-        {hero.heading}
-      </h1>
-      {hero.text ? (
-        <p className={`${TEXT_CLASS} ${onPhoto ? "text-white/90" : "text-on-surface/80"}`}>
-          {hero.text}
-        </p>
-      ) : null}
-      <HeroActions hero={hero} onPhoto={onPhoto} />
-    </div>
-  );
-}
-
-/** Large headline with the intro beside it, then a wide photo (or the two panels). */
-function EditorialHero({ hero }: { hero: HeroData }) {
-  const panels = hero.image ? [] : hero.panels;
-  const count = panels.length;
-
-  return (
-    <section aria-labelledby="hero-heading" className="pt-8 md:pt-14">
-      <div className="max-w-page px-margin mx-auto grid w-full gap-6 pb-8 md:pb-14 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] lg:items-end lg:gap-16">
-        <h1 id="hero-heading" className={`${HEADING_CLASS} text-on-surface`}>
-          {hero.heading}
-        </h1>
-        <div className="flex flex-col items-start gap-6 lg:pb-1.5">
-          {hero.text ? <p className={`${TEXT_CLASS} text-on-surface/80`}>{hero.text}</p> : null}
-          <HeroActions hero={hero} />
-        </div>
-      </div>
-
-      {hero.image ? (
-        <div className="bg-surface-secondary relative aspect-[4/5] overflow-hidden sm:aspect-[16/9] md:aspect-auto md:h-[clamp(27.5rem,66svh,50rem)]">
-          <HeroPhoto
-            image={hero.image}
-            sizes="100vw"
-            className="absolute inset-0 size-full object-cover object-[center_40%]"
-          />
-        </div>
-      ) : count > 0 ? (
-        <ul
-          role="list"
-          className={`grid gap-1 md:h-[clamp(27.5rem,66svh,50rem)] md:gap-1.5 ${count === 2 ? "aspect-[8/5] grid-cols-2 md:aspect-auto" : "aspect-[4/5] grid-cols-1 md:aspect-auto"}`}
-        >
-          {panels.map((panel, index) => (
-            <li key={panel.to + index} className="min-w-0">
-              <PanelLink
-                panel={panel}
-                sizes={count === 2 ? "50vw" : "100vw"}
-                priority={index === 0}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </section>
-  );
-}
-
-/** Text on a tinted panel on one side, the photo filling the other half edge to edge. */
 function SplitHero({ hero }: { hero: HeroData }) {
-  const photo = heroPhoto(hero);
+  const photo = hero.image;
   return (
     <section
       aria-labelledby="hero-heading"
       className="grid lg:min-h-[min(calc(100svh-7rem),56rem)] lg:grid-cols-2"
     >
-      <div className="bg-surface-secondary px-margin flex flex-col justify-center py-14 md:py-20 lg:ps-[max(var(--spacing-margin),calc((100vw-var(--spacing-page))/2+var(--spacing-margin)))] lg:pe-16">
-        <HeroCopy hero={hero} />
-      </div>
-      {photo ? (
-        <div className="bg-surface-oat relative aspect-[4/5] overflow-hidden sm:aspect-[4/3] lg:aspect-auto">
-          <HeroPhoto
-            image={photo}
-            sizes="(min-width: 64rem) 50vw, 100vw"
-            className="absolute inset-0 size-full object-cover object-[center_30%]"
-          />
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
-/** Text beside the photo, which sits in an arch over a soft offset shape. */
-function ArchHero({ hero }: { hero: HeroData }) {
-  const photo = heroPhoto(hero);
-  return (
-    <section
-      aria-labelledby="hero-heading"
-      className="max-w-page px-margin mx-auto grid w-full items-center gap-12 py-12 md:py-16 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-20 lg:py-20"
-    >
-      <HeroCopy hero={hero} />
-      {photo ? (
-        <div className="relative mx-auto w-full max-w-[22rem] sm:max-w-[28rem] lg:me-0">
-          <div
-            aria-hidden="true"
-            className="bg-surface-oat absolute inset-0 translate-x-4 translate-y-4 rounded-t-full md:translate-x-6 md:translate-y-6"
-          />
-          <div className="bg-surface-secondary relative aspect-[4/5] overflow-hidden rounded-t-full">
-            <HeroPhoto
-              image={photo}
-              sizes="(min-width: 40rem) 28rem, 22rem"
-              className="absolute inset-0 size-full object-cover object-[center_30%]"
-            />
-          </div>
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
-/** The photo fills the first screen with the headline over a dark gradient for contrast. */
-function FullBleedHero({ hero }: { hero: HeroData }) {
-  const photo = heroPhoto(hero);
-  if (!photo) return <SplitHero hero={hero} />;
-
-  return (
-    <section
-      aria-labelledby="hero-heading"
-      className="relative isolate flex min-h-[min(calc(100svh-7rem),52rem)] items-end overflow-hidden bg-[#1e221c] max-md:min-h-[36rem]"
-    >
-      <HeroPhoto
-        image={photo}
-        sizes="100vw"
-        className="absolute inset-0 -z-10 size-full object-cover object-[center_60%]"
-      />
-      {/* Darkens the lower half so the white text keeps 4.5:1 or more on any photo. */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/50 via-50% to-black/0"
-      />
-      <div className="max-w-page px-margin mx-auto w-full pt-40 pb-12 [--color-accent:#ffffff] md:pb-16">
-        <HeroCopy hero={hero} onPhoto />
-      </div>
-    </section>
-  );
-}
-
-/** A hero panel. Both panels load eagerly, but only the first (`priority`) at high priority. */
-function PanelLink({
-  panel,
-  sizes,
-  priority,
-  large = false,
-}: {
-  panel: Panel;
-  sizes: string;
-  priority: boolean;
-  large?: boolean;
-}) {
-  return (
-    <Link
-      to={panel.to}
-      prefetch="intent"
-      className="pw-zoom bg-surface-secondary focus-visible:outline-on-surface relative block size-full overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-8"
-    >
-      {panel.image ? (
-        <img
-          src={imageAtWidth(panel.image.url, 1200, undefined, panel.image)}
-          srcSet={imageSrcSet(
-            panel.image.url,
-            [390, 600, 800, 1000, 1200, 1600],
-            undefined,
-            panel.image,
-          )}
-          sizes={sizes}
-          alt={panel.label ? "" : (panel.image.altText ?? "")}
-          loading="eager"
-          fetchPriority={priority ? "high" : "auto"}
-          className="absolute inset-0 size-full object-cover object-[center_60%]"
-        />
-      ) : null}
-      {panel.label ? (
-        <span
-          className={`pw-chip absolute start-3 bottom-3 px-3 py-2.5 text-[0.8125rem] font-medium md:start-10 md:bottom-10 ${large ? "md:px-6 md:py-4 md:text-lg" : "md:px-4.5 md:py-3.25 md:text-[0.9375rem]"}`}
-        >
-          {panel.label} <ArrowIcon />
-        </span>
-      ) : null}
-    </Link>
-  );
-}
-
-/** A centred headline over the dog and cat panels, side by side. */
-function ShopByPetHero({ hero }: { hero: HeroData }) {
-  const count = hero.panels.length;
-  if (count === 0) return <SplitHero hero={hero} />;
-
-  return (
-    <section aria-labelledby="hero-heading" className="pt-10 md:pt-16">
-      <div className="max-w-page px-margin mx-auto flex flex-col items-center gap-5 pb-8 text-center md:pb-12">
+      <div className="bg-surface-secondary px-margin flex flex-col items-start justify-center gap-6 py-14 md:gap-8 md:py-20 lg:ps-[max(var(--spacing-margin),calc((100vw-var(--spacing-page))/2+var(--spacing-margin)))] lg:pe-16">
         <h1 id="hero-heading" className={`${HEADING_CLASS} text-on-surface`}>
           {hero.heading}
         </h1>
         {hero.text ? <p className={`${TEXT_CLASS} text-on-surface/80`}>{hero.text}</p> : null}
         {hero.buttonLabel ? (
-          <Link to={hero.buttonLink} prefetch="intent" className="pw-link-arrow text-on-surface">
-            {hero.buttonLabel} <ArrowIcon />
+          <Link to={hero.buttonLink} prefetch="intent" className={BUTTON_CLASS}>
+            {hero.buttonLabel}
           </Link>
         ) : null}
       </div>
-      <ul
-        role="list"
-        className={`grid gap-1 md:h-[clamp(28.75rem,70svh,51.25rem)] md:gap-1.5 ${count === 2 ? "aspect-[8/5] grid-cols-2 md:aspect-auto" : "aspect-[4/5] md:aspect-auto"}`}
-      >
-        {hero.panels.map((panel, index) => (
-          <li key={panel.to + index} className="min-w-0">
-            <PanelLink
-              panel={panel}
-              sizes={count === 2 ? "50vw" : "100vw"}
-              priority={index === 0}
-              large
-            />
-          </li>
-        ))}
-      </ul>
+      {photo ? (
+        <div className="bg-surface-oat relative aspect-[4/5] overflow-hidden sm:aspect-[4/3] lg:aspect-auto">
+          {/* The page's largest image, so it loads first. */}
+          <img
+            src={imageAtWidth(photo.url, 1200, undefined, photo)}
+            srcSet={imageSrcSet(
+              photo.url,
+              [390, 600, 800, 1000, 1200, 1600, 2000],
+              undefined,
+              photo,
+            )}
+            sizes="(min-width: 64rem) 50vw, 100vw"
+            alt={photo.altText ?? ""}
+            loading="eager"
+            fetchPriority="high"
+            className="absolute inset-0 size-full object-cover object-[center_30%]"
+          />
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -640,25 +392,6 @@ function DoorLink({ panel, sizes, priority }: { panel: Panel; sizes: string; pri
       </span>
     </Link>
   );
-}
-
-/** Picks the hero layout from the design settings (Shopify admin, or a /settings preview). */
-function Hero({ hero }: { hero: HeroData }) {
-  const { hero: style } = useDesign();
-  switch (style) {
-    case "editorial":
-      return <EditorialHero hero={hero} />;
-    case "arch":
-      return <ArchHero hero={hero} />;
-    case "full-bleed":
-      return <FullBleedHero hero={hero} />;
-    case "shop-by-pet":
-      return <ShopByPetHero hero={hero} />;
-    case "two-doors":
-      return <TwoDoorsHero hero={hero} />;
-    default:
-      return <SplitHero hero={hero} />;
-  }
 }
 
 function SectionHeader({
@@ -926,7 +659,7 @@ function ProductRail({ section }: { section: ProductSection }) {
 export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <main className="flex-1" id="main-content" tabIndex={-1}>
-      <Hero hero={loaderData.hero} />
+      <TwoDoorsHero hero={loaderData.hero} />
       {loaderData.edit ? <ProductGridSection section={loaderData.edit} /> : null}
       <CollectionTiles explore={loaderData.explore} />
       <BrandStatement statement={loaderData.statement} />

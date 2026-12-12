@@ -17,7 +17,6 @@ export default defineConfig([
     // Agent worktrees (other branches' checkouts) live here; they're not this checkout's code.
     ".claude/worktrees/",
     // Generated files: regenerate them, don't edit them.
-    "app/components/wordmarks.generated.ts",
     "storefront-graphql-env.d.ts",
     "customer-account-graphql-env.d.ts",
     // Copied verbatim from @shopify/hydrogen; keep it identical to upstream.
