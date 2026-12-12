@@ -1,0 +1,126 @@
+# Screen-reader check: VoiceOver with WebKit (Safari's engine) on a macOS runner, driven by
+# scripts/voiceover/flows.mjs against a dev server on the runner itself (docs/accessibility.md §6.4).
+# It records every phrase VoiceOver speaks. The runner has nobody at it, so real keystrokes are safe.
+# Run it by hand before a release (Actions › Screen reader (VoiceOver) › Run workflow); it also runs
+# on pull requests that change the VoiceOver script or this file.
+# Not a required check. Separate from the Oxygen deploy workflow.
+name: Screen reader (VoiceOver)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [staging, main]
+    paths:
+      - "scripts/voiceover/**"
+      - ".github/workflows/voiceover.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voiceover-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  voiceover:
+    name: VoiceOver flows
+    # The dev server needs the Storefront API secrets, which forks don't get.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Outside the project: none of it is a storefront dependency. From the lockfile in
+      # scripts/voiceover/tools, so no package floats to a newer release: this code runs after the
+      # .env with the Storefront API secrets is written. `guidepup setup --ci` lets AppleScript
+      # control VoiceOver (the runner has System Integrity Protection off for this); `install
+      # voiceover` adds the VoiceOver preferences guidepup starts it with.
+      - name: Install VoiceOver tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/voiceover"
+          cp scripts/voiceover/tools/package.json scripts/voiceover/tools/package-lock.json "$RUNNER_TEMP/voiceover/"
+          cd "$RUNNER_TEMP/voiceover"
+          npm ci --no-audit --no-fund
+          npx playwright install webkit
+          npx guidepup setup --ci
+          npx guidepup install voiceover
+
+      # macOS's default bottom-right hot corner opens Quick Note. VoiceOver moves the pointer with its
+      # cursor, so the pointer can land in a corner and bring Notes to the front mid-run.
+      - name: Turn off hot corners
+        run: |
+          for corner in tl tr bl br; do defaults write com.apple.dock "wvous-$corner-corner" -int 1; done
+          killall Dock || true
+
+      - name: Write the dev server's .env
+        env:
+          PUBLIC_STORE_DOMAIN: ${{ vars.PUBLIC_STORE_DOMAIN }}
+          PUBLIC_STOREFRONT_ID: ${{ vars.PUBLIC_STOREFRONT_ID }}
+          PUBLIC_STOREFRONT_API_TOKEN: ${{ secrets.PUBLIC_STOREFRONT_API_TOKEN }}
+          PRIVATE_STOREFRONT_API_TOKEN: ${{ secrets.PRIVATE_STOREFRONT_API_TOKEN }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+        run: |
+          if [ -z "$PRIVATE_STOREFRONT_API_TOKEN" ]; then
+            echo "::error::Storefront API secrets aren't available to this run (they're withheld from forks)."
+            exit 1
+          fi
+          {
+            echo "PUBLIC_STORE_DOMAIN=$PUBLIC_STORE_DOMAIN"
+            echo "PUBLIC_STOREFRONT_ID=$PUBLIC_STOREFRONT_ID"
+            echo "PUBLIC_STOREFRONT_API_TOKEN=$PUBLIC_STOREFRONT_API_TOKEN"
+            echo "PRIVATE_STOREFRONT_API_TOKEN=$PRIVATE_STOREFRONT_API_TOKEN"
+            echo "SESSION_SECRET=$SESSION_SECRET"
+          } > .env
+
+      - name: Start the dev server and run the VoiceOver flows
+        env:
+          GUIDEPUP_DIR: ${{ runner.temp }}/voiceover
+        run: |
+          nohup npx vite dev --port 5173 > dev-server.log 2>&1 &
+          up=""
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://localhost:5173/; then up=1; break; fi
+            sleep 3
+          done
+          if [ -z "$up" ]; then
+            echo "::error::The dev server didn't answer within 3 minutes"
+            tail -50 dev-server.log
+            exit 1
+          fi
+          node scripts/voiceover/flows.mjs http://localhost:5173 "$RUNNER_TEMP/voiceover-run"
+
+      - name: Report
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/voiceover-run.md" ]; then
+            cat "$RUNNER_TEMP/voiceover-run.md"
+            cat "$RUNNER_TEMP/voiceover-run.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No report was written."
+          fi
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: voiceover-run
+          path: |
+            ${{ runner.temp }}/voiceover-run.md
+            ${{ runner.temp }}/voiceover-run.json
+          if-no-files-found: ignore
+
+      - name: Dev server log
+        if: failure()
+        run: tail -100 dev-server.log

@@ -224,7 +224,7 @@ function SchemePreview({ swatches }: { swatches: (typeof COLOUR_SCHEMES)[number]
       </span>
       <span className="flex items-end justify-between gap-2">
         <span
-          className="shrink-0 rounded-[2px] px-2 py-1.5 text-[0.6875rem] font-semibold whitespace-nowrap"
+          className="shrink-0 rounded-[2px] px-2 py-1.5 text-xs font-semibold whitespace-nowrap"
           style={{ background: swatches.button, color: swatches.buttonText }}
         >
           Shop now
@@ -316,6 +316,22 @@ function HeroPreview({ style }: { style: HeroStyleId }) {
           <span className="grid flex-1 grid-cols-2 gap-0.5">
             <span className={photo} />
             <span className={`${photo} opacity-80`} />
+          </span>
+        </div>
+      );
+    case "two-doors":
+      return (
+        <div className={`${frame} relative`}>
+          <span className="grid flex-1 grid-cols-2">
+            {[1, 0.8].map((opacity) => (
+              <span key={opacity} className={`${photo} flex items-end p-1.5`} style={{ opacity }}>
+                <span className="block h-2.5 w-3/5 rounded-[1px] bg-white" />
+              </span>
+            ))}
+          </span>
+          <span className="absolute inset-x-0 top-0 flex flex-col items-center gap-1 p-2.5">
+            <span className="block h-1.25 w-2/5 rounded-full bg-white" />
+            <span className="block h-0.75 w-1/4 rounded-full bg-white/70" />
           </span>
         </div>
       );

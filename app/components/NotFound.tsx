@@ -14,9 +14,8 @@ import {
   type RouteErrorKind,
 } from "~/lib/route-error";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { buttonClass } from "~/lib/ui";
 import type { loader as rootLoader } from "~/root";
-
-import { ArrowIcon } from "./Icons";
 
 const SUGGESTIONS = [
   { to: "/collections/all", label: "Shop all" },
@@ -35,23 +34,51 @@ function ErrorPage({ kind, actions }: { kind: RouteErrorKind; actions?: ReactNod
       <title>
         {formatPageTitle(copy.title, getShopNameFromRootMatch({ loaderData: rootData }))}
       </title>
-      <div className="max-w-page px-margin mx-auto w-full py-20 md:py-32">
-        <h1 className="type-display text-on-surface">{copy.title}</h1>
-        <p className="text-on-surface/80 mt-4 max-w-[48ch] text-lg leading-relaxed">
-          {copy.message}
-        </p>
-        {actions}
-        <nav aria-label="Suggested pages" className="mt-10">
-          <ul role="list" className="flex flex-wrap gap-x-8 gap-y-1">
-            {SUGGESTIONS.map((item) => (
-              <li key={item.to}>
-                <Link to={item.to} className="pw-link-arrow text-on-surface">
-                  {item.label} <ArrowIcon />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+      <div className="max-w-page px-margin mx-auto w-full py-12 md:py-20">
+        <div className="bg-surface-secondary px-margin grid justify-items-center gap-5 rounded-[2px] py-14 text-center md:py-20">
+          <h1 className="font-heading text-on-surface text-[clamp(2rem,1.55rem_+_1.8vw,3rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-balance">
+            {copy.title}
+          </h1>
+          <p className="text-on-surface-secondary max-w-[48ch] text-lg leading-relaxed">
+            {copy.message}
+          </p>
+          {actions}
+          {kind === "not-found" ? (
+            <form
+              action="/search"
+              method="get"
+              role="search"
+              aria-label="Search"
+              className="mt-2 grid w-full max-w-[30rem] gap-1.5 text-start"
+            >
+              <label htmlFor="not-found-search" className="text-on-surface text-sm font-semibold">
+                Search products
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="not-found-search"
+                  type="search"
+                  name="q"
+                  className="h-12 min-w-0 flex-1"
+                />
+                <button type="submit" className={buttonClass("primary", "cursor-pointer")}>
+                  Search
+                </button>
+              </div>
+            </form>
+          ) : null}
+          <nav aria-label="Suggested pages" className="mt-4">
+            <ul role="list" className="flex flex-wrap justify-center gap-2">
+              {SUGGESTIONS.map((item) => (
+                <li key={item.to}>
+                  <Link to={item.to} className="pw-pill">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
       </div>
     </main>
   );
@@ -76,7 +103,7 @@ function TryAgain({ error }: { error: unknown }) {
   const failedAgain = retried !== null && retried.error !== error;
 
   return (
-    <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
       <Link
         to={`${location.pathname}${location.search}`}
         replace
@@ -84,7 +111,7 @@ function TryAgain({ error }: { error: unknown }) {
           setRetried({ error });
           noteRetry();
         }}
-        className="rounded-button button-primary focus-visible:outline-accent inline-flex h-11 items-center justify-center px-5 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
+        className={buttonClass("primary")}
       >
         Try again
       </Link>

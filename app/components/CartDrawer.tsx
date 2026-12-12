@@ -186,21 +186,24 @@ export function CartLineItem({
 
   return (
     <li
-      className={`flex gap-3 py-4 transition-opacity ${pending ? "opacity-60" : ""}`}
+      // Wraps the details under the photo when there's no room beside it (a large default font).
+      className={`flex flex-wrap gap-3 py-4 transition-opacity ${pending ? "opacity-60" : ""}`}
       data-testid="cart-line"
       {...(pending ? { "aria-busy": "true" } : {})}
     >
       <div className="bg-surface-secondary size-20 shrink-0 overflow-hidden">
         {merchandise?.image ? (
+          // Decorative: the line's name, with its option, is right beside it. The photo's alt
+          // text describes it for the product page and would only repeat the name here.
           <img
             {...fixedWidthImage(merchandise.image.url, 80, 1)}
-            alt={merchandise.image.altText ?? product?.title ?? merchandise.title ?? ""}
+            alt=""
             className="h-full w-full object-cover"
             loading="lazy"
           />
         ) : null}
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_12rem]">
         <p className="type-body-sm text-on-surface font-medium">
           {product?.handle ? (
             <Link
@@ -231,7 +234,7 @@ export function CartLineItem({
         )}
         <form
           {...formProps({ beforeSubmit: recordChangeAndKeepFocus })}
-          className="mt-3 flex items-center gap-2"
+          className="mt-3 flex flex-wrap items-center gap-2"
         >
           <button {...register("set")} />
           <input type="hidden" {...register("lineId", { value: line.id })} />
