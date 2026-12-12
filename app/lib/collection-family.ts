@@ -9,6 +9,8 @@ export type FamilyMember<Image> = {
   handle: string;
   /** The menu item's title, so tiles read the same as the menu. */
   title: string;
+  /** The collection's description in admin; empty when it has none. */
+  description: string;
   productCount: number;
   image: Image | null;
 };
@@ -24,6 +26,7 @@ export type CollectionFamily<Image> = {
 
 type RawCollection<Image> = {
   handle: string;
+  description?: string | null;
   image?: Image | null;
   products?: { nodes: readonly { featuredImage?: Image | null }[] } | null;
   productCount: number;
@@ -62,6 +65,7 @@ export function findCollectionFamily<Image>(
       members.push({
         handle: collection.handle,
         title: child.title,
+        description: collection.description ?? "",
         productCount: collection.productCount,
         image: collection.image ?? collection.products?.nodes[0]?.featuredImage ?? null,
       });

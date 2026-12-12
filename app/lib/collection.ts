@@ -104,6 +104,8 @@ export const COLLECTION_FAMILY_QUERY = gql(
             resource {
               ... on Collection {
                 ...CollectionCard
+                # The lander's featured tile shows its sub-collection's description.
+                description
                 # Only to count products: the loader turns these ids into a number.
                 productCountProbe: products(first: $countLimit) {
                   nodes {

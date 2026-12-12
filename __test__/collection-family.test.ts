@@ -16,7 +16,13 @@ const menu = [
     items: [
       {
         title: "Beds & Comfort",
-        resource: { handle: "dog-beds", image: own, products: { nodes: [] }, productCount: 4 },
+        resource: {
+          handle: "dog-beds",
+          description: "Beds and blankets.",
+          image: own,
+          products: { nodes: [] },
+          productCount: 4,
+        },
       },
       {
         title: "Grooming & Care",
@@ -84,4 +90,10 @@ test("empty sub-collections are hidden, except the page being shown", () => {
     stockedMembers(family, "dog-travel").map((member) => member.handle),
     ["dog-beds", "dog-grooming", "dog-travel"],
   );
+});
+
+test("a sub-collection carries its description, or an empty one", () => {
+  const family = findCollectionFamily<Img>(menu, "dogs");
+  assert.equal(family?.members[0]?.description, "Beds and blankets.");
+  assert.equal(family?.members[1]?.description, "");
 });
