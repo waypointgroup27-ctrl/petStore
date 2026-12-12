@@ -1,7 +1,6 @@
 # Prettier also skips everything in .gitignore (build output, .react-router, env files).
 
 # Generated files: regenerate them, don't reformat them.
-app/components/wordmarks.generated.ts
 storefront-graphql-env.d.ts
 customer-account-graphql-env.d.ts
 package-lock.json

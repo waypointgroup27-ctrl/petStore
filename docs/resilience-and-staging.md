@@ -103,7 +103,6 @@ adds no value today: the repo has no data of its own to put in it.
 | State | Where it's stored | Notes |
 | --- | --- | --- |
 | Cart | Shopify | Keyed by the `cart` cookie: `Path=/; SameSite=Lax; Max-Age=1209600`, no `HttpOnly` (`hydrogen dist/core/cart/cookie.mjs:2-3`, `:42-45`) |
-| Design preview | `pawven_design` cookie | `app/lib/design.ts:336-342` |
 | Recently viewed handles | `localStorage` key `pawven:recently-viewed` | `app/routes/product.tsx:1110-1136` |
 | Search term, variant, filters | The URL | |
 | Everything else | Nothing | |
@@ -124,17 +123,14 @@ There's no service worker, web app manifest or `online`/`offline` listener anywh
 | 7 | **Search page form** (`search.tsx:118-153`) | URL (plain `GET` form) | A full document request, so the browser's offline page. The term is in the URL, so reload recovers. | <ul><li>`data.search` missing throws a `502` Response (`app/lib/search.ts:143-145`), which reaches the root boundary.</li><li>The root boundary shows "Error / An unexpected error occurred." because the Response has no `statusText` (`root.tsx:190-193`) *(inferred)*.</li></ul> | No |
 | 8 | **Load more, collection and search** (`useLoadMore`, `CollectionBrowse.tsx:727-765`) | Loaded pages are React state only | <ul><li>`fetcher.load` fails and the error reaches the route's boundary.</li><li>On a collection, `RouteErrorBoundary` replaces the whole page (`collection.tsx:369`).</li><li>On search, it's the bare root error page.</li></ul> | As offline | **Yes:** the loaded products and the scroll position |
 | 9 | **Newsletter** (`NewsletterForm.tsx`, `api/newsletter.ts`) | Nothing. The email is only in the input. | <ul><li>The `fetcher.Form` is rendered by `Footer` inside root's `App` (`Footer.tsx:69`, `root.tsx:174`), so its error reaches **the root boundary**.</li><li>The whole site is replaced by "Oops!".</li></ul> | <ul><li>Admin API failures, a missing token and bad input are handled. The action returns `data()` with 502, 503 or 400, and the message shows in `role="status"` (`api.newsletter.ts:61-75`, `:113-118`; `NewsletterForm.tsx:38-45`).</li><li>A worker crash or timeout gives the same root-boundary result as offline.</li><li>Retrying is safe. If `customerCreate` fails because the email exists, the action updates consent instead (`api.newsletter.ts:91-110`).</li></ul> | **Yes:** the typed email is lost when the page is replaced |
-| 10 | **`/settings` design preview** (`design.ts:371-399`, `settings.tsx`) | `pawven_design` cookie | <ul><li>The choice previews optimistically from `fetcher.formData` (`design.ts:375-381`).</li><li>The submit fails. `/settings` has no boundary, so the bare root error page shows.</li><li>The preview reverts and the cookie is unchanged.</li></ul> | Unlikely: the action only sets a cookie (`settings.tsx:59-74`) | Yes, the choice |
 | 11 | **Recently viewed** (`product.tsx:1112-1163`, `api/recently-viewed.ts`) | Handles in `localStorage` (offline-safe); card data fetched | `fetcher.load` fails, and **`RouteErrorBoundary` replaces the product page** the shopper was already reading (`product.tsx:1139`, `:1239`) | <ul><li>The loader doesn't catch anything (`api.recently-viewed.ts:35-40`).</li><li>A Storefront 5xx or timeout throws, with the same page-replacing result. A non-essential widget takes down the page.</li></ul> | <ul><li>Handles: no.</li><li>The product page: yes, until reload.</li></ul> |
 | 12 | **Ordinary navigation** (route loaders via `.data` fetches) | Nothing, apart from URL params | <ul><li>On product, collection, page or policy routes, "Something went wrong loading this page. Please try again." shows inside the layout. There's no retry button, and offline isn't distinguished from a server error.</li><li>On the six routes without a boundary, the bare root error page shows.</li><li>If the target route's JavaScript chunk isn't loaded yet, React Router **reloads the page** (`chunk-4N6VE7H7.mjs:8663-8687`), giving the browser's offline page.</li></ul> | <ul><li>An HTTP error from Storefront throws, giving the same boundaries.</li><li>A **GraphQL-level error is reported as a 404** "Page not found" (`product.tsx:243-247`, `app/lib/collection.ts:106-108`, `page.tsx:37-38`). That also triggers a Shopify redirect lookup (`root.tsx:77-85`).</li><li>`home.tsx:137-138` ignores errors and renders fallbacks.</li></ul> | No, but the shopper is told the wrong thing |
 | 13 | **No JavaScript** | — | <ul><li>Cart forms post natively to `/api/cart` (`react/cart.mjs:345-346`) and are redirected back (`dist/core/cart/server-handlers.mjs:90`, `:143-145`).</li><li>Offline gives the browser's offline page.</li></ul> | Redirects back | Only the click |
 
 **Summary of 1a.**
 
-- **Durable state:** the cart (in Shopify), the design cookie and the recently-viewed `localStorage` are all
-  already durable.
-- **Lost state:** a failed cart change, a typed newsletter email, loaded "Load more" pages and the `/settings`
-  choice.
+- **Durable state:** the cart (in Shopify) and the recently-viewed `localStorage` are already durable.
+- **Lost state:** a failed cart change, a typed newsletter email, and loaded "Load more" pages.
 - **What hurts most:** the blast radius. Three fetchers and six routes turn a small failure into a whole-page
   failure.
 
@@ -150,14 +146,14 @@ There's no service worker, web app manifest or `online`/`offline` listener anywh
 | **React Router fetcher retry** | **Not as-is** | <ul><li>React Router has no built-in retry, and fetcher errors bypass `fetcher.data` and reach boundaries (§1a mechanism 2). So "retry" can't be bolted on.</li><li>Instead, use a small `fetch` wrapper with `try`/`catch` where a failure must stay local (newsletter, recently viewed, settings).</li><li>For "Load more", optionally use a route `clientLoader` that wraps `serverLoader()` and turns a failed `?after=` request into data *(inferred: prototype it, and check the generated route types)*.</li></ul> |
 | **Service worker + Background Sync** | **No** | <ul><li>Background Sync is Chromium-only *(inferred: Safari, including iOS, and Firefox haven't shipped it)*, so most UK mobile shoppers on iPhone get nothing.</li><li>Its only advantage over the `online` event is replaying after the tab closes. For a cart that's undesirable: we'd change someone's cart while they aren't looking.</li><li>A service worker also brings cache-invalidation risk across deploys, CSP work (`worker-src` falls back to `script-src 'self'`, `hydrogen dist/core/csp/index.mjs:52-60`), and JavaScript-budget cost.</li></ul> |
 | **Offline page caching** | **No** | Serving cached product pages offline shows stale prices and stock, which is a trading-standards risk for a shop. The in-app offline banner and in-layout error pages cover client-side navigation. A cached offline page would only help full reloads. |
-| **Optimistic UI with rollback** | **Already there for the cart** (Hydrogen) and `/settings` (`design.ts:371-382`) | Keep it. The gap is *explaining* the rollback, and remembering the change. |
+| **Optimistic UI with rollback** | **Already there for the cart** (Hydrogen) | Keep it. The gap is *explaining* the rollback, and remembering the change. |
 | **Online/offline banner announced to screen readers** | **Yes** | One persistent `role="status"` region, polite, with no focus movement. Details in §1c. |
 
 ### 1c. Recommended design
 
 #### Phase 1: fail softly (no persistence), about 2–3 days
 
-> **Status (2026-12-03):** 3 is done, and 4 except `/settings`. 2 was done earlier, as
+> **Status (2026-12-03):** 3 and 4 are done. (`/settings`, row 10 then, was removed on 2026-12-12.) 2 was done earlier, as
 > `missingRecordResponse` (`lib/missing-record.ts`). Checked in a browser with forced loader errors and
 > offline mode.
 >
@@ -174,10 +170,7 @@ There's no service worker, web app manifest or `online`/`offline` listener anywh
 >   Load more fetches JSON from `/api/products/<page path>` with a plain `fetch`. A failure stays next to the
 >   button, and the products already shown stay. A plain `fetch` of a resource route does get JSON: React
 >   Router answers a returned object with `Response.json`.
-> - **Not done:** design changes still save through a fetcher. On `/settings` a failed save shows its error
->   page inside the layout, with Try again. The announcement bar's "Reset to store defaults" uses the same
->   fetcher on every page: offline, on a page that hasn't loaded `/settings` yet, React Router reloads to
->   fetch that route's code, so the browser shows its own offline page. Items 1, 5 and 6 are still to do.
+> - **Not done:** items 1, 5 and 6.
 
 1. **`app/lib/network-errors.ts`** (pure, tested).
    - `classifyFailure(error: unknown): "offline" | "timeout" | "server" | "rejected" | "unknown"`. It recognises:
@@ -300,7 +293,6 @@ live-cart check before each apply is the safety net. Replay runs entries one at 
 | Add to cart (product page, quick add) | **Queue.** Phase 2 adds the "we'll add this when you're back" message. |
 | Quantity, remove | **Queue.** |
 | Newsletter | **Never queue or replay.** Consent must be explicit and current (UK GDPR / PECR, ENGINEERING.md §8). Keep the input value; the shopper presses Subscribe again. |
-| `/settings` | Phase 1 only. It's a staff testing page, removed before launch. |
 | Search, Load more, recently viewed, navigation | Phase 1 only. Their state is in the URL, or is re-fetchable. |
 
 **Testing (`node:test`, following `__test__/root-layout.test.ts` and ENGINEERING.md:288-289)**
@@ -354,7 +346,6 @@ live-cart check before each apply is the safety net. Replay runs entries one at 
 - A full local copy of the cart or catalogue, or IndexedDB.
 - A service worker, Background Sync or offline page caching.
 - Automatic newsletter re-submission, or storing typed emails.
-- Persistence for `/settings`.
 - Blanket retry loops in the worker or client. Retries happen once per reconnect trigger, with reconciliation.
 - Disabling the site, or its buttons, while offline.
 
@@ -423,7 +414,7 @@ the explicit form if ever wanted *(docs)*.
 ### 2b. The "staging database" question
 
 The repo has **no database**. The catalogue, cart, customers, content (metaobjects `pawven_homepage`,
-`pawven_tile`, `pawven_design`, `pawven_faq`), menus and policies all live in Shopify. So "staging's database"
+`pawven_tile`, `pawven_faq`), menus and policies all live in Shopify. So "staging's database"
 means "which Shopify store staging reads".
 
 | | 1. Same production store | 2. Separate Shopify development store | 3. Docker Postgres, spun up and torn down |
@@ -532,8 +523,7 @@ All of these sit behind `APP_ENV === "staging"`:
    staging." }` before calling the Admin API. That's a second lock on top of removing the token in admin
    step 2.
 5. **Visible banner.** A banner shows "Staging: not the live shop", so screenshots and testers can't
-   mistake it for production. It sits above `AnnouncementBar`, so it stays up while a design preview
-   replaces the announcements.
+   mistake it for production. It sits above `AnnouncementBar`.
 6. **Content edits are shared.** Admin changes to metaobjects and menus appear in production immediately.
    Preview content changes in admin *before* saving. If that becomes painful, have staging read
    staging-specific entries (for example metaobject handle `home-staging`) behind the same flag.

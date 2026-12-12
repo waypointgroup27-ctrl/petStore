@@ -115,7 +115,7 @@ export function hasNewsletterOutcomeParam(url: string): boolean {
 
 /**
  * A copy of `params` without the sign-up outcome. Links built from the current URL (variant
- * picks, filters, Load more, the design-preview reset) use it, so the message doesn't follow the
+ * picks, filters, Load more) use it, so the message doesn't follow the
  * shopper to the next page.
  */
 export function withoutNewsletterOutcome(params: URLSearchParams): URLSearchParams {

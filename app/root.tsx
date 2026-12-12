@@ -117,7 +117,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 }
 
 /**
- * The root loader runs again only after an action, such as a newsletter sign-up. Its data
+ * The root loader runs again only after an action, such as a cart change. Its data
  * doesn't depend on the URL: the cart store reads `cartData` once, and the rest changes only
  * in Shopify admin. Not re-running it on navigation also keeps a
  * failed navigation (offline, say) on the page route's error boundary, inside the layout:

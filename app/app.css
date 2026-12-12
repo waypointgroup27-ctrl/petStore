@@ -343,8 +343,8 @@ body:has(.drawer-left[open]) {
   text-underline-offset: 2px;
 }
 
-/* Staging banner (components/StagingNotices.tsx, staging deployment only). The same colours in
-   every scheme, and unlike any scheme's own, so it can't pass for an announcement: near-black on
+/* Staging banner (components/StagingNotices.tsx, staging deployment only). Its own colours,
+   unlike the site's, so it can't pass for an announcement: near-black on
    amber is 12:1. The striped edge marks it as a warning without relying on colour. */
 @theme {
   --color-staging: #ffd23f;

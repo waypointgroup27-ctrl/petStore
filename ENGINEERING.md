@@ -345,7 +345,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 - `tsc` (in `npm run check`) type-checks `__test__` too. Type a query fixture as the query's result type
   (`RootLayoutQueryResult` in `root-layout.test.ts`) so it can't drift from the query.
 - What must have tests:
-  - pure logic in `app/lib`: parsing, formatting, cookie and redirect validation, money, menus, design option matching
+  - pure logic in `app/lib`: parsing, formatting, cookie and redirect validation, money, menus
   - every `api.*.ts` action, happy path and each error path
   - every bug fix, as a regression test
 - There's no component or end-to-end test framework yet. UI behaviour is verified with `npm run a11y` plus the manual browser checks in §2 and §6.
@@ -403,12 +403,11 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   | Strategy | Fresh, then stale | Used by | Why |
   | --- | --- | --- | --- |
   | `CATALOGUE_CACHE` (`Cache.short()`) | 1 s, then 9 s | product page (`routes/product.tsx`), collection page (`lib/collection.ts`), `/collections` (`lib/collections.ts`), search (`lib/search.ts`), recently viewed (`routes/api.recently-viewed.ts`), homepage (`routes/home.tsx`) | Price and stock must stay fresh. The homepage query returns product cards as well as the homepage metaobject, so it takes this stricter strategy, not `CONTENT_CACHE` |
-  | `CONTENT_CACHE` (`Cache({ maxAge: 60, staleWhileRevalidate: 600 })`) | 60 s, then 10 min | design defaults (`DESIGN_DEFAULTS_QUERY` in `lib/root-layout.ts`), pages (`routes/page.tsx`) | Content merchants edit in admin. An edit reaches shoppers within about a minute |
+  | `CONTENT_CACHE` (`Cache({ maxAge: 60, staleWhileRevalidate: 600 })`) | 60 s, then 10 min | pages (`routes/page.tsx`) | Content merchants edit in admin. An edit reaches shoppers within about a minute |
   | `SHOP_CACHE` (`Cache.long()`) | 1 h, then 23 h | shop settings, menus and the policy list (`ROOT_LAYOUT_QUERY` in `lib/root-layout.ts`), policy page (`routes/policy.tsx`) | Rarely changes. A menu or policy edit can take up to an hour to show |
   | none | | cart and predictive search (Hydrogen's handlers), customer account (`routes/account.tsx`, Customer Account API), the redirect lookup on a 404 (Hydrogen) | Buyer-specific, or managed by Hydrogen |
 
-  The design defaults have their own query, apart from the layout, so a design change shows within a minute while
-  menus stay cached for an hour. Never cache a query whose answer depends on who asks (a customer access token,
+  Never cache a query whose answer depends on who asks (a customer access token,
   a cart ID, `buyer` in `@inContext`): give it no strategy.
 
   **Why nothing leaks between buyers.** Hydrogen's cache key is a SHA-256 hash of the API URL (store domain and API

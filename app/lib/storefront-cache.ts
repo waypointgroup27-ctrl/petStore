@@ -12,7 +12,7 @@ import { Cache } from "@shopify/hydrogen";
 export const CATALOGUE_CACHE = Object.freeze(Cache.short());
 
 /**
- * Content merchants edit in admin (the design-settings metaobject, pages):
+ * Content merchants edit in admin (pages):
  * fresh for 60 seconds, so an edit reaches shoppers about a minute later. After that, for
  * up to 10 minutes, the first request still gets the old copy while it refreshes in the
  * background.
