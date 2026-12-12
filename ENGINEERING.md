@@ -565,5 +565,5 @@ and delete its line here in that PR.
   - The `Home` and `Settings` default exports break the `<Name>Route` pattern.
   - Most files have no `//` header.
   - `BreadcrumbJsonLd` is duplicated three times.
-  - Four effects call `setState` directly (`CollectionBrowse.tsx`, `Header.tsx`, `routes/product.tsx`,
+  - Three effects call `setState` directly (`CollectionBrowse.tsx`, `Header.tsx`,
     `routes/settings.tsx`). Lint warns (`react-hooks/set-state-in-effect`). See react.dev's "You Might Not Need an Effect".
