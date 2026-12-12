@@ -103,7 +103,7 @@ type Image = {
   width: number | null;
   height: number | null;
 };
-type Panel = { image: Image | null; label: string; to: string };
+type Panel = { image: Image | null; label: string; to: string; title: string | null };
 type Tile = { id: string; title: string; text: string | null; image: Image | null; to: string };
 type ProductSection = { heading: string; to: string; products: ProductCardData[] };
 
@@ -129,6 +129,13 @@ function mediaImage(field: ReferenceField): Image | null {
         height: image.height ?? null,
       }
     : null;
+}
+
+/** The linked collection's title ("Dogs"), which the Two doors hero sets in large type. */
+function collectionTitle(field: ReferenceField): string | null {
+  const reference = field?.reference;
+  if (!reference || !("title" in reference) || typeof reference.title !== "string") return null;
+  return reference.title.trim() || null;
 }
 
 function collectionPath(field: ReferenceField, fallback: string): string {
@@ -163,11 +170,13 @@ export async function loader({ context }: Route.LoaderArgs) {
       image: mediaImage(home?.panel1Image),
       label: text(home?.panel1Label) ?? "",
       to: collectionPath(home?.panel1Collection, "/collections/all"),
+      title: collectionTitle(home?.panel1Collection),
     },
     {
       image: mediaImage(home?.panel2Image),
       label: text(home?.panel2Label) ?? "",
       to: collectionPath(home?.panel2Collection, "/collections/all"),
+      title: collectionTitle(home?.panel2Collection),
     },
   ].filter((panel) => panel.image);
 
@@ -530,6 +539,109 @@ function ShopByPetHero({ hero }: { hero: HeroData }) {
   );
 }
 
+/**
+ * The dog and cat panels as two tall photos straight under the header, each named in large
+ * type ("Dogs", from the panel's collection). The headline sits across the top of both.
+ */
+function TwoDoorsHero({ hero }: { hero: HeroData }) {
+  const count = hero.panels.length;
+  if (count === 0) return <SplitHero hero={hero} />;
+
+  return (
+    // Two rows: the headline, then the door names. The photos span both (a subgrid), so a
+    // long headline or a large text size pushes the names down rather than covering them.
+    <section
+      aria-labelledby="hero-heading"
+      className="grid min-h-[clamp(30rem,calc(100svh-8rem),52rem)] grid-rows-[auto_1fr]"
+    >
+      {/* Above the photos for screen readers and keyboard order; drawn over them. A dark
+          wash keeps the white text at 4.5:1 or more on any photo. Clicks on the wash fall
+          through to the photo links underneath. */}
+      <div className="pointer-events-none z-10 col-start-1 row-start-1 flex flex-col items-center gap-3 bg-gradient-to-b from-black/85 via-black/80 via-[calc(100%-4rem)] to-black/0 px-margin pt-8 pb-16 text-center text-white [--color-accent:#ffffff] md:gap-4 md:pt-12 md:pb-24">
+        <h1
+          id="hero-heading"
+          className="font-heading max-w-[18ch] text-[clamp(2rem,1.25rem_+_2.5vw,3.5rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-balance"
+        >
+          {hero.heading}
+        </h1>
+        {hero.text ? <p className={`${TEXT_CLASS} text-white/90`}>{hero.text}</p> : null}
+        {hero.buttonLabel ? (
+          <Link
+            to={hero.buttonLink}
+            prefetch="intent"
+            className="pw-link-arrow pointer-events-auto text-white"
+          >
+            {hero.buttonLabel} <ArrowIcon />
+          </Link>
+        ) : null}
+      </div>
+      <ul
+        role="list"
+        className={`col-start-1 row-span-2 row-start-1 grid grid-rows-subgrid ${count === 2 ? "grid-cols-2" : "grid-cols-1"}`}
+      >
+        {hero.panels.map((panel, index) => (
+          <li key={panel.to + index} className="row-span-2 grid min-w-0 grid-rows-subgrid">
+            <DoorLink panel={panel} sizes={count === 2 ? "50vw" : "100vw"} priority={index === 0} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** One Two doors panel: the photo, its collection's name in large type, and the link label. */
+function DoorLink({ panel, sizes, priority }: { panel: Panel; sizes: string; priority: boolean }) {
+  // A link always has a name: the collection, else the admin label, else "Shop all".
+  const name = panel.title ?? (panel.label || "Shop all");
+  const label = panel.title ? panel.label : "";
+
+  return (
+    <Link
+      to={panel.to}
+      prefetch="intent"
+      // The ring is white on a dark inner band, so it shows on any photo (2.4.13).
+      className="pw-zoom bg-surface-inverse relative isolate row-span-2 grid grid-rows-subgrid overflow-hidden px-3 pb-3 text-white focus-visible:shadow-[inset_0_0_0_0.75rem_rgb(0_0_0/0.7)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-white sm:px-6 sm:pb-6 md:px-10 md:pb-10"
+    >
+      {panel.image ? (
+        <img
+          src={imageAtWidth(panel.image.url, 1200, undefined, panel.image)}
+          srcSet={imageSrcSet(
+            panel.image.url,
+            [390, 600, 800, 1000, 1200, 1600],
+            undefined,
+            panel.image,
+          )}
+          sizes={sizes}
+          alt=""
+          loading="eager"
+          fetchPriority={priority ? "high" : "auto"}
+          className="absolute inset-0 -z-20 size-full object-cover object-[center_60%]"
+        />
+      ) : null}
+      <span className="relative row-start-2 flex flex-col items-start gap-1 self-end pt-24 md:flex-row md:items-end md:justify-between md:gap-6">
+        {/* Under the words, out to the photo's edges, and as tall as they are: white text keeps
+            4.5:1 or more on any photo, at any text size. */}
+        <span
+          aria-hidden="true"
+          className="absolute -inset-x-3 -bottom-3 top-0 -z-10 bg-gradient-to-t from-black/85 via-black/80 via-[calc(100%-6rem)] to-black/0 sm:-inset-x-6 sm:-bottom-6 md:-inset-x-10 md:-bottom-10"
+        />
+        {name ? (
+          <span className="font-heading text-[clamp(2.25rem,1rem_+_6vw,8.5rem)] leading-[0.85] font-semibold tracking-[-0.05em] wrap-anywhere">
+            {name}
+          </span>
+        ) : null}
+        {/* Keeps a space between the two in the link's name: "Dogs Shop dogs". */}
+        {name && label ? " " : null}
+        {label ? (
+          <span className="pw-link-arrow text-[0.9375rem] font-semibold md:mb-1 md:text-base">
+            {label} <ArrowIcon />
+          </span>
+        ) : null}
+      </span>
+    </Link>
+  );
+}
+
 /** Picks the hero layout from the design settings (Shopify admin, or a /settings preview). */
 function Hero({ hero }: { hero: HeroData }) {
   const { hero: style } = useDesign();
@@ -542,6 +654,8 @@ function Hero({ hero }: { hero: HeroData }) {
       return <FullBleedHero hero={hero} />;
     case "shop-by-pet":
       return <ShopByPetHero hero={hero} />;
+    case "two-doors":
+      return <TwoDoorsHero hero={hero} />;
     default:
       return <SplitHero hero={hero} />;
   }

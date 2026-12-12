@@ -44,7 +44,7 @@ Design tokens (palette, type, 2px radius) are in the "Skye & Yogi brand layer" i
 
 ## Design settings
 
-Colour scheme (15: ten light, five dark), logo font (28), heading font (24), body font (20) and homepage hero style (Split, Arch, Full-bleed, Editorial, Shop by pet) are switchable:
+Colour scheme (15: ten light, five dark), logo font (28), heading font (24), body font (20) and homepage hero style (Split, Arch, Full-bleed, Editorial, Shop by pet, Two doors) are switchable:
 
 - **Store default (what customers see):** Shopify admin › Content › Metaobjects › *PAWVEN design settings* › `default`. Each field is a dropdown of the option names.
 - **Preview:** `/settings` (`noindex`; linked as "Design settings" in the footer's bottom bar while testing, remove that link in `app/components/Footer.tsx` before launch). Changes apply to the whole site at once, in that browser only (cookie `pawven_design`), and the announcement bar shows a "Design preview" notice with a reset link.
