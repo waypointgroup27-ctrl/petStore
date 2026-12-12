@@ -527,7 +527,6 @@ and delete its line here in that PR.
   was tried in release #50 and dropped: it hid focused controls under the header (2.4.11). Likely fix: show the phone's
   sticky Add to cart bar on desktop too while the column's button is off-screen.
 - **§6 large text (house rule, docs/accessibility.md §2.4):**
-  - `/cart` at 390px with a 24px default font: each line is 440px wide, so the page scrolls sideways.
   - The header's cart badge at "99+" with a 24px default font, at 390px: the page is 394px wide, and the badge
     covers most of the bag icon.
   - The product page at 768 to about 850px: "Add to cart" wraps to three lines and spills out of its fixed-height
