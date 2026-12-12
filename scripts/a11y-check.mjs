@@ -676,7 +676,16 @@ for (const path of [...linked].sort()) {
   }
   report(`Targets and text size ${path} (390px, 1440px)`, failures, warnings);
 }
-const robustPaths = ["/", "/collections/all", ...product([productPath]), "/cart"];
+const robustPaths = [
+  "/",
+  "/collections/all",
+  "/collections/dogs",
+  ...product([productPath]),
+  "/cart",
+  "/search?q=bed",
+  "/policies/privacy-policy",
+  "/not-a-page",
+];
 for (const [fontSize, widths] of [
   [24, [390]],
   [32, [768, 1440]],

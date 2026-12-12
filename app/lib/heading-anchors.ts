@@ -9,12 +9,15 @@
 /** One entry in the contents list. */
 export type HeadingAnchor = { id: string; text: string };
 
-/** A quoted attribute value with a "<" in it, where an "<h2>" would be text, not a tag. */
-const BRACKET_IN_ATTRIBUTE = /=\s*(?:"[^"]*<|'[^']*<)/;
+/** An attribute value, quoted or not, with a "<" in it, where an "<h2>" would be text, not a tag. */
+const BRACKET_IN_ATTRIBUTE = /=\s*(?:"[^"]*<|'[^']*<|[^\s"'>]*<)/;
 
-/** Elements, or a comment, inside which an <h2> might not be a heading. */
+/**
+ * Elements inside which an <h2> might not be a heading, and comments, including the bogus ones
+ * the browser makes of "<!x", "<?x" and "</ " (an <h2> inside them is comment text).
+ */
 const UNSAFE =
-  /<!--|<\/?(?:iframe|math|noembed|noframes|noscript|plaintext|script|style|svg|textarea|title|xmp|template)\b/i;
+  /<[!?]|<\/(?![a-z])|<\/?(?:iframe|math|noembed|noframes|noscript|plaintext|script|style|svg|textarea|title|xmp|template)\b/i;
 
 /** An <h2> with no attributes or only simple double-quoted ones, and its content up to </h2>. */
 const HEADING = /<h2((?:\s+[a-z][a-z0-9-]*(?:="[^"<>]*")?)*)\s*>([\s\S]*?)<\/h2\s*>/gi;
@@ -66,6 +69,12 @@ export function addHeadingAnchors(
 ): { html: string; headings: HeadingAnchor[] } {
   const unchanged = { html, headings: [] };
   if (UNSAFE.test(html) || BRACKET_IN_ATTRIBUTE.test(html)) return unchanged;
+
+  // An <h2 after the last </h2> can never close, and scanning for its end from each such
+  // opening takes time that grows with the square of the length, so give up before the scan.
+  let lastClosing = -1;
+  for (const closing of html.matchAll(/<\/h2\s*>/gi)) lastClosing = closing.index;
+  if (/<h2[\s>/]/i.test(html.slice(lastClosing + 1))) return unchanged;
 
   // Every <h2 in the HTML must be one this can read, or the list would skip a heading.
   const openings = html.match(/<h2[\s>/]/gi)?.length ?? 0;

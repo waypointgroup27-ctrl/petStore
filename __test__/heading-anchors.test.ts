@@ -44,6 +44,11 @@ test("leaves HTML it can't read with certainty untouched", () => {
     `<svg><h2>In SVG</h2></svg>${policy}`,
     `<p title="<h2>A</h2><h2>B</h2><h2>C</h2>">x</p>`,
     `<p title='<h2>In a quote</h2>'>x</p>${policy}`,
+    `<p title=x<h2>Unquoted</h2>${policy}`,
+    `<?x <h2>Bogus comment</h2> ?>${policy}`,
+    `<!x <h2>Bogus comment</h2>${policy}`,
+    `</ <h2>Bogus comment</h2>${policy}`,
+    `${policy}<h2>Never closed`,
   ];
   for (const html of cases) assert.deepEqual(addHeadingAnchors(html), { html, headings: [] });
 });
@@ -57,4 +62,11 @@ test("out-of-range character references don't throw", () => {
   const html = `<h2>Big &#9999999; and &#x110000; and &#xD800;</h2>${policy}`;
   const { headings } = addHeadingAnchors(html);
   assert.equal(headings[0]?.text, "Big � and � and �");
+});
+
+test("many unclosed headings return quickly", () => {
+  const html = `${policy}${"<h2>x".repeat(20_000)}`;
+  const started = performance.now();
+  assert.deepEqual(addHeadingAnchors(html), { html, headings: [] });
+  assert.ok(performance.now() - started < 200);
 });
