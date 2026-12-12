@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { mosaicLayout, needIcon, type MosaicTileLayout } from "../app/lib/lander-mosaic.ts";
+import {
+  allProductsLabel,
+  landerHeading,
+  mosaicLayout,
+  needIcon,
+  type MosaicTileLayout,
+} from "../app/lib/lander-mosaic.ts";
 
 /** Lays tiles into a `columns`-wide grid the way CSS grid's auto-placement does, returning
  * the filled rows. Every row must come out full, or the layout leaves a gap. */
@@ -39,19 +45,23 @@ test("no tiles, no layout", () => {
 });
 
 test("the first tile is the only feature", () => {
-  for (let count = 1; count <= 14; count++) {
+  for (let count = 1; count <= 20; count++) {
     const layout = mosaicLayout(count);
     assert.equal(layout.length, count);
-    assert.equal(layout[0]?.feature, true);
-    assert.equal(layout.filter((tile) => tile.feature).length, 1, `one feature for ${count} tiles`);
+    assert.equal(layout[0]?.tone, "feature");
+    assert.equal(
+      layout.filter((tile) => tile.tone === "feature").length,
+      1,
+      `one feature for ${count} tiles`,
+    );
   }
 });
 
 test("every tile count fills both grids with no gaps", () => {
-  for (let count = 1; count <= 14; count++) {
+  for (let count = 1; count <= 20; count++) {
     const layout = mosaicLayout(count);
     for (const [name, rows] of [
-      ["four-column", placeTiles(wideSpans(layout), 4)],
+      ["five-column", placeTiles(wideSpans(layout), 5)],
       ["two-column", placeTiles(narrowSpans(layout), 2)],
     ] as const) {
       for (const [index, row] of rows.entries()) {
@@ -62,21 +72,49 @@ test("every tile count fills both grids with no gaps", () => {
 });
 
 test("a lone tile spans the whole row", () => {
-  assert.deepEqual(mosaicLayout(1), [{ feature: true, wideCols: 4, wideRows: 1, narrowCols: 2 }]);
+  assert.deepEqual(mosaicLayout(1), [{ tone: "feature", wideCols: 5, wideRows: 1, narrowCols: 2 }]);
 });
 
-test("the feature takes a 2×2 block and the next four sit beside it", () => {
-  const layout = mosaicLayout(5);
+test("nine tiles: the feature, six beside it, then a dark and a cream wide tile", () => {
+  const layout = mosaicLayout(9);
   assert.deepEqual(
-    layout.map((tile) => [tile.wideCols, tile.wideRows]),
+    layout.map((tile) => [tile.tone, tile.wideCols, tile.wideRows]),
     [
-      [2, 2],
-      [1, 1],
-      [1, 1],
-      [1, 1],
-      [1, 1],
+      ["feature", 2, 2],
+      ["small", 1, 1],
+      ["small", 1, 1],
+      ["small", 1, 1],
+      ["small", 1, 1],
+      ["small", 1, 1],
+      ["small", 1, 1],
+      ["dark", 2, 1],
+      ["light", 3, 1],
     ],
   );
+});
+
+test("wide tiles alternate dark and cream; one-column tiles stay small", () => {
+  for (let count = 1; count <= 20; count++) {
+    const wide = mosaicLayout(count).filter(
+      (tile) => tile.tone === "dark" || tile.tone === "light",
+    );
+    wide.forEach((tile, index) => assert.equal(tile.tone, index % 2 === 0 ? "dark" : "light"));
+    for (const tile of mosaicLayout(count)) {
+      if (tile.tone === "small") assert.equal(tile.wideCols, 1);
+      else assert.ok(tile.wideCols >= 2);
+    }
+  }
+});
+
+test("the heading asks about the pet for a one-word plural title", () => {
+  assert.equal(landerHeading("Dogs"), "What does your dog need?");
+  assert.equal(landerHeading("Cats"), "What does your cat need?");
+  assert.equal(landerHeading("Home & Living"), "Home & Living");
+});
+
+test("the all-products link names the pet in the singular", () => {
+  assert.equal(allProductsLabel("Dogs"), "All dog products");
+  assert.equal(allProductsLabel("Home & Living"), "All home & living products");
 });
 
 test("icons come from the words in a sub-collection's title and handle", () => {
@@ -92,10 +130,11 @@ test("icons come from the words in a sub-collection's title and handle", () => {
   assert.equal(needIcon("Clothing & Accessories", "dog-clothing-accessories"), "wear");
   assert.equal(needIcon("Climbing & Scratching", "cat-climbing-scratching"), "climb");
   assert.equal(needIcon("Litter & Hygiene", "cat-litter-hygiene"), "litter");
+  assert.equal(needIcon("Older Dogs", "dogs-senior"), "senior");
+  assert.equal(needIcon("Gifts for Dogs", "dogs-gifts"), "gift");
 });
 
 test("an unknown sub-collection gets a paw", () => {
-  assert.equal(needIcon("Gifts", "dog-gifts"), "paw");
   assert.equal(needIcon("Puppy Essentials", "puppy-essentials"), "paw");
 });
 

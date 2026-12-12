@@ -1,7 +1,7 @@
 // The "shop by need" mosaic on the Dogs and Cats landers. Each tile is a sub-collection
 // listed under the lander in the main menu (Shopify admin › Content › Menus › the main
 // menu), in menu order; its photo is the collection's image (Products › Collections), or its
-// first product's. Only sub-collections with products appear, and the first is featured.
+// first product's, and its description is the collection's. The first tile is featured.
 // The words sit in a solid box, never on the photo, so they stay readable on any picture.
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -16,44 +16,49 @@ import { mosaicLayout, needIcon, type MosaicTileLayout, type NeedIcon } from "~/
 type MosaicMember = FamilyMember<CollectionCardData["image"]>;
 
 // Static class names, so Tailwind finds them in the source.
-const WIDE_COLS = { 1: "lg:col-span-1", 2: "lg:col-span-2", 4: "lg:col-span-4" } as const;
+const WIDE_COLS = {
+  1: "lg:col-span-1",
+  2: "lg:col-span-2",
+  3: "lg:col-span-3",
+  5: "lg:col-span-5",
+} as const;
 const WIDE_ROWS = { 1: "lg:row-span-1", 2: "lg:row-span-2" } as const;
 const NARROW_COLS = { 1: "sm:col-span-1", 2: "sm:col-span-2" } as const;
 
-/** The landers' section heading style, shared with the products heading below the mosaic. */
+/** The landers' section heading style, used by the products heading below the mosaic. */
 export const LANDER_SECTION_HEADING =
   "font-heading text-on-surface text-[clamp(1.75rem,0.585rem_+_1.95vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em] text-balance";
 
 const TILE_WIDTHS = [360, 540, 720, 960, 1200, 1600];
 
 /**
- * The drawn width: a quarter of the page per column from 64rem (the page stops growing at
+ * The drawn width: a fifth of the page per column from 64rem (the page stops growing at
  * 90rem), half per column from 40rem, the full width below.
  */
 function tileSizes({ wideCols, narrowCols }: MosaicTileLayout): string {
-  return `(min-width: 90rem) ${wideCols * 22}rem, (min-width: 64rem) ${wideCols * 25}vw, (min-width: 40rem) ${narrowCols * 50}vw, 100vw`;
+  return `(min-width: 90rem) ${wideCols * 18}rem, (min-width: 64rem) ${wideCols * 20}vw, (min-width: 40rem) ${narrowCols * 50}vw, 100vw`;
 }
 
 /** The sub-collections of a lander as photo tiles with boxed words. */
 export function LanderMosaic({
   members,
   priorityFirst,
+  labelledBy,
 }: {
   members: readonly MosaicMember[];
-  /** Give the first tile the page's one high-priority image: only when the hero has none. */
+  /** Give the first tile the page's one high-priority image. */
   priorityFirst: boolean;
+  /** The id of the heading that names the mosaic (the page's h1). */
+  labelledBy: string;
 }) {
   const layout = mosaicLayout(members.length);
   if (layout.length === 0) return null;
 
   return (
-    <section aria-labelledby="needs-heading" className="mb-16 md:mb-24">
-      <h2 id="needs-heading" className={`${LANDER_SECTION_HEADING} mb-6 md:mb-9`}>
-        What do they need?
-      </h2>
+    <section aria-labelledby={labelledBy} className="mb-16 md:mb-24">
       <ul
         role="list"
-        className="grid auto-rows-[minmax(17.5rem,auto)] grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid auto-rows-[minmax(15rem,auto)] grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
       >
         {members.map((member, index) => {
           const tile = layout[index];
@@ -61,7 +66,7 @@ export function LanderMosaic({
           return (
             <li
               key={member.handle}
-              className={`${NARROW_COLS[tile.narrowCols]} ${WIDE_COLS[tile.wideCols]} ${WIDE_ROWS[tile.wideRows]} ${tile.feature ? "min-h-[24rem] lg:min-h-0" : ""}`}
+              className={`${NARROW_COLS[tile.narrowCols]} ${WIDE_COLS[tile.wideCols]} ${WIDE_ROWS[tile.wideRows]} ${tile.tone === "feature" ? "min-h-[24rem] lg:min-h-0" : ""}`}
             >
               <MosaicTile member={member} tile={tile} priority={priorityFirst && index === 0} />
             </li>
@@ -106,40 +111,83 @@ function MosaicTile({
           fetchPriority={priority ? "high" : "auto"}
         />
       ) : null}
-      {tile.feature ? (
-        <span className="bg-primary text-interactive-text relative flex max-w-[28rem] min-w-0 flex-col gap-2 p-6 md:p-7">
-          <NeedGlyph icon={icon} className="size-10" />
-          <span className="font-heading text-[clamp(1.75rem,1.2rem_+_1.2vw,2.25rem)] leading-[1.05] font-semibold tracking-[-0.025em] break-words">
+      <TileWords member={member} tile={tile} icon={icon} />
+    </Link>
+  );
+}
+
+// Each box's colours meet the palette's contrast targets on their own, whatever the photo.
+const DETAILED_BOX = {
+  feature: "bg-primary text-interactive-text max-w-[28rem] p-6 md:p-7",
+  dark: "bg-surface-inverse text-on-inverse max-w-[26rem] p-5",
+  light: "bg-surface text-on-surface max-w-[26rem] p-5",
+} as const;
+
+function TileWords({
+  member,
+  tile,
+  icon,
+}: {
+  member: MosaicMember;
+  tile: MosaicTileLayout;
+  icon: NeedIcon;
+}) {
+  if (tile.tone === "small") {
+    return (
+      <span className="bg-surface text-on-surface relative flex max-w-full min-w-0 flex-col gap-1 px-4 py-3.5">
+        {/* Wraps the icon above the title when a long word and the icon can't share a line (large text). */}
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <NeedGlyph icon={icon} className="text-primary size-6 shrink-0" />
+          <span className="font-heading min-w-0 text-[1.25rem] leading-tight font-semibold tracking-[-0.015em] break-words group-hover:underline">
             {member.title}
           </span>
-          {member.description ? (
-            <span className="text-[0.9375rem] leading-relaxed">{member.description}</span>
-          ) : null}
-          <span className="mt-1 inline-flex items-center gap-2 font-semibold group-hover:underline">
-            Shop {formatProductCount(member.productCount)}
-            <ArrowIcon className="size-[1.1em] shrink-0" />
-          </span>
         </span>
-      ) : (
-        <span className="bg-surface text-on-surface relative flex max-w-full min-w-0 flex-col gap-1 px-4 py-3.5">
-          {/* Wraps the icon above the title when a long word and the icon can't share a line (large text). */}
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <NeedGlyph icon={icon} className="text-primary size-6 shrink-0" />
-            <span className="font-heading min-w-0 text-[1.25rem] leading-tight font-semibold tracking-[-0.015em] break-words group-hover:underline">
-              {member.title}
-            </span>
-          </span>
+        {member.productCount > 0 ? (
           <span className="text-on-surface-secondary text-[0.875rem]">
             {formatProductCount(member.productCount)}
           </span>
+        ) : null}
+      </span>
+    );
+  }
+
+  const feature = tile.tone === "feature";
+  return (
+    <span className={`relative flex min-w-0 flex-col gap-2 ${DETAILED_BOX[tile.tone]}`}>
+      <NeedGlyph
+        icon={icon}
+        className={`${feature ? "size-10" : "size-8"} ${tile.tone === "light" ? "text-primary" : ""}`}
+      />
+      <span
+        className={`font-heading leading-[1.05] font-semibold tracking-[-0.025em] break-words ${feature ? "text-[clamp(1.75rem,1.2rem_+_1.2vw,2.25rem)]" : "text-[1.625rem]"}`}
+      >
+        {member.title}
+      </span>
+      {member.description ? (
+        <span
+          className={`text-[0.9375rem] leading-relaxed ${tile.tone === "light" ? "text-on-surface-secondary" : ""}`}
+        >
+          {member.description}
         </span>
-      )}
-    </Link>
+      ) : null}
+      <span className="mt-1 inline-flex items-center gap-2 font-semibold group-hover:underline">
+        {member.productCount > 0 ? `Shop ${formatProductCount(member.productCount)}` : "Shop now"}
+        <ArrowIcon className="size-[1.1em] shrink-0" />
+      </span>
+    </span>
   );
 }
 
 // 24×24 line drawings in the brand's stroke style, coloured by the text around them.
 const GLYPHS: Record<NeedIcon, ReactNode> = {
+  senior: <path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z" />,
+  gift: (
+    <>
+      <rect x="4" y="9" width="16" height="11" rx="1" />
+      <path d="M12 9v11M4 13h16" />
+      <path d="M12 9c-2-4-6-3-5 0M12 9c2-4 6-3 5 0" />
+    </>
+  ),
   paw: (
     <>
       <circle cx="9" cy="7" r="2" />
