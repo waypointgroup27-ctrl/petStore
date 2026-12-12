@@ -20,7 +20,7 @@ import {
   useLoadMore,
 } from "~/components/CollectionBrowse";
 import { EmptyPanel } from "~/components/EmptyPanel";
-import { LanderMosaic } from "~/components/LanderMosaic";
+import { LANDER_SECTION_HEADING, LanderMosaic } from "~/components/LanderMosaic";
 import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
 import { stockedMembers } from "~/lib/collection-family";
@@ -245,9 +245,6 @@ function CollectionHeader({
   );
 }
 
-const SECTION_HEADING =
-  "font-heading text-on-surface text-[clamp(1.75rem,0.585rem_+_1.95vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em] text-balance";
-
 // The lander photo fills half the width from 48rem, the full width below.
 const LANDER_SIZES = "(min-width: 48rem) 50vw, 100vw";
 const LANDER_WIDTHS = [480, 768, 1024, 1440, 1920];
@@ -426,6 +423,10 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
       .map((member) => `/collections/${member.handle}`),
   );
   const isLander = Boolean(family?.isParent) && stocked.length > 0;
+  // The page's one high-priority image: the hero's photo, else the first tile's, else the first
+  // product card's.
+  const firstTileHasImage = Boolean(stocked[0]?.image);
+  const tileTakesPriority = !collection.image && firstTileHasImage;
   return (
     <CollectionProvider
       data={{ handle: loaderData.collection.handle, dataSearch: loaderData.dataSearch }}
@@ -452,8 +453,8 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
         <div className="max-w-page px-margin mx-auto w-full py-8 md:py-12">
           {isLander ? (
             <>
-              <LanderMosaic members={stocked} priorityFirst={!collection.image} />
-              <h2 className={`${SECTION_HEADING} mb-6 md:mb-9`}>
+              <LanderMosaic members={stocked} priorityFirst={tileTakesPriority} />
+              <h2 className={`${LANDER_SECTION_HEADING} mb-6 md:mb-9`}>
                 All {collection.title.toLowerCase()}
               </h2>
             </>
@@ -477,8 +478,7 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
               <CollectionResults
                 loaderData={loaderData}
                 hasVisibleHeading={isLander}
-                // On a lander the hero or the first mosaic tile has it.
-                mayTakePriority={!isLander}
+                mayTakePriority={!isLander || (!collection.image && !firstTileHasImage)}
               />
             </div>
           </div>

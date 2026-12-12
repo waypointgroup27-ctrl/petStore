@@ -20,6 +20,10 @@ const WIDE_COLS = { 1: "lg:col-span-1", 2: "lg:col-span-2", 4: "lg:col-span-4" }
 const WIDE_ROWS = { 1: "lg:row-span-1", 2: "lg:row-span-2" } as const;
 const NARROW_COLS = { 1: "sm:col-span-1", 2: "sm:col-span-2" } as const;
 
+/** The landers' section heading style, shared with the products heading below the mosaic. */
+export const LANDER_SECTION_HEADING =
+  "font-heading text-on-surface text-[clamp(1.75rem,0.585rem_+_1.95vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em] text-balance";
+
 const TILE_WIDTHS = [360, 540, 720, 960, 1200, 1600];
 
 /**
@@ -44,10 +48,7 @@ export function LanderMosaic({
 
   return (
     <section aria-labelledby="needs-heading" className="mb-16 md:mb-24">
-      <h2
-        id="needs-heading"
-        className="font-heading text-on-surface mb-6 text-[clamp(1.75rem,0.585rem_+_1.95vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em] text-balance md:mb-9"
-      >
+      <h2 id="needs-heading" className={`${LANDER_SECTION_HEADING} mb-6 md:mb-9`}>
         What do they need?
       </h2>
       <ul
@@ -138,19 +139,16 @@ function MosaicTile({
 }
 
 // 24×24 line drawings in the brand's stroke style, coloured by the text around them.
-const PAW = (
-  <>
-    <circle cx="9" cy="7" r="2" />
-    <circle cx="15" cy="7" r="2" />
-    <circle cx="6" cy="12" r="2" />
-    <circle cx="18" cy="12" r="2" />
-    <path d="M12 12c-3 0-5 3-5 5s2 3 5 3 5-1 5-3-2-5-5-5z" />
-  </>
-);
-
 const GLYPHS: Record<NeedIcon, ReactNode> = {
-  young: PAW,
-  paw: PAW,
+  paw: (
+    <>
+      <circle cx="9" cy="7" r="2" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="6" cy="12" r="2" />
+      <circle cx="18" cy="12" r="2" />
+      <path d="M12 12c-3 0-5 3-5 5s2 3 5 3 5-1 5-3-2-5-5-5z" />
+    </>
+  ),
   walk: (
     <>
       <circle cx="6" cy="6" r="3" />

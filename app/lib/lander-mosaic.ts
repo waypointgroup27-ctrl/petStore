@@ -25,22 +25,23 @@ export function mosaicLayout(count: number): MosaicTileLayout[] {
   if (count <= 0) return [];
   if (count === 1) return [{ feature: true, wideCols: 4, wideRows: 1, narrowCols: 2 }];
 
-  const rest = count - 1;
+  const afterFeature = count - 1;
   const wide: { cols: 1 | 2 | 4; rows: 1 | 2 }[] = [];
-  if (rest === 1) {
+  if (afterFeature === 1) {
     wide.push({ cols: 2, rows: 2 });
-  } else if (rest === 2) {
+  } else if (afterFeature === 2) {
     wide.push({ cols: 2, rows: 1 }, { cols: 2, rows: 1 });
-  } else if (rest === 3) {
+  } else if (afterFeature === 3) {
     wide.push({ cols: 1, rows: 1 }, { cols: 1, rows: 1 }, { cols: 2, rows: 1 });
   } else {
     for (let i = 0; i < 4; i++) wide.push({ cols: 1, rows: 1 });
-    const after = rest - 4;
-    const lastRow = after % 4;
-    for (let i = 0; i < after - lastRow; i++) wide.push({ cols: 1, rows: 1 });
-    if (lastRow === 1) wide.push({ cols: 4, rows: 1 });
-    if (lastRow === 2) wide.push({ cols: 2, rows: 1 }, { cols: 2, rows: 1 });
-    if (lastRow === 3) wide.push({ cols: 2, rows: 1 }, { cols: 1, rows: 1 }, { cols: 1, rows: 1 });
+    const belowBlock = afterFeature - 4;
+    const lastRowCount = belowBlock % 4;
+    for (let i = 0; i < belowBlock - lastRowCount; i++) wide.push({ cols: 1, rows: 1 });
+    if (lastRowCount === 1) wide.push({ cols: 4, rows: 1 });
+    if (lastRowCount === 2) wide.push({ cols: 2, rows: 1 }, { cols: 2, rows: 1 });
+    if (lastRowCount === 3)
+      wide.push({ cols: 2, rows: 1 }, { cols: 1, rows: 1 }, { cols: 1, rows: 1 });
   }
 
   return [
@@ -49,28 +50,18 @@ export function mosaicLayout(count: number): MosaicTileLayout[] {
       feature: false,
       wideCols: cols,
       wideRows: rows,
-      narrowCols: rest % 2 === 1 && index === rest - 1 ? (2 as const) : (1 as const),
+      narrowCols:
+        afterFeature % 2 === 1 && index === afterFeature - 1 ? (2 as const) : (1 as const),
     })),
   ];
 }
 
 /** The line icons a tile can show. */
 export type NeedIcon =
-  | "young"
-  | "walk"
-  | "play"
-  | "groom"
-  | "sleep"
-  | "travel"
-  | "eat"
-  | "wear"
-  | "climb"
-  | "litter"
-  | "paw";
+  "walk" | "play" | "groom" | "sleep" | "travel" | "eat" | "wear" | "climb" | "litter" | "paw";
 
 // First match wins, so "Travel Accessories" is travel and "Beds & Furniture" is sleep.
 const ICON_KEYWORDS: readonly [NeedIcon, readonly string[]][] = [
-  ["young", ["puppy", "puppies", "kitten"]],
   ["walk", ["walk", "lead", "harness", "collar"]],
   ["play", ["toy", "play", "enrich", "interactive"]],
   ["groom", ["groom", "brush", "care"]],
@@ -87,9 +78,10 @@ const ICON_KEYWORDS: readonly [NeedIcon, readonly string[]][] = [
  * collection gets a fitting icon without a code change. Unknown ones get a paw.
  */
 export function needIcon(title: string, handle: string): NeedIcon {
-  const words = `${title} ${handle}`.toLowerCase();
+  // Words are split on anything but a letter, so "Healthcare" isn't care and "display" isn't play.
+  const words = `${title} ${handle}`.toLowerCase().split(/[^a-z]+/);
   for (const [icon, keywords] of ICON_KEYWORDS) {
-    if (keywords.some((keyword) => words.includes(keyword))) return icon;
+    if (words.some((word) => keywords.some((keyword) => word.startsWith(keyword)))) return icon;
   }
   return "paw";
 }

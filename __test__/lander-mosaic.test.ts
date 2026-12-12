@@ -92,10 +92,14 @@ test("icons come from the words in a sub-collection's title and handle", () => {
   assert.equal(needIcon("Clothing & Accessories", "dog-clothing-accessories"), "wear");
   assert.equal(needIcon("Climbing & Scratching", "cat-climbing-scratching"), "climb");
   assert.equal(needIcon("Litter & Hygiene", "cat-litter-hygiene"), "litter");
-  assert.equal(needIcon("Puppy Essentials", "puppy-essentials"), "young");
-  assert.equal(needIcon("Kitten Starter Kit", "kitten-starter"), "young");
 });
 
 test("an unknown sub-collection gets a paw", () => {
   assert.equal(needIcon("Gifts", "dog-gifts"), "paw");
+  assert.equal(needIcon("Puppy Essentials", "puppy-essentials"), "paw");
+});
+
+test("keywords match whole words, not the middle of one", () => {
+  assert.equal(needIcon("Healthcare", "healthcare"), "paw");
+  assert.equal(needIcon("Display Stands", "display-stands"), "paw");
 });
