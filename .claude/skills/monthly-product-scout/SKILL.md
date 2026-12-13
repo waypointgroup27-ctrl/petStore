@@ -114,6 +114,7 @@ The owner wants them **one at a time** unless they ask for a batch. For each one
 - delivery time, or "not shown by Collective, check the import page"
 - reviews
 - why it fits, and the watch-outs (materials, photos, sizes, returns, safety specs, VAT if registered)
+- stock: "not shown until imported", unless it's already in the store (then give the variant counts)
 - then ask for a 1 to 5 rating, with a reason if they have one
 
 After each rating, add it to `ratings-log.md` with the lesson it teaches. Each month, show 1 or 2 deliberate
@@ -126,4 +127,10 @@ After each rating, add it to `ratings-log.md` with the lesson it teaches. Each m
 2. The owner imports the products they like with the Import button on the shelf cards. You can't import.
 3. Once they've imported, run the `onboard-imported-products` skill so the products get collection tags and show
    on the site.
-4. Changes to this skill are a repo change: commit them on a `docs/` or `chore/` branch, following ENGINEERING.md §3.
+4. **Check the stock.** The owner wants plenty of stock behind every product. Collective search doesn't show
+   stock, so check it right after import: query the imported products' variants (`inventoryQuantity`,
+   `inventoryItem.tracked`) with Admin GraphQL, following the connector's `references/inventory.md`. Flag any
+   variant under 20 units, and any product whose variants are mostly low. Suppliers sync stock to Collective, so
+   recheck monthly. Treat round, identical numbers across every variant (5,000 or 31,000 each) as a placeholder
+   rather than real stock, and say so.
+5. Changes to this skill are a repo change: commit them on a `docs/` or `chore/` branch, following ENGINEERING.md §3.

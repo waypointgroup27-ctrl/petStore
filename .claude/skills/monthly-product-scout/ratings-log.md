@@ -3,6 +3,16 @@
 The owner rates each product 1 to 5 on how well it fits the brand. Add each new session at the top. Never suggest
 a product listed here again.
 
+## December 2026, round 3 (13 December 2026, using the skill)
+
+| # | Collective ID | Product | Price | Margin | Score before showing | Rating | Lesson |
+| - | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 81205091 | PupClub Couture crossbody dog walking bag, sage vegan leather (5★ from 19) | £29.99 | 35% | 4.3 | **5** | A named boutique with strong reviews makes vegan leather fine; the material only counts against unbranded stock |
+| 2 | 179366942 | Fauna London solid-colour wool cocoon basket | £55.00 | 20% | 4.0 | **4** | A new maker with no reviews still scores well if the look and material are right. The owner added: make sure there's plenty of stock |
+
+Lanes with nothing worth showing: natural-bristle grooming brushes (no results), wool felt cat toys (generic only), raised
+cat bowls (MichanDirect, PawHaven and Unique Dog Shop, all below 3.5 except possibly the Unique Dog Shop flower bowls at 25%).
+
 ## December 2026 (first calibration, 13 December 2026)
 
 ### Round 1: one at a time
