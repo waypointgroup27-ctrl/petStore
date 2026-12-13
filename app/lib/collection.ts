@@ -5,12 +5,16 @@ import { COLLECTION_CARD_FRAGMENT } from "~/components/CollectionCard";
 import { PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
 import { COLLECTION_PRODUCT_COUNT_LIMIT, countProbedProducts } from "~/lib/collection-count";
 import { findCollectionFamily } from "~/lib/collection-family";
+import { landerShowsEveryProduct } from "~/lib/collection-page";
 import { MAIN_MENU_HANDLE } from "~/lib/menu";
 import { missingRecordResponse } from "~/lib/missing-record";
 import type { CachedStorefrontClient } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 
 export const COLLECTION_PAGE_SIZE = 24;
+
+/** How many of a lander's newest products its "New in" row shows: one row of five. */
+export const LANDER_NEW_IN_COUNT = 5;
 
 export const COLLECTION_QUERY = gql(
   `
@@ -21,6 +25,8 @@ export const COLLECTION_QUERY = gql(
       $sortKey: ProductCollectionSortKeys
       $reverse: Boolean
       $filters: [ProductFilter!]
+      $withNewest: Boolean!
+      $newestCount: Int!
     ) {
       shop {
         paymentSettings {
@@ -74,6 +80,13 @@ export const COLLECTION_QUERY = gql(
             hasNextPage
             endCursor
           }
+          nodes {
+            ...ProductCard
+          }
+        }
+        # A lander's "New in" row (Dogs, Cats).
+        newest: products(first: $newestCount, sortKey: CREATED, reverse: true)
+          @include(if: $withNewest) {
           nodes {
             ...ProductCard
           }
@@ -178,6 +191,10 @@ export async function loadCollectionPage({
   const url = new URL(request.url);
   const browse = parseCollectionParams(url.searchParams);
   const after = url.searchParams.get("after") || undefined;
+  // Only a page can be a lander, and only its short view shows the newest products. Whether
+  // it's a lander comes from the menu query, run alongside, so a plain collection page
+  // fetches them too and drops them here on the server.
+  const withNewest = withFamily && !landerShowsEveryProduct(url.searchParams);
 
   const variables: CollectionQueryVariables = {
     handle,
@@ -187,6 +204,8 @@ export async function loadCollectionPage({
       browse.filters.length > 0 ? (browse.filters as StorefrontApiProductFilter[]) : undefined,
     sortKey: browse.sortKey,
     reverse: browse.reverse || undefined,
+    withNewest,
+    newestCount: LANDER_NEW_IN_COUNT,
   };
 
   const [{ data, errors }, family] = await Promise.all([
@@ -196,13 +215,21 @@ export async function loadCollectionPage({
 
   if (!data?.collection) throw missingRecordResponse("Collection", errors, { after });
 
+  // Set on a lander's short view (Dogs, Cats without `?view=all`); null everywhere else,
+  // and when the lander has no products, so the page shows its "Nothing here yet" listing.
+  const newest =
+    family?.isParent && data.collection.newest?.nodes.length ? data.collection.newest.nodes : null;
+  const listing = data.collection.products;
+
   return {
     collection: data.collection,
-    products: data.collection.products.nodes,
-    availableFilters: data.collection.products.filters,
-    pageInfo: data.collection.products.pageInfo,
+    // The short view shows only `newest`, so the listing it fetched alongside stays here.
+    products: newest ? [] : listing.nodes,
+    availableFilters: newest ? [] : listing.filters,
+    pageInfo: newest ? { hasNextPage: false, endCursor: null } : listing.pageInfo,
     currencyCode: data.shop.paymentSettings.currencyCode,
     family,
+    newest,
     dataSearch: url.searchParams.toString(),
     origin: url.origin,
   };
