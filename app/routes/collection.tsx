@@ -19,10 +19,11 @@ import {
   Toolbar,
   useLoadMore,
 } from "~/components/CollectionBrowse";
-import { EmptyPanel } from "~/components/EmptyPanel";
+import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
 import { LANDER_SECTION_HEADING, LanderMosaic } from "~/components/LanderMosaic";
 import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
+import { hasActiveFilters, productGridTakesPriority } from "~/lib/collection-page";
 import { stockedMembers } from "~/lib/collection-family";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { allProductsLabel, landerHeading } from "~/lib/lander-mosaic";
@@ -319,7 +320,15 @@ function ProductGrid({
   );
 }
 
-function EmptyState({ collectionPath }: { collectionPath: string }) {
+function EmptyState({ collectionPath, filtered }: { collectionPath: string; filtered: boolean }) {
+  if (!filtered) {
+    // A collection with nothing in it yet (a lander tile can link to one).
+    return (
+      <EmptyPanel heading="Nothing here yet" actions={PET_ACTIONS}>
+        There are no products in this collection right now.
+      </EmptyPanel>
+    );
+  }
   return (
     <EmptyPanel
       heading="No products found"
@@ -333,13 +342,13 @@ function EmptyState({ collectionPath }: { collectionPath: string }) {
 function CollectionResults({
   loaderData,
   hasVisibleHeading = false,
-  mayTakePriority = true,
+  takesPriority,
 }: {
   loaderData: Route.ComponentProps["loaderData"];
   /** The page shows its own heading above the products, so skip the hidden one. */
   hasVisibleHeading?: boolean;
-  /** The first card may take the page's high-priority image. False when something above has it. */
-  mayTakePriority?: boolean;
+  /** The first card takes the page's one high-priority image (`productGridTakesPriority`). */
+  takesPriority: boolean;
 }) {
   const location = useLocation();
   const navigation = useNavigation();
@@ -374,12 +383,12 @@ function CollectionResults({
         className={`motion-safe:transition-opacity motion-safe:duration-150 ${isUpdating ? "opacity-60" : "opacity-100"}`}
       >
         {nodes.length > 0 ? (
-          <ProductGrid
-            products={nodes}
-            priorityFirst={mayTakePriority && !loaderData.collection.image}
-          />
+          <ProductGrid products={nodes} priorityFirst={takesPriority} />
         ) : (
-          <EmptyState collectionPath={collectionPath} />
+          <EmptyState
+            collectionPath={collectionPath}
+            filtered={hasActiveFilters(loaderData.dataSearch)}
+          />
         )}
       </div>
       <LoadMore
@@ -477,7 +486,11 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
               <CollectionResults
                 loaderData={loaderData}
                 hasVisibleHeading={isLander}
-                mayTakePriority={!isLander || !firstTileHasImage}
+                takesPriority={productGridTakesPriority({
+                  isLander,
+                  firstTileHasImage,
+                  collectionHasImage: Boolean(collection.image),
+                })}
               />
             </div>
           </div>
