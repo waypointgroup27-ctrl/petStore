@@ -47,6 +47,10 @@ This is in order of weight. The evidence is in `ratings-log.md`.
 
 Only show candidates that score **3.5 or above**. Hard floors (skip without showing):
 
+- **Out of stock, or low stock.** A product with 0 stock is rated 0 straight away (the Chow Bella bowl, 5★
+  from 86, still got 0). Collective search doesn't return stock, but the shelf card the owner sees does. So for
+  each one-product shelf, ask the owner to glance at the stock on the card, and warn them that made-to-order and
+  personalised products are the most likely to show 0.
 - Margin under 10% on Collective, or profit under £3 a sale.
 - TeemDrop: anything that isn't a gadget, delivery over 14 days, or UK shipping over 40% of the selling price.
 - Safety-critical products (wall-mounted, suction, car restraints, ramps) with no weight limit or

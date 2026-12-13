@@ -9,6 +9,7 @@ a product listed here again.
 | - | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 81205091 | PupClub Couture crossbody dog walking bag, sage vegan leather (5★ from 19) | £29.99 | 35% | 4.3 | **5** | A named boutique with strong reviews makes vegan leather fine; the material only counts against unbranded stock |
 | 2 | 179366942 | Fauna London solid-colour wool cocoon basket | £55.00 | 20% | 4.0 | **4** | A new maker with no reviews still scores well if the look and material are right. The owner added: make sure there's plenty of stock |
+| 3 | 165650443 | Chow Bella personalised "ear-free" cocker spaniel bowl (5★ from 86) | £44.99 | 20% | 4.25 | **0** | **Out of stock (0) means an automatic 0**, whatever the brand or reviews. The owner saw it on the Collective card |
 
 Lanes with nothing worth showing: natural-bristle grooming brushes (no results), wool felt cat toys (generic only), raised
 cat bowls (MichanDirect, PawHaven and Unique Dog Shop, all below 3.5 except possibly the Unique Dog Shop flower bowls at 25%).
