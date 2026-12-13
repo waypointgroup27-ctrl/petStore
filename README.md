@@ -30,6 +30,7 @@ To use a demo catalog instead of the real store, set `MOCK_SHOP=1` in `.env`.
 | --- | --- |
 | Homepage hero, featured collections, tiles, brand statement | Content › Metaobjects › **PAWVEN homepage** (entry `home`); tiles are **PAWVEN collection tile** entries |
 | Header mega menu | Content › Menus › `pawven-main-menu` (nested items become dropdown columns and collection sub-category pills) |
+| Dogs and Cats "What does your dog need?" page | The heading comes from the collection title, the line under it from the collection's description. The tiles are the collections listed under Dogs or Cats in `pawven-main-menu`, in menu order, empty ones included: the first is the big featured tile, and wide tiles in the last row show their description. Each tile's photo is the collection's image, else its first product's; a collection with neither shows a plain tile, so give empty collections an image |
 | Footer links | Menus `pawven-footer-shop` and `pawven-footer-help` |
 | Product descriptor, summary, key benefits, specs, FAQs | Product metafields in the `pawven` namespace (FAQs are **Product FAQ** metaobjects) |
 | About page, policies | Online Store › Pages (`/pages/:handle`) and Settings › Policies (`/policies/:handle`) |

@@ -104,6 +104,9 @@ export const COLLECTION_FAMILY_QUERY = gql(
             resource {
               ... on Collection {
                 ...CollectionCard
+                # The lander's featured and wide tiles show it; cut short so a long one can't
+                # stretch a tile.
+                description(truncateAt: 200)
                 # Only to count products: the loader turns these ids into a number.
                 productCountProbe: products(first: $countLimit) {
                   nodes {

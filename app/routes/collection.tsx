@@ -19,12 +19,14 @@ import {
   Toolbar,
   useLoadMore,
 } from "~/components/CollectionBrowse";
-import { CollectionCard } from "~/components/CollectionCard";
-import { EmptyPanel } from "~/components/EmptyPanel";
+import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
+import { LANDER_SECTION_HEADING, LanderMosaic } from "~/components/LanderMosaic";
 import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
+import { hasActiveFilters, productGridTakesPriority } from "~/lib/collection-page";
 import { stockedMembers } from "~/lib/collection-family";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
+import { allProductsLabel, landerHeading } from "~/lib/lander-mosaic";
 import { findMenuBranch, type NavItem } from "~/lib/menu";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { storefrontClientContext } from "~/lib/storefront";
@@ -245,99 +247,38 @@ function CollectionHeader({
   );
 }
 
-const SECTION_HEADING =
-  "font-heading text-on-surface text-[clamp(1.75rem,0.585rem_+_1.95vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em] text-balance";
-
-// The lander photo fills half the width from 48rem, the full width below.
-const LANDER_SIZES = "(min-width: 48rem) 50vw, 100vw";
-const LANDER_WIDTHS = [480, 768, 1024, 1440, 1920];
+const LANDER_HEADING_ID = "lander-heading";
+const ALL_PRODUCTS_ID = "all-products";
 
 /**
- * The top of a menu parent's page (Dogs, Cats): the title, description and category links
- * beside the collection's photo (Shopify admin › Products › Collections › the image).
+ * The top of a menu parent's page (Dogs, Cats): "What does your dog need?", the collection's
+ * description (Shopify admin › Products › Collections), and a link down to every product.
+ * The mosaic below it is the page's main content, so there's no photo here.
  */
-function LanderHero({
-  collection,
-  branch,
-  hiddenPaths,
-}: {
-  collection: CollectionData;
-  branch: MenuBranch;
-  hiddenPaths: ReadonlySet<string>;
-}) {
-  const image = collection.image;
+function LanderIntro({ collection, branch }: { collection: CollectionData; branch: MenuBranch }) {
   return (
-    <div // One column that may shrink below its content, so the scrolling category row can't
-      // stretch the page sideways at a large text size.
-      className={`bg-surface-secondary grid grid-cols-1 ${image ? "md:min-h-[28rem] md:grid-cols-2" : ""}`}
-    >
-      <div className="px-margin flex min-w-0 flex-col justify-center py-10 md:py-14">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 md:mb-8">
+      <div className="min-w-0">
         <Breadcrumb collection={collection} branch={branch} />
-        <h1 className="font-heading text-on-surface text-[clamp(2.5rem,1.6rem_+_3.6vw,4.5rem)] leading-none font-semibold tracking-[-0.035em] text-balance">
-          {collection.title}
+        <h1
+          id={LANDER_HEADING_ID}
+          className="font-heading text-on-surface text-[clamp(2.25rem,1.4rem_+_3vw,4rem)] leading-[1.02] font-semibold tracking-[-0.035em] text-balance"
+        >
+          {landerHeading(collection.handle, collection.title)}
         </h1>
         {collection.description ? (
-          <p className="text-on-surface-secondary mt-5 max-w-[38rem] text-lg leading-relaxed">
+          <p className="text-on-surface-secondary mt-3 max-w-[38rem] text-base leading-relaxed md:text-lg">
             {collection.description}
           </p>
         ) : null}
-        <SubCollectionLinks
-          branch={branch}
-          currentPath={`/collections/${collection.handle}`}
-          hiddenPaths={hiddenPaths}
-        />
       </div>
-      {image ? (
-        <div className="relative min-h-64 max-md:order-first">
-          <img
-            src={imageAtWidth(image.url, 1024, undefined, image)}
-            srcSet={imageSrcSet(image.url, LANDER_WIDTHS, undefined, image)}
-            sizes={LANDER_SIZES}
-            // Decorative beside the heading; admin alt text is used when there is some.
-            alt={image.altText ?? ""}
-            width={image.width ?? undefined}
-            height={image.height ?? undefined}
-            className="absolute inset-0 h-full w-full object-cover"
-            loading="eager"
-            fetchPriority="high"
-          />
-        </div>
-      ) : null}
+      <a
+        href={`#${ALL_PRODUCTS_ID}`}
+        className="text-on-surface inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+      >
+        {allProductsLabel(collection.handle, collection.title)}
+      </a>
     </div>
-  );
-}
-
-// Two tiles a row on phones, four from 48rem, inside the page width.
-const TILE_SIZES = "(min-width: 80rem) 19rem, (min-width: 48rem) 25vw, 50vw";
-
-/** The lander's sub-collections with products, as photo tiles. */
-function CategoryTiles({
-  members,
-}: {
-  members: ReturnType<typeof stockedMembers<CollectionData["image"]>>;
-}) {
-  return (
-    <section aria-labelledby="categories-heading" className="mb-16 md:mb-24">
-      <h2 id="categories-heading" className={`${SECTION_HEADING} mb-6 md:mb-9`}>
-        Shop by category
-      </h2>
-      <ul role="list" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-        {members.map((member) => (
-          <li key={member.handle}>
-            <CollectionCard
-              collection={{
-                handle: member.handle,
-                title: member.title,
-                image: member.image,
-                products: { nodes: [] },
-              }}
-              productCount={member.productCount}
-              sizes={TILE_SIZES}
-            />
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -379,7 +320,15 @@ function ProductGrid({
   );
 }
 
-function EmptyState({ collectionPath }: { collectionPath: string }) {
+function EmptyState({ collectionPath, filtered }: { collectionPath: string; filtered: boolean }) {
+  if (!filtered) {
+    // A collection with nothing in it yet (a lander tile can link to one).
+    return (
+      <EmptyPanel heading="Nothing here yet" actions={PET_ACTIONS}>
+        There are no products in this collection right now.
+      </EmptyPanel>
+    );
+  }
   return (
     <EmptyPanel
       heading="No products found"
@@ -393,10 +342,13 @@ function EmptyState({ collectionPath }: { collectionPath: string }) {
 function CollectionResults({
   loaderData,
   hasVisibleHeading = false,
+  takesPriority,
 }: {
   loaderData: Route.ComponentProps["loaderData"];
   /** The page shows its own heading above the products, so skip the hidden one. */
   hasVisibleHeading?: boolean;
+  /** The first card takes the page's one high-priority image (`productGridTakesPriority`). */
+  takesPriority: boolean;
 }) {
   const location = useLocation();
   const navigation = useNavigation();
@@ -431,9 +383,12 @@ function CollectionResults({
         className={`motion-safe:transition-opacity motion-safe:duration-150 ${isUpdating ? "opacity-60" : "opacity-100"}`}
       >
         {nodes.length > 0 ? (
-          <ProductGrid products={nodes} priorityFirst={!loaderData.collection.image} />
+          <ProductGrid products={nodes} priorityFirst={takesPriority} />
         ) : (
-          <EmptyState collectionPath={collectionPath} />
+          <EmptyState
+            collectionPath={collectionPath}
+            filtered={hasActiveFilters(loaderData.dataSearch)}
+          />
         )}
       </div>
       <LoadMore
@@ -466,7 +421,12 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
       .filter((member) => !stocked.includes(member))
       .map((member) => `/collections/${member.handle}`),
   );
-  const isLander = Boolean(family?.isParent) && stocked.length > 0;
+  // The lander's mosaic shows every sub-collection in the menu, empty ones too (the owner's
+  // choice, so the grid stays whole while the catalogue grows).
+  const mosaicMembers = family?.isParent ? family.members : [];
+  const isLander = mosaicMembers.length > 0;
+  // The page's one high-priority image: the first tile's photo, else the first product card's.
+  const firstTileHasImage = Boolean(mosaicMembers[0]?.image);
   return (
     <CollectionProvider
       data={{ handle: loaderData.collection.handle, dataSearch: loaderData.dataSearch }}
@@ -489,15 +449,21 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
       <CollectionViewedTracker collection={loaderData.collection} />
       <main className="flex-1" id="main-content" tabIndex={-1}>
         <BreadcrumbJsonLd collection={collection} origin={loaderData.origin} branch={branch} />
-        {isLander ? (
-          <LanderHero collection={collection} branch={branch} hiddenPaths={hiddenPaths} />
-        ) : null}
         <div className="max-w-page px-margin mx-auto w-full py-8 md:py-12">
           {isLander ? (
             <>
-              <CategoryTiles members={stocked} />
-              <h2 className={`${SECTION_HEADING} mb-6 md:mb-9`}>
-                All {collection.title.toLowerCase()}
+              <LanderIntro collection={collection} branch={branch} />
+              <LanderMosaic
+                members={mosaicMembers}
+                priorityFirst={firstTileHasImage}
+                labelledBy={LANDER_HEADING_ID}
+              />
+              <h2
+                id={ALL_PRODUCTS_ID}
+                // Clear the sticky header when the intro's link jumps here.
+                className={`${LANDER_SECTION_HEADING} mb-6 scroll-mt-24 md:mb-9`}
+              >
+                {allProductsLabel(collection.handle, collection.title)}
               </h2>
             </>
           ) : (
@@ -517,7 +483,15 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
               </div>
             </aside>
             <div>
-              <CollectionResults loaderData={loaderData} hasVisibleHeading={isLander} />
+              <CollectionResults
+                loaderData={loaderData}
+                hasVisibleHeading={isLander}
+                takesPriority={productGridTakesPriority({
+                  isLander,
+                  firstTileHasImage,
+                  collectionHasImage: Boolean(collection.image),
+                })}
+              />
             </div>
           </div>
         </div>
