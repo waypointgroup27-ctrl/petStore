@@ -1,0 +1,129 @@
+---
+name: monthly-product-scout
+description: Find new products for Skye & Yogi to sell, from Shopify Collective (first choice) and TeemDrop (gadgets only). Scores candidates against the owner's taste, calibrated from their own 1-5 ratings, and presents them with price, margin, profit, delivery time and images for the owner to rate. Use this for the monthly product review, or whenever the owner asks to find, source, scout or suggest products, look at Collective or TeemDrop, fill a category from the product research sheet, or asks "what should we sell", even if they don't say "scout".
+---
+
+# Monthly product scout
+
+Every month or so the owner reviews new products to add to Skye & Yogi, a premium dogs-and-cats lifestyle shop
+("A better everyday for pets"; clay palette, DM Sans and Figtree, Two doors homepage, Dogs and Cats landers).
+This skill finds candidates, scores them the way the owner does, shows them for rating, and records the ratings
+so the scoring keeps getting more accurate.
+
+Read `ratings-log.md` before you start. It holds every past rating and the lessons drawn from them. Never
+suggest a product that's already been rated, imported or rejected.
+
+## 1. What the owner wants (from their ratings)
+
+This is in order of weight. The evidence is in `ratings-log.md`.
+
+1. **A real brand that's premium or well made comes first, ahead of margin.** Named UK or European makers
+   (Ralph & Co, The Artisan Dog Co, Swish Dogs, CAT JOY, Chow Bella, Country Barn, Duke and Milo, Hounds of
+   Eden) have all scored 4 or 5, even at a 15% margin. The owner says: "if it's a bit low on the margin side
+   it's okay as long as the products are good."
+2. **Natural materials and a look that sits in a home.** Leather, tweed, herringbone, bouclé, sherpa,
+   lambswool, ceramic, kraft card. Muted and earthy colours suit the clay palette best. A bright, playful
+   print from a good UK boutique costs about one point (Pup Chic's otter-print harness scored 4), so it
+   isn't a deal-breaker.
+3. **Unbranded factory stock scores low, however pretty or profitable.** TeemDrop's soft goods and furniture
+   scored 2 to 2.5: a "soft leather" harness that was probably PU, at 58% margin, and good-looking wooden wall
+   shelves at 52%. Watch for another brand's logo in the photos, vague materials, blank descriptions or
+   missing safety specs. Each is a red flag.
+4. **TeemDrop gadgets are the one exception, and only middling.** The stainless wireless fountain scored 4 and
+   the electric paw cleaner 3.5. Only consider TeemDrop for electronics and gadgets with a strong demo, and
+   only when Collective has nothing comparable.
+5. **Social proof helps.** Prefer products with reviews (for example the Balmoral collar, 4.6★ from 17, or
+   Chow Bella, 5★ from 11). A product with no reviews can still pass if the brand is strong.
+
+### Score each candidate (out of 5) before showing it
+
+| Factor | Weight | 5 looks like | 1 looks like |
+| --- | --- | --- | --- |
+| Brand and quality | 40% | A named UK or EU maker, handmade, real materials | Unbranded, another brand's logo in photos, vague materials |
+| Look and palette | 20% | Natural, muted, earthy; looks good in a styled room | Neon, cartoonish, plastic-looking |
+| On the research sheet | 15% | A category and angle the owner listed | Off-list, no demo angle |
+| Commercials | 15% | 40%, or £15+ profit, UK dispatch | Under 10%, or under £3 profit; 2+ weeks to arrive |
+| Proof and photos | 10% | Reviews, lifestyle shots we can use | No reviews, factory white-background shots only |
+
+Only show candidates that score **3.5 or above**. Hard floors (skip without showing):
+
+- Margin under 10% on Collective, or profit under £3 a sale.
+- TeemDrop: anything that isn't a gadget, delivery over 14 days, or UK shipping over 40% of the selling price.
+- Safety-critical products (wall-mounted, suction, car restraints, ramps) with no weight limit or
+  fixing spec in the listing.
+- Medical or safety claims the listing can't back up (ENGINEERING.md §8, "Claims").
+
+Rules of the shop:
+
+- Never more than 2 products from one supplier in a batch of 10, unless the owner asks.
+- Prefer Collective suppliers already in the store, or the ones the owner rated highly. List new suppliers by name.
+
+## 2. Where to look
+
+The owner's research sheet lists the categories and their preferred suppliers. Ask for it if it isn't in the
+conversation. Its categories: interactive cat toys, premium dog harnesses, grooming, enrichment feeders,
+orthopaedic beds, cat fountains, cat furniture, window perches, litter, cat carriers, automatic feeders, walking
+accessories, car travel, dog clothing, cooling, home and containment, pet cameras, pet hair cleaning, paw
+cleaning, ramps, blankets, trackers.
+
+Fill the categories the store is thinnest in first. The cat side has been weaker. Check the live store
+(Admin GraphQL, products by tag) before searching.
+
+### Shopify Collective (first choice)
+
+Use the Shopify connector's `search-collective-product-candidates`, then `show-collective-products`.
+
+- One initial call per batch, with up to 3 lanes of concrete 2–5 word product nouns ("ceramic dog bowl",
+  "herringbone dog collar"). Allow one correction only if the whole batch is off-brief. You get 4 queries in total.
+- Search with material and brand words ("leather", "handmade", "herringbone", or a supplier's name) to pull up
+  the UK makers.
+- The candidate search returns price, margin %, rating and whether a product is already `IMPORTED`. It doesn't
+  return supplier delivery times or shipping rates: the owner checks those on the import page. Say so every time.
+- Products can only be shown through the shelf (`show-collective-products`), never as your own list, table or
+  cards. To show one at a time, render a one-product shelf, then add your notes in prose.
+- Profit on Collective = price × margin % − card fees (about 2% + 20p). The supplier's own shipping rate is
+  charged at checkout, so shipping doesn't come out of the margin.
+- If the connector asks you to sign in again, tell the owner to reconnect Shopify in their claude.ai connector
+  settings. The Collective app in admin (`/apps/merchant-to-merchant`) runs in a cross-origin frame, so you
+  can't read it with browser scripting.
+
+### TeemDrop (gadgets only)
+
+The owner keeps TeemDrop signed in, in the browser panel (`seller.teemdrop.com`). Its seller API works from
+inside that tab with the page's own session. Build the headers from `localStorage.token`, and **never print the
+token, return it from an evaluate call, or write it anywhere**. The full method is in `teemdrop-api.md`.
+
+- Search: `POST /gateway/product/productSeach/searchProduct`
+- Detail: `POST /gateway/product/productSeach/getProductDetail` with `{id}`
+- UK shipping quote: `POST /gateway/logistics/estimate/route/price-range` with `countryCode: "GB"`
+- Prices are in US dollars. Convert at a stated rate (about $1 = £0.79 in December 2026; check it), and show
+  your workings.
+- Delivery time = processing (1–3 days) + the line's quoted range (usually 6–10 days, or 4–6 on
+  "Yun-Clothing Link").
+- Bulky items cost £25–45 to ship to the UK, which kills the margin. Don't source beds, cat trees, stairs or
+  carriers from TeemDrop.
+
+## 3. How to present products
+
+The owner wants them **one at a time** unless they ask for a batch. For each one, give:
+
+- images (TeemDrop: render a card with `html_render`, using the gallery and variant images with
+  `referrerpolicy="no-referrer"`; Collective: a one-product shelf)
+- the supplier and whether it's a brand the owner has already rated
+- price, margin %, profit per sale after card fees, and a suggested price for TeemDrop items
+- delivery time, or "not shown by Collective, check the import page"
+- reviews
+- why it fits, and the watch-outs (materials, photos, sizes, returns, safety specs, VAT if registered)
+- then ask for a 1 to 5 rating, with a reason if they have one
+
+After each rating, add it to `ratings-log.md` with the lesson it teaches. Each month, show 1 or 2 deliberate
+"test" products that probe something the log hasn't settled yet. Say what each test is for.
+
+## 4. After the review
+
+1. Add the session's ratings to `ratings-log.md`, and adjust the weights in §1 if the new ratings disagree with them.
+   Note what changed and why.
+2. The owner imports the products they like with the Import button on the shelf cards. You can't import.
+3. Once they've imported, run the `onboard-imported-products` skill so the products get collection tags and show
+   on the site.
+4. Changes to this skill are a repo change: commit them on a `docs/` or `chore/` branch, following ENGINEERING.md §3.

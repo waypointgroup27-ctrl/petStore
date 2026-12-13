@@ -460,8 +460,8 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 
 ## 10. Skills and agents
 
-Only `verify-ui` and `onboard-imported-products` ship with this repo (`.claude/skills/`). The rest are Claude Code
-skills installed on the owner's machine. If one isn't available to you, follow the same steps by hand and say so in the PR.
+Only `verify-ui`, `onboard-imported-products` and `monthly-product-scout` ship with this repo (`.claude/skills/`).
+The rest are Claude Code skills installed on the owner's machine. If one isn't available to you, follow the same steps by hand and say so in the PR.
 
 | When you are… | Invoke |
 | --- | --- |
@@ -476,6 +476,7 @@ skills installed on the owner's machine. If one isn't available to you, follow t
 | Editing GitHub Actions | `github-actions-generator` |
 | Storefront API or Admin API work | the Shopify AI Toolkit / Shopify connector skills (see `AGENTS.md`) |
 | New Collective imports need to show on the site | project skill `onboard-imported-products` |
+| The monthly product review, or finding products to sell (Collective, TeemDrop) | project skill `monthly-product-scout` |
 | Shipping a branch end to end | the owner types `/ship` (an agent can't start it) |
 
 **Subagents.** Use 2–4 in parallel when the work splits cleanly:
