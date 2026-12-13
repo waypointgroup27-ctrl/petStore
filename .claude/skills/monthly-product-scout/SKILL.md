@@ -96,7 +96,7 @@ token, return it from an evaluate call, or write it anywhere**. The full method 
 - Search: `POST /gateway/product/productSeach/searchProduct`
 - Detail: `POST /gateway/product/productSeach/getProductDetail` with `{id}`
 - UK shipping quote: `POST /gateway/logistics/estimate/route/price-range` with `countryCode: "GB"`
-- Prices are in US dollars. Convert at a stated rate (about $1 = £0.79 in December 2026; check it), and show
+- Prices are in US dollars. Convert at a stated rate (about 1 US dollar = £0.79 in December 2026; check it), and show
   your workings.
 - Delivery time = processing (1–3 days) + the line's quoted range (usually 6–10 days, or 4–6 on
   "Yun-Clothing Link").
