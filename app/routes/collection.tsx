@@ -1,6 +1,6 @@
 import { AnalyticsEvent, getSortByValue } from "@shopify/hydrogen";
 import { CollectionProvider } from "@shopify/hydrogen/react";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import {
   Link,
   useLocation,
@@ -25,6 +25,8 @@ import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
 import {
   hasActiveFilters,
+  keepLanderListing,
+  LANDER_LISTING_FIELD,
   landerListingPath,
   productGridTakesPriority,
 } from "~/lib/collection-page";
@@ -48,6 +50,13 @@ export function meta({ data, matches }: Route.MetaArgs) {
     collection.seo?.description ||
     collection.description ||
     `Shop ${collection.title} at ${shopName}.`;
+  // A lander's full listing (`?view=all`) is a different page from its mosaic: name it so.
+  if (data.family?.isParent && !data.newest) {
+    return [
+      { title: formatPageTitle(allProductsLabel(collection.handle, collection.title), shopName) },
+      { name: "description", content: description.slice(0, 160) },
+    ];
+  }
   return [
     { title: collection.seo?.title || formatPageTitle(collection.title, shopName) },
     { name: "description", content: description.slice(0, 160) },
@@ -392,6 +401,7 @@ function CollectionResults({
   hasVisibleHeading = false,
   takesPriority,
   listingPath,
+  extraHiddenInputs,
 }: {
   loaderData: Route.ComponentProps["loaderData"];
   /** The page shows its own heading above the products, so skip the hidden one. */
@@ -400,6 +410,8 @@ function CollectionResults({
   takesPriority: boolean;
   /** Where "Clear all" goes: the collection, or a lander's `?view=all` listing. */
   listingPath: string;
+  /** Hidden fields the sort and filter forms submit too (a lander's `view=all`). */
+  extraHiddenInputs?: ReactNode;
 }) {
   const location = useLocation();
   const navigation = useNavigation();
@@ -422,6 +434,7 @@ function CollectionResults({
         countText={countText(nodes.length)}
         sortOptions={COLLECTION_SORT_OPTIONS}
         defaultSortValue={defaultSortValue}
+        extraHiddenInputs={extraHiddenInputs}
       />
       <ActiveFilterChips
         basePath={listingPath}
@@ -455,6 +468,7 @@ function CollectionResults({
       <FilterDrawer
         availableFilters={loaderData.availableFilters}
         currencyCode={loaderData.currencyCode}
+        extraHiddenInputs={extraHiddenInputs}
       />
     </>
   );
@@ -481,6 +495,9 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
   // The loader sends the newest products only for a lander's short view; `?view=all`, a
   // filter or a sort shows the full listing instead.
   const newest = isLander ? loaderData.newest : null;
+  const listingHiddenInputs = isLander ? (
+    <input type="hidden" {...LANDER_LISTING_FIELD} />
+  ) : undefined;
   const takesPriority = productGridTakesPriority({
     isLander,
     firstTileHasImage,
@@ -491,8 +508,9 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
       data={{ handle: loaderData.collection.handle, dataSearch: loaderData.dataSearch }}
       urlSearch={searchParams.toString()}
       onChange={(search) => {
+        const changed = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
         const nextParams = withoutNewsletterOutcome(
-          new URLSearchParams(search.startsWith("?") ? search.slice(1) : search),
+          isLander ? keepLanderListing(changed) : changed,
         );
         nextParams.delete("after");
         const nextSearch = nextParams.toString();
@@ -543,6 +561,7 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
                   <FacetForm
                     availableFilters={loaderData.availableFilters}
                     currencyCode={loaderData.currencyCode}
+                    extraHiddenInputs={listingHiddenInputs}
                   />
                 </div>
               </aside>
@@ -551,6 +570,7 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
                   loaderData={loaderData}
                   hasVisibleHeading={isLander}
                   takesPriority={takesPriority}
+                  extraHiddenInputs={listingHiddenInputs}
                   listingPath={
                     isLander
                       ? landerListingPath(collection.handle)

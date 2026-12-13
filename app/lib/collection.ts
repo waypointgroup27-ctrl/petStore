@@ -215,21 +215,21 @@ export async function loadCollectionPage({
 
   if (!data?.collection) throw missingRecordResponse("Collection", errors, { after });
 
+  // Set on a lander's short view (Dogs, Cats without `?view=all`); null everywhere else,
+  // and when the lander has no products, so the page shows its "Nothing here yet" listing.
+  const newest =
+    family?.isParent && data.collection.newest?.nodes.length ? data.collection.newest.nodes : null;
+  const listing = data.collection.products;
+
   return {
     collection: data.collection,
-    products: data.collection.products.nodes,
-    availableFilters: data.collection.products.filters,
-    pageInfo: data.collection.products.pageInfo,
+    // The short view shows only `newest`, so the listing it fetched alongside stays here.
+    products: newest ? [] : listing.nodes,
+    availableFilters: newest ? [] : listing.filters,
+    pageInfo: newest ? { hasNextPage: false, endCursor: null } : listing.pageInfo,
     currencyCode: data.shop.paymentSettings.currencyCode,
     family,
-    /**
-     * Set on a lander's short view (Dogs, Cats without `?view=all`); null everywhere else,
-     * and when the lander has no products, so the page shows its "Nothing here yet" listing.
-     */
-    newest:
-      family?.isParent && data.collection.newest?.nodes.length
-        ? data.collection.newest.nodes
-        : null,
+    newest,
     dataSearch: url.searchParams.toString(),
     origin: url.origin,
   };

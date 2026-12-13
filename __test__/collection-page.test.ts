@@ -5,6 +5,7 @@ import test from "node:test";
 
 import {
   hasActiveFilters,
+  keepLanderListing,
   landerListingPath,
   landerShowsEveryProduct,
   productGridTakesPriority,
@@ -84,4 +85,14 @@ test("a lander's full listing is its own collection with ?view=all, which shows 
   const path = landerListingPath("dogs");
   assert.equal(path, "/collections/dogs?view=all");
   assert.equal(landerShowsEveryProduct(new URL(path, "https://example.com").searchParams), true);
+});
+
+test("regression: picking the default sort on a lander's listing keeps the listing", () => {
+  // Hydrogen drops sort_by for the default sort, which left an empty search: the short view.
+  const next = keepLanderListing(new URLSearchParams(""));
+  assert.equal(landerShowsEveryProduct(next), true);
+  assert.equal(
+    keepLanderListing(new URLSearchParams("view=all&sort_by=price-ascending")).toString(),
+    "view=all&sort_by=price-ascending",
+  );
 });
