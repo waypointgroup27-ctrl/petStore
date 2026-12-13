@@ -20,7 +20,7 @@ export type MosaicTileLayout = {
   narrowCols: 1 | 2;
 };
 
-type Span = { cols: 1 | 2 | 3 | 5; rows: 1 | 2 };
+type Span = { cols: MosaicTileLayout["wideCols"]; rows: MosaicTileLayout["wideRows"] };
 
 /** The tiles beside the feature's 2×2 block: three columns by two rows, filled with no gap. */
 function blockSpans(count: number): Span[] {
@@ -58,7 +58,10 @@ function blockSpans(count: number): Span[] {
   }
 }
 
-/** A last row of 1 to 4 tiles below the block, widened to fill five columns. */
+/**
+ * A last row of 1 to 4 tiles below the block, widened to fill five columns. The last tiles
+ * widen, so the menu's final entries (Older, Gifts) become the wide dark and cream tiles.
+ */
 const LAST_ROW_SPANS: Record<number, Span[]> = {
   1: [{ cols: 5, rows: 1 }],
   2: [
@@ -66,15 +69,15 @@ const LAST_ROW_SPANS: Record<number, Span[]> = {
     { cols: 3, rows: 1 },
   ],
   3: [
-    { cols: 2, rows: 1 },
-    { cols: 2, rows: 1 },
     { cols: 1, rows: 1 },
+    { cols: 2, rows: 1 },
+    { cols: 2, rows: 1 },
   ],
   4: [
+    { cols: 1, rows: 1 },
+    { cols: 1, rows: 1 },
+    { cols: 1, rows: 1 },
     { cols: 2, rows: 1 },
-    { cols: 1, rows: 1 },
-    { cols: 1, rows: 1 },
-    { cols: 1, rows: 1 },
   ],
 };
 
@@ -115,24 +118,19 @@ export function mosaicLayout(count: number): MosaicTileLayout[] {
   return [{ tone: "feature", wideCols: 2, wideRows: 2, narrowCols: 2 }, ...tiles];
 }
 
-/** "dog" for "Dogs" and "cat" for "Cats"; null for any title that isn't one plural word. */
-function petNoun(title: string): string | null {
-  const match = /^([A-Za-z]+)s$/.exec(title.trim());
-  return match?.[1] ? match[1].toLowerCase() : null;
-}
+// The landers that are about one pet, by collection handle. Any other lander (Home & Living)
+// keeps its own title, so a new menu parent never gets a made-up question.
+const PET_NOUNS: Readonly<Record<string, string>> = { dogs: "dog", cats: "cat" };
 
-/**
- * The lander's heading: "What does your dog need?" for a one-word plural title such as
- * "Dogs" or "Cats". Any other title (such as "Home & Living") is used as it is.
- */
-export function landerHeading(title: string): string {
-  const noun = petNoun(title);
+/** The lander's heading: "What does your dog need?" on Dogs and Cats, else the title. */
+export function landerHeading(handle: string, title: string): string {
+  const noun = PET_NOUNS[handle];
   return noun ? `What does your ${noun} need?` : title;
 }
 
-/** The link down to the full grid: "All dog products", or "All home & living products". */
-export function allProductsLabel(title: string): string {
-  return `All ${petNoun(title) ?? title.toLowerCase()} products`;
+/** The products heading and the link to it: "All dog products", or "All home & living products". */
+export function allProductsLabel(handle: string, title: string): string {
+  return `All ${PET_NOUNS[handle] ?? title.toLowerCase()} products`;
 }
 
 /** The line icons a tile can show. */

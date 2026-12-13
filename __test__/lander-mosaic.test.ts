@@ -93,6 +93,18 @@ test("nine tiles: the feature, six beside it, then a dark and a cream wide tile"
   );
 });
 
+test("ten tiles (Puppy, seven needs, Older, Gifts): the last two are the wide dark and cream tiles", () => {
+  const layout = mosaicLayout(10);
+  assert.deepEqual(
+    layout.slice(7).map((tile) => [tile.tone, tile.wideCols]),
+    [
+      ["small", 1],
+      ["dark", 2],
+      ["light", 2],
+    ],
+  );
+});
+
 test("wide tiles alternate dark and cream; one-column tiles stay small", () => {
   for (let count = 1; count <= 20; count++) {
     const wide = mosaicLayout(count).filter(
@@ -106,15 +118,17 @@ test("wide tiles alternate dark and cream; one-column tiles stay small", () => {
   }
 });
 
-test("the heading asks about the pet for a one-word plural title", () => {
-  assert.equal(landerHeading("Dogs"), "What does your dog need?");
-  assert.equal(landerHeading("Cats"), "What does your cat need?");
-  assert.equal(landerHeading("Home & Living"), "Home & Living");
+test("the heading asks about the pet on Dogs and Cats only", () => {
+  assert.equal(landerHeading("dogs", "Dogs"), "What does your dog need?");
+  assert.equal(landerHeading("cats", "Cats"), "What does your cat need?");
+  assert.equal(landerHeading("home-living", "Home & Living"), "Home & Living");
+  // A plural title on another lander isn't mistaken for a pet.
+  assert.equal(landerHeading("accessories", "Accessories"), "Accessories");
 });
 
 test("the all-products link names the pet in the singular", () => {
-  assert.equal(allProductsLabel("Dogs"), "All dog products");
-  assert.equal(allProductsLabel("Home & Living"), "All home & living products");
+  assert.equal(allProductsLabel("dogs", "Dogs"), "All dog products");
+  assert.equal(allProductsLabel("home-living", "Home & Living"), "All home & living products");
 });
 
 test("icons come from the words in a sub-collection's title and handle", () => {

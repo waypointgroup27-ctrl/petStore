@@ -263,17 +263,19 @@ function LanderIntro({ collection, branch }: { collection: CollectionData; branc
           id={LANDER_HEADING_ID}
           className="font-heading text-on-surface text-[clamp(2.25rem,1.4rem_+_3vw,4rem)] leading-[1.02] font-semibold tracking-[-0.035em] text-balance"
         >
-          {landerHeading(collection.title)}
+          {landerHeading(collection.handle, collection.title)}
         </h1>
-        <p className="text-on-surface-secondary mt-3 max-w-[38rem] text-base leading-relaxed md:text-lg">
-          {collection.description || "Pick a need to see everything for it."}
-        </p>
+        {collection.description ? (
+          <p className="text-on-surface-secondary mt-3 max-w-[38rem] text-base leading-relaxed md:text-lg">
+            {collection.description}
+          </p>
+        ) : null}
       </div>
       <a
         href={`#${ALL_PRODUCTS_ID}`}
         className="text-on-surface inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
       >
-        {allProductsLabel(collection.title)}
+        {allProductsLabel(collection.handle, collection.title)}
       </a>
     </div>
   );
@@ -452,7 +454,7 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
                 // Clear the sticky header when the intro's link jumps here.
                 className={`${LANDER_SECTION_HEADING} mb-6 scroll-mt-24 md:mb-9`}
               >
-                All {collection.title.toLowerCase()}
+                {allProductsLabel(collection.handle, collection.title)}
               </h2>
             </>
           ) : (
