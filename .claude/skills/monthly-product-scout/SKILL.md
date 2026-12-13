@@ -62,7 +62,13 @@ Only show candidates that score **3.5 or above**. Hard floors (skip without show
 Rules of the shop:
 
 - Never more than 2 products from one supplier in a batch of 10, unless the owner asks.
-- Prefer Collective suppliers already in the store, or the ones the owner rated highly. List new suppliers by name.
+- **Only suppliers named on the owner's research sheet, and never MichanDirect** (owner, 13 December 2026). On
+  Collective that means Ralph & Co, The Artisan Dog Co, Baker & Bray, Pup Chic Boutique, BTactical, PupClub Couture,
+  Cat Joy, Findsworth, Dofos Pet Centre, Massive Discounts, Fido's Trails, Hugo and Ted, Pets Raw, Pawpaw of London
+  (the sheet also spells it "Pawdaw"), Vitrax and Bow Wow London. Search with the supplier's name in the query (for
+  example "Ralph & Co dog bed") and drop every candidate whose vendor isn't on this list. Before suggesting a new
+  supplier, ask the owner to add it to the sheet. If the owner shares a newer sheet, read the list from that instead.
+- TeemDrop remains the source for gadgets, as §1 says.
 
 ## 2. Where to look
 
