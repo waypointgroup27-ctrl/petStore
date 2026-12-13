@@ -3,6 +3,19 @@
 The owner rates each product 1 to 5 on how well it fits the brand. Add each new session at the top. Never suggest
 a product listed here again.
 
+## Imported 13 December 2026
+
+Kept and live (14), all tagged: Ralph & Co Balmoral collar, Balmoral lead, Chatsworth bed and Kensington bed; Artisan
+Dog Co herringbone bed (made to order, no stock count) and herringbone blanket; Chow Bella large bowls; Country Barn
+Rich Earth set; Duke and Milo Branni collar; Hounds of Eden Tealing collar and Oak Forest harness; Swish Dogs Luxe
+coat (hunter green); PupClub Couture walking bag; BarkPack.
+
+Imported, then deleted because total stock was under 10 (owner's rule): CAT JOY Mews, Lounge and Penthouse (0 each),
+Pup Chic Alfresco lead (0), Hounds of Eden leopard towel (3), Fauna London cocoon basket (3), Pup Chic Otterly
+harness (4). They can be suggested again if they restock.
+
+Not imported: Ralph & Co Cotswold bed (8 in stock).
+
 ## December 2026, round 3 (13 December 2026, using the skill)
 
 | # | Collective ID | Product | Price | Margin | Score before showing | Rating | Lesson |

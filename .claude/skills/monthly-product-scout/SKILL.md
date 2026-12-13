@@ -130,13 +130,23 @@ After each rating, add it to `ratings-log.md` with the lesson it teaches. Each m
 
 1. Add the session's ratings to `ratings-log.md`, and adjust the weights in §1 if the new ratings disagree with them.
    Note what changed and why.
-2. The owner imports the products they like with the Import button on the shelf cards. You can't import.
-3. Once they've imported, run the `onboard-imported-products` skill so the products get collection tags and show
+2. **Import.** The owner imports with the Import button on the shelf cards. When the owner asks you to import, do
+   it in their signed-in admin tab: open
+   `admin.shopify.com/store/<store>/apps/merchant-to-merchant/discovery/brand/<supplierShopifyShopId>/products/<shopifyProductId>`
+   (both IDs come back from the candidate search), wait for the "Import product" button, then click it. The browser
+   panel must be visible: the button only responds when the tab is drawing frames. Wait about 8 seconds before you
+   open the next page, or the import is cancelled. Check each import with Admin GraphQL (products created since
+   you started). Never recreate a Collective product with product-creation tools.
+3. **The stock rule (owner, 13 December 2026).** A product's **total** stock must be at least 10. Don't import it if
+   the card shows under 10; if one gets through, delete it after asking (`productDelete`). One or two low sizes are
+   fine when the other sizes are well stocked. Never remove products that were already live because of stock.
+   Made-to-order products don't track stock (Shopify shows 0 and `tracked: false`). Keep those.
+4. Once they've imported, run the `onboard-imported-products` skill so the products get collection tags and show
    on the site.
-4. **Check the stock.** The owner wants plenty of stock behind every product. Collective search doesn't show
+5. **Check the stock.** The owner wants plenty of stock behind every product. Collective search doesn't show
    stock, so check it right after import: query the imported products' variants (`inventoryQuantity`,
-   `inventoryItem.tracked`) with Admin GraphQL, following the connector's `references/inventory.md`. Flag any
-   variant under 20 units, and any product whose variants are mostly low. Suppliers sync stock to Collective, so
+   `inventoryItem.tracked`) with Admin GraphQL, following the connector's `references/inventory.md`. Apply the stock rule in step 3: a product total under
+   10 goes, while one or two low sizes are fine. Suppliers sync stock to Collective, so
    recheck monthly. Treat round, identical numbers across every variant (5,000 or 31,000 each) as a placeholder
    rather than real stock, and say so.
-5. Changes to this skill are a repo change: commit them on a `docs/` or `chore/` branch, following ENGINEERING.md §3.
+6. Changes to this skill are a repo change: commit them on a `docs/` or `chore/` branch, following ENGINEERING.md §3.
