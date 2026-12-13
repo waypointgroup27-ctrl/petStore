@@ -128,6 +128,12 @@ export function landerHeading(handle: string, title: string): string {
   return noun ? `What does your ${noun} need?` : title;
 }
 
+/** The heading over a lander's newest products: "New in for dogs", or plain "New in". */
+export function newInHeading(handle: string): string {
+  const noun = PET_NOUNS[handle];
+  return noun ? `New in for ${noun}s` : "New in";
+}
+
 /** The products heading and the link to it: "All dog products", or "All home & living products". */
 export function allProductsLabel(handle: string, title: string): string {
   return `All ${PET_NOUNS[handle] ?? title.toLowerCase()} products`;

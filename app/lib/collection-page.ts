@@ -21,6 +21,21 @@ export function productGridTakesPriority({
   return isLander ? !firstTileHasImage : !collectionHasImage;
 }
 
+/** The search param that opens a lander's full product listing: `?view=all`. */
+export const LANDER_VIEW_PARAM = "view";
+export const LANDER_VIEW_ALL = "all";
+
+/**
+ * Whether a lander (Dogs, Cats) shows every product with filters, rather than its mosaic and
+ * newest few. True for `?view=all`, and for any filter, sort or page cursor, so a shared or
+ * bookmarked listing URL never lands on the short view.
+ */
+export function landerShowsEveryProduct(search: URLSearchParams): boolean {
+  if (search.get(LANDER_VIEW_PARAM) === LANDER_VIEW_ALL || search.has("after")) return true;
+  const browse = parseCollectionParams(search);
+  return browse.filters.length > 0 || browse.sortKey != null;
+}
+
 /** True when the page's search params narrow the products with at least one filter. */
 export function hasActiveFilters(search: string): boolean {
   return parseCollectionParams(new URLSearchParams(search)).filters.length > 0;

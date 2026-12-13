@@ -6,6 +6,7 @@ import {
   landerHeading,
   mosaicLayout,
   needIcon,
+  newInHeading,
   type MosaicTileLayout,
 } from "../app/lib/lander-mosaic.ts";
 
@@ -129,6 +130,12 @@ test("the heading asks about the pet on Dogs and Cats only", () => {
 test("the all-products link names the pet in the singular", () => {
   assert.equal(allProductsLabel("dogs", "Dogs"), "All dog products");
   assert.equal(allProductsLabel("home-living", "Home & Living"), "All home & living products");
+});
+
+test("the newest products heading names the pet, else says New in", () => {
+  assert.equal(newInHeading("dogs"), "New in for dogs");
+  assert.equal(newInHeading("cats"), "New in for cats");
+  assert.equal(newInHeading("home-living"), "New in");
 });
 
 test("icons come from the words in a sub-collection's title and handle", () => {

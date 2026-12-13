@@ -3,7 +3,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { hasActiveFilters, productGridTakesPriority } from "../app/lib/collection-page.ts";
+import {
+  hasActiveFilters,
+  landerShowsEveryProduct,
+  productGridTakesPriority,
+} from "../app/lib/collection-page.ts";
 
 test("on a lander the first product card takes priority only when the first tile has no photo", () => {
   assert.equal(
@@ -62,4 +66,15 @@ test("filters in the URL count as active; sorting and paging don't", () => {
   assert.equal(hasActiveFilters("filter.v.availability=1"), true);
   assert.equal(hasActiveFilters("filter.v.price.gte=10"), true);
   assert.equal(hasActiveFilters("filter.p.tag=dogs-beds"), true);
+});
+
+test("a lander shows every product only when asked, or when the URL is a listing", () => {
+  const shows = (search: string) => landerShowsEveryProduct(new URLSearchParams(search));
+  assert.equal(shows(""), false);
+  assert.equal(shows("newsletter=subscribed"), false);
+  assert.equal(shows("view=other"), false);
+  assert.equal(shows("view=all"), true);
+  assert.equal(shows("filter.v.availability=1"), true);
+  assert.equal(shows("sort_by=price-ascending"), true);
+  assert.equal(shows("after=abc"), true);
 });

@@ -23,10 +23,15 @@ import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
 import { LANDER_SECTION_HEADING, LanderMosaic } from "~/components/LanderMosaic";
 import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
-import { hasActiveFilters, productGridTakesPriority } from "~/lib/collection-page";
+import {
+  hasActiveFilters,
+  LANDER_VIEW_ALL,
+  LANDER_VIEW_PARAM,
+  productGridTakesPriority,
+} from "~/lib/collection-page";
 import { stockedMembers } from "~/lib/collection-family";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
-import { allProductsLabel, landerHeading } from "~/lib/lander-mosaic";
+import { allProductsLabel, landerHeading, newInHeading } from "~/lib/lander-mosaic";
 import { findMenuBranch, type NavItem } from "~/lib/menu";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { storefrontClientContext } from "~/lib/storefront";
@@ -250,9 +255,14 @@ function CollectionHeader({
 const LANDER_HEADING_ID = "lander-heading";
 const ALL_PRODUCTS_ID = "all-products";
 
+/** A lander's full listing, with filters: `/collections/dogs?view=all`. */
+function landerListingPath(handle: string): string {
+  return `/collections/${handle}?${LANDER_VIEW_PARAM}=${LANDER_VIEW_ALL}`;
+}
+
 /**
  * The top of a menu parent's page (Dogs, Cats): "What does your dog need?", the collection's
- * description (Shopify admin › Products › Collections), and a link down to every product.
+ * description (Shopify admin › Products › Collections), and a link to every product.
  * The mosaic below it is the page's main content, so there's no photo here.
  */
 function LanderIntro({ collection, branch }: { collection: CollectionData; branch: MenuBranch }) {
@@ -272,13 +282,56 @@ function LanderIntro({ collection, branch }: { collection: CollectionData; branc
           </p>
         ) : null}
       </div>
-      <a
-        href={`#${ALL_PRODUCTS_ID}`}
+      <Link
+        to={`${landerListingPath(collection.handle)}#${ALL_PRODUCTS_ID}`}
         className="text-on-surface inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
       >
         {allProductsLabel(collection.handle, collection.title)}
-      </a>
+      </Link>
     </div>
+  );
+}
+
+const NEW_IN_HEADING_ID = "new-in-heading";
+// Whole rows only: four cards in two columns on phones, three on tablets, all five from lg.
+const NEW_IN_HIDDEN: readonly string[] = ["", "", "", "md:max-lg:hidden", "max-lg:hidden"];
+
+/**
+ * A lander's newest products in one row under the mosaic: "New in for dogs". The lander is a
+ * way in, not a listing, so the full grid with filters sits behind the "Shop all" link.
+ */
+function LanderNewIn({
+  collection,
+  products,
+  priorityFirst,
+}: {
+  collection: CollectionData;
+  products: readonly ProductNode[];
+  /** The first card takes the page's one high-priority image (the first tile has no photo). */
+  priorityFirst: boolean;
+}) {
+  if (products.length === 0) return null;
+  return (
+    <section aria-labelledby={NEW_IN_HEADING_ID}>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-2 md:mb-8">
+        <h2 id={NEW_IN_HEADING_ID} className={LANDER_SECTION_HEADING}>
+          {newInHeading(collection.handle)}
+        </h2>
+        <Link
+          to={landerListingPath(collection.handle)}
+          className="text-on-surface inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+        >
+          {allProductsLabel(collection.handle, collection.title)}
+        </Link>
+      </div>
+      <ul role="list" className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3 lg:grid-cols-5">
+        {products.map((product, index) => (
+          <li key={product.handle} className={NEW_IN_HIDDEN[index]}>
+            <ProductCard product={product} priority={priorityFirst && index === 0} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -343,12 +396,15 @@ function CollectionResults({
   loaderData,
   hasVisibleHeading = false,
   takesPriority,
+  listingPath,
 }: {
   loaderData: Route.ComponentProps["loaderData"];
   /** The page shows its own heading above the products, so skip the hidden one. */
   hasVisibleHeading?: boolean;
   /** The first card takes the page's one high-priority image (`productGridTakesPriority`). */
   takesPriority: boolean;
+  /** Where "Clear all" goes: the collection, or a lander's `?view=all` listing. */
+  listingPath: string;
 }) {
   const location = useLocation();
   const navigation = useNavigation();
@@ -373,8 +429,8 @@ function CollectionResults({
         defaultSortValue={defaultSortValue}
       />
       <ActiveFilterChips
-        basePath={collectionPath}
-        clearAllTo={collectionPath}
+        basePath={listingPath}
+        clearAllTo={listingPath}
         currencyCode={loaderData.currencyCode}
       />
       {hasVisibleHeading ? null : <h2 className="sr-only">Products</h2>}
@@ -386,7 +442,7 @@ function CollectionResults({
           <ProductGrid products={nodes} priorityFirst={takesPriority} />
         ) : (
           <EmptyState
-            collectionPath={collectionPath}
+            collectionPath={listingPath}
             filtered={hasActiveFilters(loaderData.dataSearch)}
           />
         )}
@@ -427,6 +483,14 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
   const isLander = mosaicMembers.length > 0;
   // The page's one high-priority image: the first tile's photo, else the first product card's.
   const firstTileHasImage = Boolean(mosaicMembers[0]?.image);
+  // The loader sends the newest products only for a lander's short view; `?view=all`, a
+  // filter or a sort shows the full listing instead.
+  const newest = isLander ? loaderData.newest : null;
+  const takesPriority = productGridTakesPriority({
+    isLander,
+    firstTileHasImage,
+    collectionHasImage: Boolean(collection.image),
+  });
   return (
     <CollectionProvider
       data={{ handle: loaderData.collection.handle, dataSearch: loaderData.dataSearch }}
@@ -458,13 +522,15 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
                 priorityFirst={firstTileHasImage}
                 labelledBy={LANDER_HEADING_ID}
               />
-              <h2
-                id={ALL_PRODUCTS_ID}
-                // Clear the sticky header when the intro's link jumps here.
-                className={`${LANDER_SECTION_HEADING} mb-6 scroll-mt-24 md:mb-9`}
-              >
-                {allProductsLabel(collection.handle, collection.title)}
-              </h2>
+              {newest ? null : (
+                <h2
+                  id={ALL_PRODUCTS_ID}
+                  // Clear the sticky header when the intro's link jumps here.
+                  className={`${LANDER_SECTION_HEADING} mb-6 scroll-mt-24 md:mb-9`}
+                >
+                  {allProductsLabel(collection.handle, collection.title)}
+                </h2>
+              )}
             </>
           ) : (
             <>
@@ -472,28 +538,33 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
               <CollectionHeader collection={collection} branch={branch} hiddenPaths={hiddenPaths} />
             </>
           )}
-          <div className="lg:grid lg:grid-cols-[15rem_1fr] lg:gap-10">
-            <aside className="hidden lg:block" aria-label="Filters">
-              <div className="sticky top-8">
-                <h2 className="type-heading-sm text-on-surface mb-2">Filters</h2>
-                <FacetForm
-                  availableFilters={loaderData.availableFilters}
-                  currencyCode={loaderData.currencyCode}
+          {newest ? (
+            <LanderNewIn collection={collection} products={newest} priorityFirst={takesPriority} />
+          ) : (
+            <div className="lg:grid lg:grid-cols-[15rem_1fr] lg:gap-10">
+              <aside className="hidden lg:block" aria-label="Filters">
+                <div className="sticky top-8">
+                  <h2 className="type-heading-sm text-on-surface mb-2">Filters</h2>
+                  <FacetForm
+                    availableFilters={loaderData.availableFilters}
+                    currencyCode={loaderData.currencyCode}
+                  />
+                </div>
+              </aside>
+              <div>
+                <CollectionResults
+                  loaderData={loaderData}
+                  hasVisibleHeading={isLander}
+                  takesPriority={takesPriority}
+                  listingPath={
+                    isLander
+                      ? landerListingPath(collection.handle)
+                      : `/collections/${collection.handle}`
+                  }
                 />
               </div>
-            </aside>
-            <div>
-              <CollectionResults
-                loaderData={loaderData}
-                hasVisibleHeading={isLander}
-                takesPriority={productGridTakesPriority({
-                  isLander,
-                  firstTileHasImage,
-                  collectionHasImage: Boolean(collection.image),
-                })}
-              />
             </div>
-          </div>
+          )}
         </div>
       </main>
     </CollectionProvider>
