@@ -21,9 +21,13 @@ export function productGridTakesPriority({
   return isLander ? !firstTileHasImage : !collectionHasImage;
 }
 
-/** The search param that opens a lander's full product listing: `?view=all`. */
-export const LANDER_VIEW_PARAM = "view";
-export const LANDER_VIEW_ALL = "all";
+const LANDER_VIEW_PARAM = "view";
+const LANDER_VIEW_ALL = "all";
+
+/** A lander's full listing, with filters: `/collections/dogs?view=all`. */
+export function landerListingPath(handle: string): string {
+  return `/collections/${handle}?${LANDER_VIEW_PARAM}=${LANDER_VIEW_ALL}`;
+}
 
 /**
  * Whether a lander (Dogs, Cats) shows every product with filters, rather than its mosaic and

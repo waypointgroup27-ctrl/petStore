@@ -592,6 +592,8 @@ const pages = [
   ["Not found (mobile)", "/a11y-check-missing-page", 390],
   ["Dogs", "/collections/dogs", 1440],
   ["Dogs (mobile)", "/collections/dogs", 390],
+  ["Dogs, all products", "/collections/dogs?view=all", 1440],
+  ["Dogs, all products (mobile)", "/collections/dogs?view=all", 390],
   ["Privacy policy", "/policies/privacy-policy", 1440],
 ];
 
@@ -674,6 +676,7 @@ const robustPaths = [
   "/",
   "/collections/all",
   "/collections/dogs",
+  "/collections/dogs?view=all",
   ...product([productPath]),
   "/cart",
   "/search?q=bed",

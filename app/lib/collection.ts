@@ -222,8 +222,14 @@ export async function loadCollectionPage({
     pageInfo: data.collection.products.pageInfo,
     currencyCode: data.shop.paymentSettings.currencyCode,
     family,
-    /** Set on a lander's short view (Dogs, Cats without `?view=all`); null everywhere else. */
-    newest: family?.isParent && data.collection.newest ? data.collection.newest.nodes : null,
+    /**
+     * Set on a lander's short view (Dogs, Cats without `?view=all`); null everywhere else,
+     * and when the lander has no products, so the page shows its "Nothing here yet" listing.
+     */
+    newest:
+      family?.isParent && data.collection.newest?.nodes.length
+        ? data.collection.newest.nodes
+        : null,
     dataSearch: url.searchParams.toString(),
     origin: url.origin,
   };

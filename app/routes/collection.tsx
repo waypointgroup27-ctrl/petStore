@@ -25,8 +25,7 @@ import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
 import {
   hasActiveFilters,
-  LANDER_VIEW_ALL,
-  LANDER_VIEW_PARAM,
+  landerListingPath,
   productGridTakesPriority,
 } from "~/lib/collection-page";
 import { stockedMembers } from "~/lib/collection-family";
@@ -255,10 +254,8 @@ function CollectionHeader({
 const LANDER_HEADING_ID = "lander-heading";
 const ALL_PRODUCTS_ID = "all-products";
 
-/** A lander's full listing, with filters: `/collections/dogs?view=all`. */
-function landerListingPath(handle: string): string {
-  return `/collections/${handle}?${LANDER_VIEW_PARAM}=${LANDER_VIEW_ALL}`;
-}
+const LANDER_LINK =
+  "text-on-surface inline-flex min-h-11 items-center font-semibold underline underline-offset-4";
 
 /**
  * The top of a menu parent's page (Dogs, Cats): "What does your dog need?", the collection's
@@ -284,7 +281,7 @@ function LanderIntro({ collection, branch }: { collection: CollectionData; branc
       </div>
       <Link
         to={`${landerListingPath(collection.handle)}#${ALL_PRODUCTS_ID}`}
-        className="text-on-surface inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+        className={LANDER_LINK}
       >
         {allProductsLabel(collection.handle, collection.title)}
       </Link>
@@ -293,12 +290,13 @@ function LanderIntro({ collection, branch }: { collection: CollectionData; branc
 }
 
 const NEW_IN_HEADING_ID = "new-in-heading";
-// Whole rows only: four cards in two columns on phones, three on tablets, all five from lg.
+// With a full five, whole rows only: four cards in two columns on phones, three on tablets,
+// all five from lg.
 const NEW_IN_HIDDEN: readonly string[] = ["", "", "", "md:max-lg:hidden", "max-lg:hidden"];
 
 /**
  * A lander's newest products in one row under the mosaic: "New in for dogs". The lander is a
- * way in, not a listing, so the full grid with filters sits behind the "Shop all" link.
+ * way in, not a listing, so the full grid with filters sits behind the "All dog products" link.
  */
 function LanderNewIn({
   collection,
@@ -317,10 +315,7 @@ function LanderNewIn({
         <h2 id={NEW_IN_HEADING_ID} className={LANDER_SECTION_HEADING}>
           {newInHeading(collection.handle)}
         </h2>
-        <Link
-          to={landerListingPath(collection.handle)}
-          className="text-on-surface inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-        >
+        <Link to={landerListingPath(collection.handle)} className={LANDER_LINK}>
           {allProductsLabel(collection.handle, collection.title)}
         </Link>
       </div>
