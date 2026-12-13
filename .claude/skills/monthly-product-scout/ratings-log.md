@@ -10,6 +10,16 @@ a product listed here again.
 | 1 | 81205091 | PupClub Couture crossbody dog walking bag, sage vegan leather (5★ from 19) | £29.99 | 35% | 4.3 | **5** | A named boutique with strong reviews makes vegan leather fine; the material only counts against unbranded stock |
 | 2 | 179366942 | Fauna London solid-colour wool cocoon basket | £55.00 | 20% | 4.0 | **4** | A new maker with no reviews still scores well if the look and material are right. The owner added: make sure there's plenty of stock |
 | 3 | 165650443 | Chow Bella personalised "ear-free" cocker spaniel bowl (5★ from 86) | £44.99 | 20% | 4.25 | **0** | **Out of stock (0) means an automatic 0**, whatever the brand or reviews. The owner saw it on the Collective card |
+| 4 | 123689180 | Paws Right There "You Rolled in What?!" deodorising shampoo, 250ml | £12.95 | 35% | 3.6 | **3** | Low-price consumables from a small brand are only middling: about £4 profit, an add-on at best |
+| 5 | 146992059 | Ralph & Co "The Kensington" houndstooth bolster bed (4.8★ from 13) | £75.99 | 40% | 4.6 | **5** | Ralph & Co keeps scoring 5. A 4th bed from them is still welcome, so the owner doesn't mind depth within a top brand |
+| 6 | 150902482 | Bark Products "BarkPack" travel bed backpack and car seat bed (dogs up to 15kg) | £69.99 | 25% | 3.6 | **4** | A useful product from an unknown brand with no reviews still scores 4. My score was about half a point too low, so a clear demo and a category from the sheet count for more than I'd weighted them |
+| 7 | 95979150 | Hounds of Eden "Blushing Leopard" dog towel and carry bag (5★ from 2) | £24.00 | 30% | 3.8 | **4** | A brand already rated 5, a bold print, and a low-price add-on: 4. That matches the rule that a print costs about one point |
+| 8 | 95979068 | Hounds of Eden "Oak Forest Plaid" Supaw Strong Lite harness, XS–XL (5★ from 3) | £38.00 | 30% | 4.3 | **4** | A muted print from a brand rated 5 lands at 4, as expected |
+| 9 | 180428942 | Unique Dog Shop raised ceramic flower bowl, cream white | £35.00 | 25% | 3.6 | **3** | Factory stock under a UK shop name (the photo has a 1688-style file name, `O1CN01…`) only scores 3, even with a good look. Check the image file names, not just the vendor |
+| 10 | 146992058 | Ralph & Co "The Balmoral" herringbone and leather lead (5★ from 3) | £34.99 | 40% | 4.7 | pending | Completes the Balmoral collar set |
+
+On Collective, cat wand toys, litter mats and cooling mats were all generic (MichanDirect, PawHaven, Nose & Whisker,
+North East Pets), with nothing at 3.5 or above. Try TeemDrop gadgets or new searches for these next month.
 
 Lanes with nothing worth showing: natural-bristle grooming brushes (no results), wool felt cat toys (generic only), raised
 cat bowls (MichanDirect, PawHaven and Unique Dog Shop, all below 3.5 except possibly the Unique Dog Shop flower bowls at 25%).

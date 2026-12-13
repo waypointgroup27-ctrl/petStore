@@ -25,7 +25,9 @@ This is in order of weight. The evidence is in `ratings-log.md`.
    lambswool, ceramic, kraft card. Muted and earthy colours suit the clay palette best. A bright, playful
    print from a good UK boutique costs about one point (Pup Chic's otter-print harness scored 4), so it
    isn't a deal-breaker.
-3. **Unbranded factory stock scores low, however pretty or profitable.** TeemDrop's soft goods and furniture
+3. **Unbranded factory stock scores low, however pretty or profitable, including when a UK shop resells it.**
+   Image file names starting `O1CN01` (1688 or Alibaba) mean factory stock under a shop's name, which scores
+   about 3 (the Unique Dog Shop bowl). TeemDrop's soft goods and furniture
    scored 2 to 2.5: a "soft leather" harness that was probably PU, at 58% margin, and good-looking wooden wall
    shelves at 52%. Watch for another brand's logo in the photos, vague materials, blank descriptions or
    missing safety specs. Each is a red flag.
