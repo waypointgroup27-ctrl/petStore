@@ -167,7 +167,7 @@ export async function loader({ context }: Route.LoaderArgs) {
       label: text(home?.panel2Label) ?? "",
       to: collectionPath(home?.panel2Collection, "/collections/all"),
     },
-  ].filter((panel) => panel.image);
+  ].filter((panel) => panel.image || panel.label);
 
   const edit = home?.editCollection?.reference;
   const trending = home?.trendingCollection?.reference;
@@ -234,7 +234,7 @@ const HEADING_CLASS =
 const TEXT_CLASS =
   "max-w-[38ch] text-[clamp(1rem,0.281rem_+_0.938vw,1.1875rem)] leading-relaxed text-pretty";
 const BUTTON_CLASS =
-  "rounded-button focus-visible:outline-accent inline-flex h-12 items-center justify-center px-7 text-[0.9375rem] font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 max-sm:w-full";
+  "rounded-button focus-visible:outline-accent inline-flex min-h-12 items-center justify-center px-7 py-2 text-[0.9375rem] font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 max-sm:w-full";
 
 /**
  * The headline on a tinted panel. Shown only when admin has no hero or panel photo, so
@@ -261,9 +261,9 @@ function TextHero({ hero }: { hero: HeroData }) {
   );
 }
 
-/** The photo for the hero: the dedicated hero photo, else the first panel's (the dog photo). */
+/** The photo for the hero: the dedicated hero photo, else the first panel photo (the dog one). */
 function heroPhoto(hero: HeroData): Image | null {
-  return hero.image ?? hero.panels[0]?.image ?? null;
+  return hero.image ?? hero.panels.find((panel) => panel.image)?.image ?? null;
 }
 
 /**
