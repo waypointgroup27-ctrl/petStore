@@ -400,6 +400,12 @@
     cursor: pointer;
   }
   .option-pill[aria-current="true"],
+  /* A sold-out value stays readable (its label already says "Sold out"): a dashed border
+     and the secondary text colour, which keeps 4.5:1. Fading it with opacity failed contrast. */
+  .option-pill.option-pill-sold-out {
+    border-style: dashed;
+    color: var(--color-on-surface-secondary);
+  }
   .option-pill.is-selected {
     background: var(--color-interactive);
     color: var(--color-interactive-text);
