@@ -127,7 +127,7 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - logged out
   - slow network or JavaScript not yet loaded
   - 320px width
-  - text on a dark surface or a photo (footer, Two doors, collection tiles)
+  - text on a dark surface or a photo (footer, the Full-bleed hero, collection tiles)
 - What did I assume without checking? Check it now.
 
 **Verify**
@@ -225,7 +225,7 @@ Never write "tested" for something you didn't run.
   - Avoid `!`.
   - Read root data with `useRouteLoaderData<typeof rootLoader>`.
 - **Design:** the site has one design, in code: colours and fonts in the brand layer of `app/app.css`, the logo in
-  `components/Logo.tsx`, the Two doors hero in `routes/home.tsx` (see "Brand" in `README.md`). There are no
+  `components/Logo.tsx`, the Full-bleed hero in `routes/home.tsx` (see "Brand" in `README.md`). There are no
   switchable schemes, fonts or hero styles; don't add them back without the owner asking.
 - **Comments:**
   - Each file starts with a short `//` header: what it does and where its content lives in Shopify admin.
