@@ -90,7 +90,6 @@ const HOME_QUERY = gql(
 
     fragment HomeCollectionLink on Collection {
       handle
-      title
     }
   `,
   [PRODUCT_CARD_FRAGMENT],
@@ -102,7 +101,7 @@ type Image = {
   width: number | null;
   height: number | null;
 };
-type Panel = { image: Image | null; label: string; to: string; title: string | null };
+type Panel = { image: Image | null; label: string; to: string };
 type Tile = { id: string; title: string; text: string | null; image: Image | null; to: string };
 type ProductSection = { heading: string; to: string; products: ProductCardData[] };
 
@@ -128,13 +127,6 @@ function mediaImage(field: ReferenceField): Image | null {
         height: image.height ?? null,
       }
     : null;
-}
-
-/** The linked collection's title ("Dogs"), which the Two doors hero sets in large type. */
-function collectionTitle(field: ReferenceField): string | null {
-  const reference = field?.reference;
-  if (!reference || !("title" in reference) || typeof reference.title !== "string") return null;
-  return reference.title.trim() || null;
 }
 
 function collectionPath(field: ReferenceField, fallback: string): string {
@@ -169,15 +161,13 @@ export async function loader({ context }: Route.LoaderArgs) {
       image: mediaImage(home?.panel1Image),
       label: text(home?.panel1Label) ?? "",
       to: collectionPath(home?.panel1Collection, "/collections/all"),
-      title: collectionTitle(home?.panel1Collection),
     },
     {
       image: mediaImage(home?.panel2Image),
       label: text(home?.panel2Label) ?? "",
       to: collectionPath(home?.panel2Collection, "/collections/all"),
-      title: collectionTitle(home?.panel2Collection),
     },
-  ].filter((panel) => panel.image);
+  ].filter((panel) => panel.image || panel.label);
 
   const edit = home?.editCollection?.reference;
   const trending = home?.trendingCollection?.reference;
@@ -202,7 +192,7 @@ export async function loader({ context }: Route.LoaderArgs) {
       text: text(home?.heroText),
       buttonLabel: text(home?.heroButtonLabel),
       buttonLink: text(home?.heroButtonLink) ?? "/collections/all",
-      // Used only when there are no panel photos for Two doors (see SplitHero).
+      // The hero photo. Without one, the hero uses the first panel photo (see heroPhoto).
       image: mediaImage(home?.heroImage),
       panels,
     },
@@ -244,153 +234,100 @@ const HEADING_CLASS =
 const TEXT_CLASS =
   "max-w-[38ch] text-[clamp(1rem,0.281rem_+_0.938vw,1.1875rem)] leading-relaxed text-pretty";
 const BUTTON_CLASS =
-  "rounded-button button-primary focus-visible:outline-accent inline-flex h-12 items-center justify-center px-7 text-[0.9375rem] font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 max-sm:w-full";
+  "rounded-button focus-visible:outline-accent inline-flex min-h-12 items-center justify-center px-7 py-2 text-[0.9375rem] font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 max-sm:w-full";
 
 /**
- * Text on a tinted panel on one side, the hero photo filling the other half edge to edge.
- * Shown only when admin has no dog or cat panel photos for the Two doors hero.
+ * The headline on a tinted panel. Shown only when admin has no hero or panel photo, so
+ * the Full-bleed hero has nothing to lay its text over.
  */
-function SplitHero({ hero }: { hero: HeroData }) {
-  const photo = hero.image;
+function TextHero({ hero }: { hero: HeroData }) {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="grid lg:min-h-[min(calc(100svh-7rem),56rem)] lg:grid-cols-2"
+      className="bg-surface-secondary px-margin py-14 md:py-20"
     >
-      <div className="bg-surface-secondary px-margin flex flex-col items-start justify-center gap-6 py-14 md:gap-8 md:py-20 lg:ps-[max(var(--spacing-margin),calc((100vw-var(--spacing-page))/2+var(--spacing-margin)))] lg:pe-16">
+      <div className="max-w-page mx-auto flex w-full flex-col items-start gap-6 md:gap-8">
         <h1 id="hero-heading" className={`${HEADING_CLASS} text-on-surface`}>
           {hero.heading}
         </h1>
         {hero.text ? <p className={`${TEXT_CLASS} text-on-surface/80`}>{hero.text}</p> : null}
         {hero.buttonLabel ? (
-          <Link to={hero.buttonLink} prefetch="intent" className={BUTTON_CLASS}>
+          <Link to={hero.buttonLink} prefetch="intent" className={`${BUTTON_CLASS} button-primary`}>
             {hero.buttonLabel}
           </Link>
         ) : null}
       </div>
-      {photo ? (
-        <div className="bg-surface-oat relative aspect-[4/5] overflow-hidden sm:aspect-[4/3] lg:aspect-auto">
-          {/* The page's largest image, so it loads first. */}
-          <img
-            src={imageAtWidth(photo.url, 1200, undefined, photo)}
-            srcSet={imageSrcSet(
-              photo.url,
-              [390, 600, 800, 1000, 1200, 1600, 2000],
-              undefined,
-              photo,
-            )}
-            sizes="(min-width: 64rem) 50vw, 100vw"
-            alt={photo.altText ?? ""}
-            loading="eager"
-            fetchPriority="high"
-            className="absolute inset-0 size-full object-cover object-[center_30%]"
-          />
-        </div>
-      ) : null}
     </section>
   );
+}
+
+/** The photo for the hero: the dedicated hero photo, else the first panel photo (the dog one). */
+function heroPhoto(hero: HeroData): Image | null {
+  return hero.image ?? hero.panels.find((panel) => panel.image)?.image ?? null;
 }
 
 /**
- * The dog and cat panels as two tall photos straight under the header, each named in large
- * type ("Dogs", from the panel's collection). The headline sits across the top of both.
+ * The photo fills the first screen with the headline, intro and links over its lower part.
+ * Without any photo in admin, the homepage shows the headline on its own.
  */
-function TwoDoorsHero({ hero }: { hero: HeroData }) {
-  const count = hero.panels.length;
-  if (count === 0) return <SplitHero hero={hero} />;
+function FullBleedHero({ hero }: { hero: HeroData }) {
+  const photo = heroPhoto(hero);
+  if (!photo) return <TextHero hero={hero} />;
+  const links = hero.panels.filter((panel) => panel.label);
 
   return (
-    // Two rows: the headline, then the door names. The photos span both (a subgrid), so a
-    // long headline or a large text size pushes the names down rather than covering them.
     <section
       aria-labelledby="hero-heading"
-      className="grid min-h-[clamp(30rem,calc(100svh-8rem),52rem)] grid-rows-[auto_1fr]"
+      className="bg-surface-inverse relative isolate flex min-h-[min(calc(100svh-7rem),52rem)] items-end overflow-hidden max-md:min-h-[36rem]"
     >
-      {/* Above the photos for screen readers and keyboard order; drawn over them. A dark
-          wash keeps the white text at 4.5:1 or more on any photo. Clicks on the wash fall
-          through to the photo links underneath. */}
-      <div className="pointer-events-none z-10 col-start-1 row-start-1 flex flex-col items-center gap-3 bg-gradient-to-b from-black/85 via-black/80 via-[calc(100%-4rem)] to-black/0 px-margin pt-8 pb-16 text-center text-white [--color-accent:#ffffff] md:gap-4 md:pt-12 md:pb-24">
-        <h1
-          id="hero-heading"
-          className="font-heading max-w-[18ch] text-[clamp(2rem,1.25rem_+_2.5vw,3.5rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-balance"
-        >
+      {/* The page's largest image, so it loads first. */}
+      <img
+        src={imageAtWidth(photo.url, 1200, undefined, photo)}
+        srcSet={imageSrcSet(photo.url, [390, 600, 800, 1000, 1200, 1600, 2000], undefined, photo)}
+        sizes="100vw"
+        alt={photo.altText ?? ""}
+        loading="eager"
+        fetchPriority="high"
+        className="absolute inset-0 -z-20 size-full object-cover object-[center_60%]"
+      />
+      <div className="max-w-page px-margin relative mx-auto flex w-full flex-col items-start gap-6 pt-40 pb-12 text-white [--color-accent:#ffffff] md:gap-8 md:pb-16">
+        {/* Behind the words, edge to edge and as tall as they are: it is solid wherever text
+            can sit and fades out only in the top padding, so white text keeps 4.5:1 or more
+            on any photo, at any text size. */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 bg-gradient-to-t from-black/80 via-black/65 via-[calc(100%-10rem)] to-black/0"
+        />
+        <h1 id="hero-heading" className={HEADING_CLASS}>
           {hero.heading}
         </h1>
         {hero.text ? <p className={`${TEXT_CLASS} text-white/90`}>{hero.text}</p> : null}
-        {hero.buttonLabel ? (
-          <Link
-            to={hero.buttonLink}
-            prefetch="intent"
-            className="pw-link-arrow pointer-events-auto text-white"
-          >
-            {hero.buttonLabel} <ArrowIcon />
-          </Link>
+        {hero.buttonLabel || links.length > 0 ? (
+          <div className="flex w-full flex-col items-start gap-5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-7">
+            {hero.buttonLabel ? (
+              <Link
+                to={hero.buttonLink}
+                prefetch="intent"
+                className={`${BUTTON_CLASS} bg-white text-[#1e221c] hover:bg-white/90`}
+              >
+                {hero.buttonLabel}
+              </Link>
+            ) : null}
+            {links.length > 0 ? (
+              <ul role="list" className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                {links.map((panel, index) => (
+                  <li key={panel.to + index}>
+                    <Link to={panel.to} prefetch="intent" className="pw-link-arrow text-white">
+                      {panel.label} <ArrowIcon />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         ) : null}
       </div>
-      <ul
-        role="list"
-        className={`col-start-1 row-span-2 row-start-1 grid grid-rows-subgrid ${count === 2 ? "grid-cols-2" : "grid-cols-1"}`}
-      >
-        {hero.panels.map((panel, index) => (
-          <li key={panel.to + index} className="row-span-2 grid min-w-0 grid-rows-subgrid">
-            <DoorLink panel={panel} sizes={count === 2 ? "50vw" : "100vw"} priority={index === 0} />
-          </li>
-        ))}
-      </ul>
     </section>
-  );
-}
-
-/** One Two doors panel: the photo, its collection's name in large type, and the link label. */
-function DoorLink({ panel, sizes, priority }: { panel: Panel; sizes: string; priority: boolean }) {
-  // A link always has a name: the collection, else the admin label, else "Shop all".
-  const name = panel.title ?? (panel.label || "Shop all");
-  const label = panel.title ? panel.label : "";
-
-  return (
-    <Link
-      to={panel.to}
-      prefetch="intent"
-      // The ring is white on a dark inner band, so it shows on any photo (2.4.13).
-      className="pw-zoom bg-surface-inverse relative isolate row-span-2 grid grid-rows-subgrid overflow-hidden px-3 pb-3 text-white focus-visible:shadow-[inset_0_0_0_0.75rem_rgb(0_0_0/0.7)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-white sm:px-6 sm:pb-6 md:px-10 md:pb-10"
-    >
-      {panel.image ? (
-        <img
-          src={imageAtWidth(panel.image.url, 1200, undefined, panel.image)}
-          srcSet={imageSrcSet(
-            panel.image.url,
-            [390, 600, 800, 1000, 1200, 1600],
-            undefined,
-            panel.image,
-          )}
-          sizes={sizes}
-          alt=""
-          loading="eager"
-          fetchPriority={priority ? "high" : "auto"}
-          className="absolute inset-0 -z-20 size-full object-cover object-[center_60%]"
-        />
-      ) : null}
-      <span className="relative row-start-2 flex flex-col items-start gap-1 self-end pt-24 md:flex-row md:items-end md:justify-between md:gap-6">
-        {/* Under the words, out to the photo's edges, and as tall as they are: white text keeps
-            4.5:1 or more on any photo, at any text size. */}
-        <span
-          aria-hidden="true"
-          className="absolute -inset-x-3 -bottom-3 top-0 -z-10 bg-gradient-to-t from-black/85 via-black/80 via-[calc(100%-6rem)] to-black/0 sm:-inset-x-6 sm:-bottom-6 md:-inset-x-10 md:-bottom-10"
-        />
-        {name ? (
-          <span className="font-heading text-[clamp(2.25rem,1rem_+_6vw,8.5rem)] leading-[0.85] font-semibold tracking-[-0.05em] wrap-anywhere">
-            {name}
-          </span>
-        ) : null}
-        {/* Keeps a space between the two in the link's name: "Dogs Shop dogs". */}
-        {name && label ? " " : null}
-        {label ? (
-          <span className="pw-link-arrow text-[0.9375rem] font-semibold md:mb-1 md:text-base">
-            {label} <ArrowIcon />
-          </span>
-        ) : null}
-      </span>
-    </Link>
   );
 }
 
@@ -659,7 +596,7 @@ function ProductRail({ section }: { section: ProductSection }) {
 export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <main className="flex-1" id="main-content" tabIndex={-1}>
-      <TwoDoorsHero hero={loaderData.hero} />
+      <FullBleedHero hero={loaderData.hero} />
       {loaderData.edit ? <ProductGridSection section={loaderData.edit} /> : null}
       <CollectionTiles explore={loaderData.explore} />
       <BrandStatement statement={loaderData.statement} />
