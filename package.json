@@ -20,8 +20,8 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",
     "@fontsource-variable/figtree": "^5.3.0",
-    "@remix-run/cookie": "^1.0.1",
-    "@remix-run/session": "^1.0.0",
+    "@remix-run/cookie": "^1.0.2",
+    "@remix-run/session": "^1.0.1",
     "@shopify/hydrogen": "2026.10.3",
     "isbot": "^5.1.36",
     "react": "^19.2.7",
@@ -39,19 +39,19 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "axe-core": "4.14.0",
-    "eslint": "10.14.0",
+    "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.14.0",
     "gql.tada": "^1.9.2",
     "graphql": "^16.13.2",
-    "prettier": "3.9.10",
-    "puppeteer-core": "25.16.0",
+    "prettier": "3.10.1",
+    "puppeteer-core": "25.17.0",
     "tailwindcss": "^4.2.2",
     "typescript": "^5.9.3",
-    "typescript-eslint": "8.72.1",
-    "vite": "8.3.5"
+    "typescript-eslint": "8.72.2",
+    "vite": "8.3.8"
   },
   "engines": {
     "node": "^22.18 || ^24"
