@@ -46,7 +46,7 @@ The site has one design, set in code rather than in admin:
 - **Colours:** the clay palette, in the "Skye & Yogi brand layer" in `app/app.css` (body text 7:1+, secondary text 4.5:1+, control borders and focus rings 3:1+). Radius is 2px.
 - **Type:** DM Sans for headings and Figtree for body text, self-hosted through `@fontsource-variable` (imported at the top of `app/app.css`).
 - **Logo:** the wordmark (`app/components/Logo.tsx`) is an SVG path in Plus Jakarta Sans, outlined by `brand/skye-and-yogi/build-wordmarks.mjs` in the WaypointGroup repo, so it never waits for a web font.
-- **Homepage hero:** Two doors, the dog and cat panels from the homepage metaobject as two tall photos with the headline across the top. If neither panel has a photo, the homepage falls back to the headline beside the *Hero: image* photo.
+- **Homepage hero:** Full-bleed. One photo fills the first screen, with the headline, intro, button and the panels' "Shop dogs / Shop cats" links over a dark wash at the bottom. The photo is *Hero: image* from the homepage metaobject, else the first panel's photo. With no photo at all, the homepage shows the headline on a tinted panel.
 
 The *PAWVEN design settings* metaobject in admin is no longer read and can be deleted.
 

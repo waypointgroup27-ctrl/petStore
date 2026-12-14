@@ -37,7 +37,7 @@ Use whatever browser automation you have (the `agent-browser` or `run` skills, o
 already a dev dependency). Open the page you changed at:
 
 - **1440px and 390px**
-- **the dark surfaces** the change touches: the footer, and text over photos (Two doors, collection tiles)
+- **the dark surfaces** the change touches: the footer, and text over photos (the Full-bleed hero, collection tiles)
 - **320px** if you changed layout
 
 On each one:
