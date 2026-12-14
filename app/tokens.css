@@ -825,7 +825,9 @@
     box-shadow: var(--shadow-xl);
     position: fixed;
     inset-block: 0;
-    width: 100vw;
+    /* At most 85% of the screen, so on a phone a strip of the page stays visible beside the
+       drawer (the owner's choice). From 30rem / 0.85 wide the fixed drawer width is smaller. */
+    width: min(85vw, var(--spacing-drawer-width));
     height: 100%;
   }
   .drawer-right {
@@ -839,12 +841,6 @@
   .drawer-right::backdrop,
   .drawer-left::backdrop {
     background: rgb(0 0 0 / 0.5);
-  }
-  @media (min-width: 30rem) {
-    .drawer-right,
-    .drawer-left {
-      width: var(--spacing-drawer-width);
-    }
   }
 }
 
