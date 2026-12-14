@@ -20,8 +20,6 @@ const HOME_QUERY = gql(
       home: metaobject(handle: { type: "pawven_homepage", handle: "home" }) {
         heroHeading: field(key: "hero_heading") { value }
         heroText: field(key: "hero_text") { value }
-        heroButtonLabel: field(key: "hero_button_label") { value }
-        heroButtonLink: field(key: "hero_button_link") { value }
         heroImage: field(key: "hero_image") { reference { ...HomeImage } }
         panel1Image: field(key: "panel_1_image") { reference { ...HomeImage } }
         panel1Label: field(key: "panel_1_label") { value }
@@ -190,8 +188,6 @@ export async function loader({ context }: Route.LoaderArgs) {
     hero: {
       heading: text(home?.heroHeading) ?? "A better everyday for pets.",
       text: text(home?.heroText),
-      buttonLabel: text(home?.heroButtonLabel),
-      buttonLink: text(home?.heroButtonLink) ?? "/collections/all",
       // The hero photo. Without one, the hero uses the first panel photo (see heroPhoto).
       image: mediaImage(home?.heroImage),
       panels,
@@ -234,7 +230,7 @@ const HEADING_CLASS =
 const TEXT_CLASS =
   "max-w-[38ch] text-[clamp(1rem,0.281rem_+_0.938vw,1.1875rem)] leading-relaxed text-pretty";
 const BUTTON_CLASS =
-  "rounded-button focus-visible:outline-accent inline-flex min-h-12 items-center justify-center px-7 py-2 text-[0.9375rem] font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 max-sm:w-full";
+  "rounded-button focus-visible:outline-accent motion-safe:transition-[color,background-color] inline-flex min-h-12 items-center justify-center px-7 py-2 text-[0.9375rem] font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 max-sm:w-full";
 
 /**
  * The headline on a tinted panel. Shown only when admin has no hero or panel photo, so
@@ -251,13 +247,41 @@ function TextHero({ hero }: { hero: HeroData }) {
           {hero.heading}
         </h1>
         {hero.text ? <p className={`${TEXT_CLASS} text-on-surface/80`}>{hero.text}</p> : null}
-        {hero.buttonLabel ? (
-          <Link to={hero.buttonLink} prefetch="intent" className={`${BUTTON_CLASS} button-primary`}>
-            {hero.buttonLabel}
-          </Link>
-        ) : null}
+        <HeroButtons panels={hero.panels} />
       </div>
     </section>
+  );
+}
+
+/**
+ * The panels' "Shop dogs / Shop cats" links as buttons: the first is the primary button,
+ * the rest secondary (outlined). `onPhoto` gives the light versions used over the photo.
+ */
+function HeroButtons({ panels, onPhoto = false }: { panels: Panel[]; onPhoto?: boolean }) {
+  const links = panels.filter((panel) => panel.label);
+  if (links.length === 0) return null;
+  const primary = onPhoto ? "bg-white text-[#1e221c] hover:bg-white/90" : "button-primary";
+  const secondary = onPhoto
+    ? "border-2 border-white text-white hover:bg-white/15"
+    : "button-outline";
+
+  return (
+    <ul
+      role="list"
+      className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-4"
+    >
+      {links.map((panel, index) => (
+        <li key={panel.to + index}>
+          <Link
+            to={panel.to}
+            prefetch="intent"
+            className={`${BUTTON_CLASS} ${index === 0 ? primary : secondary}`}
+          >
+            {panel.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -267,13 +291,12 @@ function heroPhoto(hero: HeroData): Image | null {
 }
 
 /**
- * The photo fills the first screen with the headline, intro and links over its lower part.
+ * The photo fills the first screen with the headline, intro and buttons over its lower part.
  * Without any photo in admin, the homepage shows the headline on its own.
  */
 function FullBleedHero({ hero }: { hero: HeroData }) {
   const photo = heroPhoto(hero);
   if (!photo) return <TextHero hero={hero} />;
-  const links = hero.panels.filter((panel) => panel.label);
 
   return (
     <section
@@ -302,30 +325,7 @@ function FullBleedHero({ hero }: { hero: HeroData }) {
           {hero.heading}
         </h1>
         {hero.text ? <p className={`${TEXT_CLASS} text-white/90`}>{hero.text}</p> : null}
-        {hero.buttonLabel || links.length > 0 ? (
-          <div className="flex w-full flex-col items-start gap-5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-7">
-            {hero.buttonLabel ? (
-              <Link
-                to={hero.buttonLink}
-                prefetch="intent"
-                className={`${BUTTON_CLASS} bg-white text-[#1e221c] hover:bg-white/90`}
-              >
-                {hero.buttonLabel}
-              </Link>
-            ) : null}
-            {links.length > 0 ? (
-              <ul role="list" className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                {links.map((panel, index) => (
-                  <li key={panel.to + index}>
-                    <Link to={panel.to} prefetch="intent" className="pw-link-arrow text-white">
-                      {panel.label} <ArrowIcon />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        ) : null}
+        <HeroButtons panels={hero.panels} onPhoto />
       </div>
     </section>
   );
