@@ -268,7 +268,12 @@ async function findProduct() {
     const ok = await candidate.evaluate(
       () =>
         document.querySelectorAll("[data-product-form] fieldset a").length >= 2 &&
-        !document.querySelector("[data-testid=add-to-cart]")?.getAttribute("aria-disabled"),
+        !document.querySelector("[data-testid=add-to-cart]")?.getAttribute("aria-disabled") &&
+        // The flow adds the option after the selected one to the cart, so it must be in stock.
+        !/Sold out/.test(
+          document.querySelector("[data-product-form] fieldset a[aria-current=true]")
+            ?.nextElementSibling?.textContent ?? "Sold out",
+        ),
     );
     await candidate.close();
     if (ok) return path;
@@ -469,7 +474,8 @@ async function productAndCart(productPath) {
     Boolean(chosen),
   );
 
-  const increase = await tabTo(page, (f) => f.name === "Increase quantity");
+  // Past every remaining option value: some products have 20 or more sizes.
+  const increase = await tabTo(page, (f) => f.name === "Increase quantity", 40);
   record(
     "Tab…",
     "Reach Increase quantity",
