@@ -355,6 +355,8 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
 ### 5.10 Navigation menus (WAI-ARIA APG: Disclosure)
 
 - **Top-level desktop items** are a link plus a separate disclosure `<button>` with `aria-expanded` and `aria-controls`. Enter and Space toggle it.
+- **Focus anywhere in an item opens its panel,** as hover does, so tabbing onto "Dogs" shows what's under it. While it's open its links are in the Tab order. Only one panel is open at a time.
+- **Arrow keys:** ArrowDown from the link or the button enters the panel. Inside it, Up and Down move within a column and Left and Right across, by where the links are drawn; ArrowUp from the top row returns to the button; Home and End jump to the first and last link. On the top-level links, ArrowLeft and ArrowRight move between items. Arrows with a modifier key are left to the browser.
 - **Escape from inside the panel:**
   1. set `aria-expanded="false"`;
   2. wait a full frame (two `requestAnimationFrame` callbacks);

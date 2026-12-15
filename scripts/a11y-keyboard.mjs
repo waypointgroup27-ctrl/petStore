@@ -697,8 +697,8 @@ async function desktopMenu() {
   const shopAll = await inPanel();
   const column = await step(
     page,
-    "ArrowRight",
-    "ArrowRight moves across to a category",
+    "ArrowDown",
+    "ArrowDown from Shop all moves on to the categories",
     async (f) => {
       const now = await inPanel();
       return f.role === "link" && now.inPanel && now.left > shopAll.left;
@@ -783,6 +783,21 @@ async function desktopMenu() {
     "ArrowLeft moves back to the first link with a panel",
     (f) => f.name === topLink,
   );
+  // Focus holds the first panel open; hovering the next item must not leave two open.
+  const items = await page.$$("[data-desktop-nav] ul > li.pw-nav-item");
+  if (items[1]) {
+    await items[1].hover();
+    await sleep(350);
+    const openCount = await page.evaluate(
+      () => document.querySelectorAll("[data-desktop-nav] .pw-nav-item[data-open]").length,
+    );
+    record(
+      "(hover)",
+      "Hovering another item leaves one panel open",
+      `${openCount} open`,
+      openCount === 1,
+    );
+  }
   await page.close();
 }
 

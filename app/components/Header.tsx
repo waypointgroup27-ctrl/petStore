@@ -77,6 +77,9 @@ function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelle
   );
 }
 
+/** Fired on `document` when a panel opens, with its id, so any other open panel closes. */
+const MEGA_OPEN_EVENT = "pw-mega-open";
+
 type Direction = { dx: number; dy: number };
 
 const ARROW_DIRECTIONS: Partial<Record<string, Direction>> = {
@@ -170,8 +173,30 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, panelId]);
 
+  // One panel at a time: hovering Cats while focus holds Dogs open closes Dogs, and focus in
+  // Dogs' panel moves to its button so it isn't left on a hidden link.
+  useEffect(() => {
+    if (!open) return;
+    document.dispatchEvent(new CustomEvent(MEGA_OPEN_EVENT, { detail: panelId }));
+    const onOtherOpen = (event: Event) => {
+      if (!(event instanceof CustomEvent) || event.detail === panelId) return;
+      const panel = document.getElementById(panelId);
+      if (panel?.contains(document.activeElement)) buttonRef.current?.focus();
+      if (itemRef.current?.contains(document.activeElement)) dismissedRef.current = true;
+      setOpen(false);
+    };
+    document.addEventListener(MEGA_OPEN_EVENT, onOtherOpen);
+    return () => document.removeEventListener(MEGA_OPEN_EVENT, onOtherOpen);
+  }, [open, panelId]);
+
   const onFocus = () => {
     if (!dismissedRef.current) setOpen(true);
+  };
+
+  // A pointer leaving doesn't close a panel keyboard focus is still in (WCAG 1.4.13: it stays
+  // until the pointer *and* focus have left).
+  const onMouseLeave = () => {
+    if (!itemRef.current?.contains(document.activeElement)) setOpen(false);
   };
 
   const onBlur = (event: FocusEvent<HTMLLIElement>) => {
@@ -192,6 +217,7 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
     const element = itemRef.current;
     if (!element) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const links = [...element.querySelectorAll<HTMLAnchorElement>(".pw-mega a")];
       if (links.length === 0) return;
       const index = links.findIndex((link) => link === document.activeElement);
@@ -202,6 +228,8 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
       } else if (direction) {
         target = nearestLink(links[index], links, direction);
         if (!target && event.key === "ArrowUp") target = buttonRef.current;
+        // "Shop all dogs" sits alone in its column, so Down from it moves on to the categories.
+        if (!target && event.key === "ArrowDown" && index === 0) target = links[1];
       } else if (event.key === "Home") {
         target = links[0];
       } else if (event.key === "End") {
@@ -226,7 +254,7 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
       className="pw-nav-item flex h-full items-stretch"
       data-open={open ? "" : undefined}
       onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onMouseLeave={onMouseLeave}
       onFocus={onFocus}
       onBlur={onBlur}
     >
@@ -260,6 +288,7 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
  */
 function moveBetweenTopLevelItems(list: HTMLUListElement, event: globalThis.KeyboardEvent) {
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const active = document.activeElement;
   if (!(active instanceof HTMLElement) || active.closest(".pw-mega")) return;
   const items = [...list.children];
