@@ -16,11 +16,13 @@
 
 /* Drawer slide-in animation.
  * The cart drawer uses `.drawer-right` (slides from the inline-end edge); the
- * mobile-nav drawer uses `.drawer-left` (slides from the inline-start edge).
+ * mobile-nav drawer uses `.drawer-left` (slides from the inline-start edge); the filter
+ * drawer uses `.drawer-bottom` (rises from the bottom edge, box defined below).
  * `overlay`/`display` with `allow-discrete` keep the dialog transitionable
  * while it leaves the top layer on close. */
 .drawer-right,
-.drawer-left {
+.drawer-left,
+.drawer-bottom {
   transition:
     transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
     overlay 250ms allow-discrete,
@@ -35,9 +37,14 @@
   transform: translateX(-100%);
 }
 
+.drawer-bottom {
+  transform: translateY(100%);
+}
+
 .drawer-right[open],
-.drawer-left[open] {
-  transform: translateX(0);
+.drawer-left[open],
+.drawer-bottom[open] {
+  transform: translate(0);
 }
 
 @starting-style {
@@ -48,44 +55,16 @@
   .drawer-left[open] {
     transform: translateX(-100%);
   }
-}
 
-/* Backdrop fade-in. The core sets the open backdrop color; here we make it
- * start transparent so it can transition in (and back out on close). */
-.drawer-right::backdrop,
-.drawer-left::backdrop {
-  background: rgb(0 0 0 / 0);
-  transition:
-    background-color 250ms ease-out,
-    overlay 250ms allow-discrete,
-    display 250ms allow-discrete;
-}
-
-.drawer-right[open]::backdrop,
-.drawer-left[open]::backdrop {
-  background: rgb(0 0 0 / 0.5);
-}
-
-@starting-style {
-  .drawer-right[open]::backdrop,
-  .drawer-left[open]::backdrop {
-    background: rgb(0 0 0 / 0);
+  .drawer-bottom[open] {
+    transform: translateY(100%);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .drawer-right,
-  .drawer-left,
-  .drawer-right::backdrop,
-  .drawer-left::backdrop {
-    transition: none;
-  }
-}
-
-/* Bottom sheet: the filter drawer rises from the bottom edge, full width, as tall as its
- * content up to 85% of the screen, so a strip of the page stays visible above it. App-owned
- * (box and motion together) because the frozen core only has the side drawers. The rounded
- * top corners are the one exception to the brand's 2px radius: they mark it as a sheet. */
+/* Bottom sheet box: full width, as tall as its content up to 85% of the screen, so a strip
+ * of the page stays visible above it. App-owned because the frozen core only has the side
+ * drawers. The rounded top corners are the one exception to the brand's 2px radius: they
+ * mark it as a sheet. */
 .drawer-bottom {
   border: none;
   padding: 0 0 env(safe-area-inset-bottom);
@@ -100,23 +79,12 @@
   overflow: hidden;
   border-start-start-radius: 0.75rem;
   border-start-end-radius: 0.75rem;
-  transform: translateY(100%);
-  transition:
-    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
-    overlay 250ms allow-discrete,
-    display 250ms allow-discrete;
 }
 
-.drawer-bottom[open] {
-  transform: translateY(0);
-}
-
-@starting-style {
-  .drawer-bottom[open] {
-    transform: translateY(100%);
-  }
-}
-
+/* Backdrop fade-in. The core sets the open backdrop color; here we make it
+ * start transparent so it can transition in (and back out on close). */
+.drawer-right::backdrop,
+.drawer-left::backdrop,
 .drawer-bottom::backdrop {
   background: rgb(0 0 0 / 0);
   transition:
@@ -125,18 +93,26 @@
     display 250ms allow-discrete;
 }
 
+.drawer-right[open]::backdrop,
+.drawer-left[open]::backdrop,
 .drawer-bottom[open]::backdrop {
   background: rgb(0 0 0 / 0.5);
 }
 
 @starting-style {
+  .drawer-right[open]::backdrop,
+  .drawer-left[open]::backdrop,
   .drawer-bottom[open]::backdrop {
     background: rgb(0 0 0 / 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .drawer-right,
+  .drawer-left,
   .drawer-bottom,
+  .drawer-right::backdrop,
+  .drawer-left::backdrop,
   .drawer-bottom::backdrop {
     transition: none;
   }

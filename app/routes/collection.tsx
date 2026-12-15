@@ -304,28 +304,34 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
   );
   const defaultSortValue = getSortByValue("COLLECTION_DEFAULT", false);
   const count = countText(nodes.length, pageInfo.hasNextPage);
+  const hasFilters = loaderData.availableFilters.length > 0;
 
   return (
-    <div className="mt-8 md:mt-10 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-10">
+    <div
+      className={`mt-8 md:mt-10 ${hasFilters ? "lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-10" : ""}`}
+    >
       {/* From 64rem the filters stay open beside the products; below that they're in the
           bottom-sheet drawer. Sticky below the sticky header (4.5rem at most), and scrollable
           on its own if a long filter list is taller than the window, so nothing is ever hidden
-          under the header or off-screen (2.4.11). */}
-      <aside
-        aria-labelledby="filters-heading"
-        className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto"
-      >
-        <h2
-          id="filters-heading"
-          className="font-heading text-on-surface border-border border-b pb-3 text-lg font-semibold"
+          under the header or off-screen (2.4.11). The 0.25rem padding (cancelled by the
+          negative margin) keeps focus rings inside the scroll box, which would clip them. */}
+      {hasFilters ? (
+        <aside
+          aria-labelledby="filters-heading"
+          className="hidden lg:sticky lg:top-24 lg:-m-1 lg:block lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:p-1"
         >
-          Filter
-        </h2>
-        <FacetForm
-          availableFilters={loaderData.availableFilters}
-          currencyCode={loaderData.currencyCode}
-        />
-      </aside>
+          <h2
+            id="filters-heading"
+            className="font-heading text-on-surface border-border border-b pb-3 text-lg font-semibold"
+          >
+            Filter
+          </h2>
+          <FacetForm
+            availableFilters={loaderData.availableFilters}
+            currencyCode={loaderData.currencyCode}
+          />
+        </aside>
+      ) : null}
       <section aria-labelledby="products-heading" className="min-w-0">
         <h2 id="products-heading" className="sr-only">
           Products

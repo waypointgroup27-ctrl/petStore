@@ -543,6 +543,7 @@ export function Toolbar({
 
   // "Sort by" stays visible above its select (§5), so the halves line up at the bottom.
   const halves = halvesOnPhones;
+
   return (
     <div
       className={
