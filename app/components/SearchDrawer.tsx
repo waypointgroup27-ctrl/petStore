@@ -139,7 +139,7 @@ function Shortcuts({ withShopAll = false }: { withShopAll?: boolean }) {
   const shortcuts = useShortcuts();
   if (shortcuts.length === 0 && !withShopAll) return null;
   return (
-    <ul role="list" className="flex flex-wrap gap-2">
+    <ul role="list" data-arrow-group className="flex flex-wrap gap-2">
       {shortcuts.map((item) => (
         <li key={item.id}>
           <Link to={item.to} className="pw-pill" onClick={() => closeSearchDrawer()}>
