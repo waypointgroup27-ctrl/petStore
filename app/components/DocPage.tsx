@@ -1,8 +1,6 @@
 // The layout for long-form pages: policies (Shopify admin › Settings › Policies) and pages
-// (Online Store › Pages), such as About and Accessibility. A breadcrumb, the title, then the
-// body with an "On this page" list beside it when the body has enough <h2> headings.
-import { Link } from "react-router";
-
+// (Online Store › Pages), such as Accessibility. The title, then the body with an "On this
+// page" list beside it when the body has enough <h2> headings.
 import type { HeadingAnchor } from "~/lib/heading-anchors";
 
 /** A policy or page body, tidied and given heading ids by its loader. */
@@ -19,25 +17,7 @@ export function DocPage({
   const hasContents = headings.length > 0;
   return (
     <main className="flex-1" id="main-content" tabIndex={-1}>
-      <article className="max-w-page px-margin mx-auto w-full pt-8 pb-20 md:pb-28">
-        <nav aria-label="Breadcrumb" className="mb-4">
-          <ol className="text-on-surface-secondary flex flex-wrap items-center gap-x-2 text-sm">
-            <li>
-              <Link
-                to="/"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center underline"
-              >
-                Home
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <span aria-current="page" className="text-on-surface">
-                {title}
-              </span>
-            </li>
-          </ol>
-        </nav>
+      <article className="max-w-page px-margin mx-auto w-full pt-10 pb-20 md:pt-14 md:pb-28">
         <h1 className="font-heading text-on-surface mb-10 text-[clamp(2rem,1.55rem_+_1.8vw,3rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-balance md:mb-14">
           {title}
         </h1>

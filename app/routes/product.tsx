@@ -122,14 +122,6 @@ const PRODUCT_QUERY = gql(
             }
           }
         }
-        # Only for the breadcrumb (BREADCRUMB_COLLECTIONS). The API lists a product's collections
-        # in the order they were created, and those three came first, so 10 covers them.
-        collections(first: 10) {
-          nodes {
-            handle
-            title
-          }
-        }
         requiresSellingPlan
         encodedVariantExistence
         encodedVariantAvailability
@@ -202,9 +194,6 @@ const PRODUCT_QUERY = gql(
 // Each gallery slide is a square box (`aspect-square`), so the CDN crops to that shape.
 const GALLERY_ASPECT = 1;
 const GALLERY_WIDTHS = [480, 720, 960, 1200, 1600];
-
-// Breadcrumbs go through the first of these collections that contains the product.
-const BREADCRUMB_COLLECTIONS = ["dogs", "cats", "home-living"];
 
 // Shared by every product. Only states what the store's policies actually say.
 const ASSURANCES: { content: ReactNode }[] = [
@@ -281,21 +270,14 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
 
   if (!data?.product) throw missingRecordResponse("Product", errors);
 
-  // The page needs only the breadcrumb collection, so the list stays on the server.
-  const { collections, ...productData } = data.product;
   const product = {
-    ...productData,
-    descriptionHtml: tidyMerchantHtml(productData.descriptionHtml),
+    ...data.product,
+    descriptionHtml: tidyMerchantHtml(data.product.descriptionHtml),
   };
-  const breadcrumbCollection =
-    BREADCRUMB_COLLECTIONS.map((wanted) =>
-      collections.nodes.find((collection) => collection.handle === wanted),
-    ).find(Boolean) ?? null;
 
   return {
     product,
     origin: new URL(request.url).origin,
-    breadcrumbCollection,
     details: {
       benefits: parseList(product.benefits?.value),
       specifications: parseSpecifications(product.specifications?.value),
@@ -315,7 +297,6 @@ type ProductData = Route.ComponentProps["loaderData"]["product"];
 type ProductVariant = NonNullable<ProductData["selectedOrFirstAvailableVariant"]>;
 type RelatedProduct = Route.ComponentProps["loaderData"]["relatedProducts"][number];
 type ProductDetails = Route.ComponentProps["loaderData"]["details"];
-type BreadcrumbCollection = Route.ComponentProps["loaderData"]["breadcrumbCollection"];
 
 type ProductImage = {
   id?: string | null;
@@ -974,48 +955,6 @@ function AddToCart({
   );
 }
 
-function Breadcrumbs({
-  product,
-  collection,
-}: {
-  product: ProductData;
-  collection: BreadcrumbCollection;
-}) {
-  return (
-    <nav aria-label="Breadcrumb">
-      <ol className="text-on-surface-secondary flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
-        <li>
-          <Link
-            to="/"
-            className="hover:text-on-surface inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm no-underline"
-          >
-            Home
-          </Link>
-        </li>
-        <li aria-hidden="true">/</li>
-        {collection ? (
-          <>
-            <li>
-              <Link
-                to={`/collections/${collection.handle}`}
-                className="hover:text-on-surface inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm no-underline"
-              >
-                {collection.title}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-          </>
-        ) : null}
-        <li>
-          <span aria-current="page" className="text-on-surface">
-            {product.title}
-          </span>
-        </li>
-      </ol>
-    </nav>
-  );
-}
-
 function DetailRow({
   title,
   defaultOpen = false,
@@ -1152,12 +1091,10 @@ function ProductInfo({
   product,
   selectedVariant,
   details,
-  breadcrumbCollection,
 }: {
   product: ProductData;
   selectedVariant: ProductVariant | null;
   details: ProductDetails;
-  breadcrumbCollection: BreadcrumbCollection;
 }) {
   const [quantity, setQuantity] = useState(1);
   const variantAnnouncement = useVariantAnnouncement(product, selectedVariant);
@@ -1169,8 +1106,7 @@ function ProductInfo({
   return (
     <div className="flex flex-col gap-6 md:sticky md:top-24 md:self-start">
       <div className="pt-2 md:pt-4">
-        <Breadcrumbs product={product} collection={breadcrumbCollection} />
-        <h1 className="font-heading text-on-surface mt-4 text-[clamp(2rem,0.765rem_+_2.55vw,2.75rem)] leading-[1.04] font-semibold tracking-[-0.025em]">
+        <h1 className="font-heading text-on-surface text-[clamp(2rem,0.765rem_+_2.55vw,2.75rem)] leading-[1.04] font-semibold tracking-[-0.025em]">
           {product.title}
         </h1>
         {descriptor ? (
@@ -1274,11 +1210,9 @@ function StickyAddToCart({ product }: { product: ProductData }) {
 function ProductPageContent({
   product,
   details,
-  breadcrumbCollection,
 }: {
   product: ProductData;
   details: ProductDetails;
-  breadcrumbCollection: BreadcrumbCollection;
 }) {
   const { selectedVariant } = useProductForm();
 
@@ -1286,12 +1220,7 @@ function ProductPageContent({
     <section className="max-w-page px-margin mx-auto w-full pt-4 pb-4 md:pt-8">
       <div className="product-grid mb-16 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-12 lg:gap-16">
         <ProductGallery product={product} selectedVariant={selectedVariant} />
-        <ProductInfo
-          product={product}
-          selectedVariant={selectedVariant}
-          details={details}
-          breadcrumbCollection={breadcrumbCollection}
-        />
+        <ProductInfo product={product} selectedVariant={selectedVariant} details={details} />
       </div>
       <StickyAddToCart product={product} />
     </section>
@@ -1431,7 +1360,7 @@ function RelatedProducts({ products }: { products: RelatedProduct[] }) {
 }
 
 export default function ProductRoute({ loaderData }: Route.ComponentProps) {
-  const { product, relatedProducts, details, breadcrumbCollection, origin } = loaderData;
+  const { product, relatedProducts, details, origin } = loaderData;
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -1457,11 +1386,7 @@ export default function ProductRoute({ loaderData }: Route.ComponentProps) {
       <ProductViewedTracker product={product} />
       <ProductJsonLd product={product} origin={origin} />
       <main className="flex-1" id="main-content" tabIndex={-1}>
-        <ProductPageContent
-          product={product}
-          details={details}
-          breadcrumbCollection={breadcrumbCollection}
-        />
+        <ProductPageContent product={product} details={details} />
         <RelatedProducts products={relatedProducts} />
         <RecentlyViewed currentHandle={product.handle} />
       </main>

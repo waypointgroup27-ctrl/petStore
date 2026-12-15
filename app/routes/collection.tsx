@@ -107,46 +107,6 @@ function BreadcrumbJsonLd({
   return <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>;
 }
 
-function Breadcrumb({ collection, branch }: { collection: CollectionData; branch: MenuBranch }) {
-  return (
-    <nav aria-label="Breadcrumb" className="mb-5">
-      <ol className="text-on-surface-secondary flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
-        <li>
-          <Link
-            to="/"
-            className="hover:text-on-surface inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-[color,background-color]"
-          >
-            Home
-          </Link>
-        </li>
-        <li aria-hidden="true" className="text-on-surface-secondary">
-          /
-        </li>
-        {branch && !branch.isParent ? (
-          <>
-            <li>
-              <Link
-                to={branch.parent.to}
-                className="hover:text-on-surface inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-[color,background-color]"
-              >
-                {branch.parent.title}
-              </Link>
-            </li>
-            <li aria-hidden="true" className="text-on-surface-secondary">
-              /
-            </li>
-          </>
-        ) : null}
-        <li>
-          <span aria-current="page" className="text-on-surface font-medium">
-            {collection.title}
-          </span>
-        </li>
-      </ol>
-    </nav>
-  );
-}
-
 const CATEGORY_THUMB = 52;
 
 /**
@@ -234,11 +194,9 @@ const HEADING_CLASS =
  */
 function CollectionHeader({
   collection,
-  branch,
   isLander,
 }: {
   collection: CollectionData;
-  branch: MenuBranch;
   isLander: boolean;
 }) {
   const description = collection.description ? (
@@ -249,12 +207,9 @@ function CollectionHeader({
 
   if (!isLander) {
     return (
-      <div>
-        <Breadcrumb collection={collection} branch={branch} />
-        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-3">
-          <h1 className={HEADING_CLASS}>{collection.title}</h1>
-          {description}
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-3">
+        <h1 className={HEADING_CLASS}>{collection.title}</h1>
+        {description}
       </div>
     );
   }
@@ -262,7 +217,6 @@ function CollectionHeader({
   return (
     <div className="flex flex-wrap items-stretch gap-x-14 gap-y-6">
       <div className="flex min-w-[min(100%,20rem)] flex-1 flex-col justify-center gap-3">
-        <Breadcrumb collection={collection} branch={branch} />
         <h1 className={HEADING_CLASS}>{landerHeading(collection.handle, collection.title)}</h1>
         {description}
       </div>
@@ -481,7 +435,7 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
       <main className="flex-1" id="main-content" tabIndex={-1}>
         <BreadcrumbJsonLd collection={collection} origin={loaderData.origin} branch={branch} />
         <div className="max-w-page px-margin mx-auto w-full pt-6 pb-20 md:pt-10 md:pb-28">
-          <CollectionHeader collection={collection} branch={branch} isLander={isLander} />
+          <CollectionHeader collection={collection} isLander={isLander} />
           {family ? (
             <CategoryNav family={family} currentHandle={collection.handle} withPhotos={isLander} />
           ) : null}
