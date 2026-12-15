@@ -539,12 +539,13 @@ export function Toolbar({
   const activeCount = state.filters.length;
 
   // Without a sidebar, phones get Filter and Sort as two equal halves with the count below.
+  // "Sort by" stays visible above its select (§5), so the halves line up at the bottom.
   const halves = filterButtonAtAllWidths;
   return (
     <div
       className={
         halves
-          ? "mb-6 grid grid-cols-2 gap-x-2 gap-y-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
+          ? "mb-6 grid grid-cols-2 items-end gap-x-2 gap-y-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
           : "mb-6 flex flex-wrap items-center justify-between gap-4"
       }
     >
@@ -585,12 +586,20 @@ export function Toolbar({
           {countText}
         </span>
       </div>
-      <form {...formProps()} method="get" className="flex min-w-0 items-center gap-2">
+      <form
+        {...formProps()}
+        method="get"
+        className={
+          halves
+            ? "flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2"
+            : "flex min-w-0 items-center gap-2"
+        }
+      >
         {hiddenInputsFromParams(hiddenParams)}
         {extraHiddenInputs}
         <label
           htmlFor="sort-by"
-          className={`text-on-surface-secondary shrink-0 text-sm whitespace-nowrap ${halves ? "max-sm:sr-only" : ""}`}
+          className="text-on-surface-secondary shrink-0 text-sm whitespace-nowrap"
         >
           Sort by
         </label>

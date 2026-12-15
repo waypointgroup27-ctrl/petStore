@@ -57,7 +57,7 @@ export function PetTiles({
               <Link
                 to={panel.to}
                 prefetch="intent"
-                className="pw-zoom bg-surface-secondary focus-visible:outline-on-surface relative block min-h-[22.5rem] overflow-hidden no-underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-8 md:min-h-[32.5rem]"
+                className="pw-zoom bg-surface-secondary focus-visible:outline-on-surface relative block min-h-[22.5rem] overflow-hidden no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 md:min-h-[32.5rem]"
               >
                 {panel.image ? (
                   <img
