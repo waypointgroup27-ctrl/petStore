@@ -382,8 +382,7 @@ function EditSection({ section }: { section: ProductSection }) {
       </div>
       <ul
         role="list"
-        className="-mx-margin px-margin scroll-px-margin grid snap-x snap-mandatory auto-cols-[68%] grid-flow-col gap-3 overflow-x-auto pb-2 sm:auto-cols-[40%] lg:mx-0 lg:grid-flow-row lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0"
-        style={{ scrollbarWidth: "none" }}
+        className="-mx-margin px-margin scroll-px-margin grid snap-x snap-mandatory auto-cols-[68%] grid-flow-col gap-3 overflow-x-auto pb-2 sm:auto-cols-[40%] lg:mx-0 lg:grid-flow-row lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0 scrollbar-none"
       >
         {section.products.map((product) => (
           <li key={product.handle} className="snap-start">
@@ -445,7 +444,10 @@ function NeedTiles({ explore }: { explore: LoaderData["explore"] }) {
                 ) : null}
               </span>
               <span className="border-on-surface flex gap-3 border-t pt-3">
-                <span className="text-primary text-[0.8125rem] font-semibold tabular-nums">
+                <span
+                  aria-hidden="true"
+                  className="text-primary text-[0.8125rem] font-semibold tabular-nums"
+                >
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="flex min-w-0 flex-col gap-0.5">

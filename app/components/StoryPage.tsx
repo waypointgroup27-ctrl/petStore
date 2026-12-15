@@ -104,7 +104,7 @@ function StorySections({ story, pool }: { story: Story; pool: PetTileImage[] }) 
           <div className="grid grid-cols-2 items-end gap-3 md:gap-4">
             {photos.map((photo, photoIndex) => (
               <Photo
-                key={photo.url}
+                key={`${photoIndex}-${photo.url}`}
                 image={photo}
                 aspect={SECTION_ASPECT}
                 sizes="(min-width: 64rem) 25vw, 50vw"

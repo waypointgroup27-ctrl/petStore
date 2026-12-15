@@ -21,7 +21,7 @@ import {
 import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
 import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
-import { COLLECTION_PRODUCT_COUNT_LIMIT, formatProductCount } from "~/lib/collection-count";
+import { formatProductCount, shortProductCount } from "~/lib/collection-count";
 import { categoryLinks, hasActiveFilters, landerHeading } from "~/lib/collection-page";
 import { fixedWidthImage, imageAtWidth, imageSrcSet } from "~/lib/image";
 import { findMenuBranch, type NavItem } from "~/lib/menu";
@@ -204,26 +204,15 @@ function CategoryNav({
                 <span className="text-[0.9375rem] font-semibold break-words">{link.title}</span>
                 {link.productCount === null ? null : (
                   <span className="text-[0.8125rem] font-normal opacity-80">
+                    <span className={withPhotos ? "md:hidden" : undefined}>
+                      {shortProductCount(link.productCount)}
+                      <span className="sr-only">
+                        {link.productCount === 1 ? " product" : " products"}
+                      </span>
+                    </span>
                     {withPhotos ? (
-                      <>
-                        <span className="md:hidden">
-                          {Math.min(link.productCount, COLLECTION_PRODUCT_COUNT_LIMIT)}
-                          <span className="sr-only">
-                            {link.productCount === 1 ? " product" : " products"}
-                          </span>
-                        </span>
-                        <span className="max-md:hidden">
-                          {formatProductCount(link.productCount)}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        {Math.min(link.productCount, COLLECTION_PRODUCT_COUNT_LIMIT)}
-                        <span className="sr-only">
-                          {link.productCount === 1 ? " product" : " products"}
-                        </span>
-                      </>
-                    )}
+                      <span className="max-md:hidden">{formatProductCount(link.productCount)}</span>
+                    ) : null}
                   </span>
                 )}
               </span>
