@@ -452,7 +452,9 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - Escape returns focus to Add to cart;
   - a forced failure (the cart request answered with a 503 in the browser) keeps the drawer shut and focus on the button. It's shown in words under the button and announced from a region a screen reader can reach, and nothing says "added".
 - **The desktop menu:**
-  - Enter and Space open it;
+  - tabbing onto a top-level link with a panel shows the panel;
+  - ArrowDown enters the panel, Down and Up move within a column, Right moves across, and ArrowLeft and ArrowRight move between top-level links;
+  - Enter and Space toggle it from the button;
   - Tab enters the panel;
   - Escape returns focus to the button, with `aria-expanded` already false for at least a frame.
 - **The newsletter form:**
