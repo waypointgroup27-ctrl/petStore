@@ -196,7 +196,7 @@ N/A means it doesn't apply to anything on the site today. Re-check when that cha
 | [2.4.5](https://www.w3.org/WAI/WCAG22/Understanding/multiple-ways.html) | Multiple Ways | AA | More than one way to find a page. | Menu, search and collection pages. |
 | [2.4.6](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html) | Headings and Labels | AA | Headings and labels describe their topic or purpose. | One h1 per page; labelled form fields. |
 | [2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) | Focus Visible | AA | Keyboard focus is visible. | 2px ring on everything (app.css); `npm run a11y` checks every tab stop. |
-| [2.4.8](https://www.w3.org/WAI/WCAG22/Understanding/location.html) | Location | AAA | Users can tell where they are. | AAA. Breadcrumbs and `aria-current` in nav. |
+| [2.4.8](https://www.w3.org/WAI/WCAG22/Understanding/location.html) | Location | AAA | Users can tell where they are. | AAA. `aria-current` on the current page in the header nav and the collection category links. |
 | [2.4.9](https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-link-only.html) | Link Purpose (Link Only) | AAA | Link text alone says where it goes. | AAA. Aim for it. |
 | [2.4.10](https://www.w3.org/WAI/WCAG22/Understanding/section-headings.html) | Section Headings | AAA | Sections have headings. | AAA. Met on main pages. |
 | [2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) | Focus Not Obscured (Minimum) | AA | A focused element is never completely hidden by our own content. | Sticky header and mobile add-to-cart bar: `scroll-padding` in app.css keeps focus clear. |
