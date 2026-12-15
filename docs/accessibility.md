@@ -367,10 +367,10 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
 - **Don't use `role="menu"`** for site navigation. The disclosure pattern is the one the APG uses for a navigation menu.
 - **The mobile menu** is a modal drawer whose sections are `<details>`/`<summary>`. Each `summary` is a 44px+ target.
 - **Groups of like controls take the arrow keys too:** the category row, product option values, the gallery thumbnails, filter values and chips, the search shortcuts, the 404 suggestions, and the pet, need and collection tiles. Mark the group's element `data-arrow-group`; `useArrowGroups` (`lib/arrow-groups.ts`, called once in `root.tsx`) does the rest.
-  - Left and Right go to the previous and next item in reading order and wrap. Up and Down go to the nearest item in the row above or below, and do nothing in a single row, so the page still scrolls. Home and End go to the first and last.
+  - Left and Right go to the previous and next item in reading order and wrap. Up and Down go to the nearest item in the row above or below, and do nothing in a single row, so the page still scrolls. Home and End are left to the page: focus sits on these links whenever you tab through them, so taking those keys would stop them scrolling.
   - Moving focus never follows a link or ticks a box; Enter or Space does.
   - Tab still reaches every item. This isn't a roving tabindex: these are links and checkboxes that screen-reader users expect to tab through, and a single tab stop would hide the rest of the row from anyone who doesn't know about the arrows.
-  - Not for product cards (each holds several controls) or text fields, which keep their arrows for the caret.
+  - Not for product cards (each holds several controls), text fields (their arrows move the caret), or lists of text links such as the footer columns, the mobile menu's sections and a page's contents list, which read like a list of headings and are reached faster by Tab or a screen reader's links list. The predictive search results have their own keys (5.12).
 
 ### 5.11 Carousels and horizontal rows (APG: Carousel; 2.2.2, 2.5.7)
 
@@ -470,7 +470,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
 
   Every request to `/api/newsletter` is answered in the browser, so no sign-up reaches the server.
 - **The sort menu:** ArrowDown picks the next order, which applies, with focus kept on the select.
-- **Arrow keys in groups:** on the Dogs page's category row, Right, Left (wrapping), Home and End move between categories without leaving the page, and Shift+Tab still steps back one. On a product page, Right moves to the next value of an option without choosing it.
+- **Arrow keys in groups:** on the Dogs page's category row, Right and Left (wrapping) move between categories without leaving the page, and Shift+Tab still steps back one. On a product page, Right moves to the next value of an option without choosing it.
 - **Dialogs at 320px:** the menu, search and cart dialogs fit, with nothing scrolling sideways or sticking out.
 - **axe inside each open dialog:** WCAG 2.2 A/AA, best practice and Label in Name. Serious WCAG violations fail.
 - **Local only:** it refuses any URL except localhost, because it changes a cart.

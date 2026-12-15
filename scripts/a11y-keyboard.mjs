@@ -938,8 +938,6 @@ async function arrowGroups(productPath) {
   await stepTo("ArrowRight", "Next category", 1);
   await stepTo("ArrowLeft", "Back to the first", 0);
   await stepTo("ArrowLeft", "Wraps to the last", items.length - 1);
-  await stepTo("Home", "First category", 0);
-  await stepTo("End", "Last category", items.length - 1);
   await stepTo("Shift+Tab", "Shift+Tab still reaches the one before", items.length - 2);
   record("-", "The arrows never followed a link", await url(), (await url()) === before);
   await page.close();
