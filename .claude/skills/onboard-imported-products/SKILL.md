@@ -114,7 +114,8 @@ Ask the owner before you do it, because it rewrites the product description.
 
 ## Don'ts
 
-- Never import or create products with tools. The owner imports through the Collective **Import** button.
+- Never create products with tools. Products come in through the Collective **Import** button, clicked by the owner,
+  or by an agent in the owner's admin tab when the owner asks (see `monthly-product-scout`, §4).
   Never add demo, mock or placeholder products.
 - Don't edit the supplier-controlled fields: price, inventory and variants are synced from the supplier.
   Tidy titles or junk `productType` values (some imports arrive as "0" or "4") only if the owner asks.

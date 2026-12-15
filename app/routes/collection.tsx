@@ -1,6 +1,6 @@
 import { AnalyticsEvent, getSortByValue } from "@shopify/hydrogen";
 import { CollectionProvider } from "@shopify/hydrogen/react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect } from "react";
 import {
   Link,
   useLocation,
@@ -13,26 +13,17 @@ import {
 import {
   ActiveFilterChips,
   COLLECTION_SORT_OPTIONS,
-  FacetForm,
   FilterDrawer,
   LoadMore,
   Toolbar,
   useLoadMore,
 } from "~/components/CollectionBrowse";
 import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
-import { LANDER_SECTION_HEADING, LanderMosaic } from "~/components/LanderMosaic";
 import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
-import {
-  hasActiveFilters,
-  keepLanderListing,
-  LANDER_LISTING_FIELD,
-  landerListingPath,
-  productGridTakesPriority,
-} from "~/lib/collection-page";
-import { stockedMembers } from "~/lib/collection-family";
-import { imageAtWidth, imageSrcSet } from "~/lib/image";
-import { allProductsLabel, landerHeading, newInHeading } from "~/lib/lander-mosaic";
+import { formatProductCount, shortProductCount } from "~/lib/collection-count";
+import { categoryLinks, hasActiveFilters, landerHeading } from "~/lib/collection-page";
+import { fixedWidthImage, imageAtWidth, imageSrcSet } from "~/lib/image";
 import { findMenuBranch, type NavItem } from "~/lib/menu";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { storefrontClientContext } from "~/lib/storefront";
@@ -50,13 +41,6 @@ export function meta({ data, matches }: Route.MetaArgs) {
     collection.seo?.description ||
     collection.description ||
     `Shop ${collection.title} at ${shopName}.`;
-  // A lander's full listing (`?view=all`) is a different page from its mosaic: name it so.
-  if (data.family?.isParent && !data.newest) {
-    return [
-      { title: formatPageTitle(allProductsLabel(collection.handle, collection.title), shopName) },
-      { name: "description", content: description.slice(0, 160) },
-    ];
-  }
   return [
     { title: collection.seo?.title || formatPageTitle(collection.title, shopName) },
     { name: "description", content: description.slice(0, 160) },
@@ -163,47 +147,75 @@ function Breadcrumb({ collection, branch }: { collection: CollectionData; branch
   );
 }
 
-function SubCollectionLinks({
-  branch,
-  currentPath,
-  hiddenPaths,
-}: {
-  branch: MenuBranch;
-  currentPath: string;
-  hiddenPaths: ReadonlySet<string>;
-}) {
-  if (!branch || branch.parent.items.length === 0) return null;
-  const { parent } = branch;
-  const children = parent.items.filter((child) => !hiddenPaths.has(child.to));
-  const pill =
-    "pw-pill focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color]";
+const CATEGORY_THUMB = 52;
 
+/**
+ * The menu parent's categories as a row of links that wraps: "All dogs", then each stocked
+ * sub-collection with its product count. On Dogs and Cats each link has a small photo from
+ * 48rem, so the row works as the page's way in; on phones, and on a sub-collection, they're
+ * plain, so the products stay high.
+ */
+function CategoryNav({
+  family,
+  currentHandle,
+  withPhotos,
+}: {
+  family: NonNullable<Route.ComponentProps["loaderData"]["family"]>;
+  currentHandle: string;
+  withPhotos: boolean;
+}) {
+  const links = categoryLinks(family, currentHandle);
+  if (links.length < 2) return null;
   return (
-    <nav aria-label={`${parent.title} categories`} className="-mx-margin mt-6">
-      <ul
-        role="list"
-        className="px-margin flex gap-2 overflow-x-auto py-1"
-        style={{ scrollbarWidth: "none" }}
-      >
-        <li>
-          <Link
-            to={parent.to}
-            className={pill}
-            aria-current={currentPath === parent.to ? "page" : undefined}
-            preventScrollReset
-          >
-            All {parent.title}
-          </Link>
-        </li>
-        {children.map((child) => (
-          <li key={child.id}>
+    <nav aria-label={`${family.parent.title} categories`} className="mt-6 md:mt-8">
+      <ul role="list" className="flex flex-wrap gap-2">
+        {links.map((link) => (
+          <li key={link.to} className="max-w-full">
             <Link
-              to={child.to}
-              className={pill}
-              aria-current={currentPath === child.to ? "page" : undefined}
+              to={link.to}
+              aria-current={link.current ? "page" : undefined}
               preventScrollReset
+              className={`pw-pill max-w-full focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color] ${withPhotos ? "md:min-h-16 md:gap-3 md:py-1 md:ps-1 md:pe-4" : ""}`}
             >
-              {child.title}
+              {withPhotos ? (
+                <span
+                  aria-hidden="true"
+                  className="bg-surface-secondary hidden size-13 shrink-0 overflow-hidden md:block"
+                >
+                  {link.image ? (
+                    <img
+                      {...fixedWidthImage(link.image.url, CATEGORY_THUMB, 1)}
+                      alt=""
+                      width={CATEGORY_THUMB}
+                      height={CATEGORY_THUMB}
+                      loading="lazy"
+                      className="size-full object-cover"
+                    />
+                  ) : null}
+                </span>
+              ) : null}
+              <span
+                className={
+                  withPhotos
+                    ? "flex min-w-0 flex-col leading-tight max-md:flex-row max-md:items-baseline max-md:gap-2"
+                    : "flex min-w-0 items-baseline gap-2"
+                }
+              >
+                <span className="text-[0.9375rem] font-semibold break-words">{link.title}</span>
+                {link.productCount === null ? null : (
+                  <span className="text-[0.8125rem] font-normal opacity-80">
+                    <span className={withPhotos ? "md:hidden" : undefined}>
+                      {shortProductCount(link.productCount)}
+                      <span className="sr-only">
+                        {link.productCount === 1 ? " product" : " products"}
+                      </span>
+                    </span>
+                    {withPhotos ? (
+                      <span className="max-md:hidden">{formatProductCount(link.productCount)}</span>
+                    ) : null}
+                  </span>
+                )}
+              </span>
             </Link>
           </li>
         ))}
@@ -212,147 +224,73 @@ function SubCollectionLinks({
   );
 }
 
-// The hero is the full content width (less 1rem margins) on phones, then a 16rem column from 48rem.
-const HERO_SIZES = "(min-width: 48rem) 16rem, calc(100vw - 2rem)";
-const HERO_WIDTHS = [256, 512, 768, 1024, 1440];
+const HEADING_CLASS =
+  "font-heading text-on-surface text-[clamp(2.25rem,1.6rem_+_2vw,3.25rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-balance";
 
+/**
+ * The top of the page, kept short so the products start high. Dogs and Cats ask "What does your
+ * dog need?" with a small photo beside it (the collection's image in admin, from 48rem); a
+ * sub-collection shows its title with the description beside it.
+ */
 function CollectionHeader({
   collection,
   branch,
-  hiddenPaths,
+  isLander,
 }: {
   collection: CollectionData;
   branch: MenuBranch;
-  hiddenPaths: ReadonlySet<string>;
+  isLander: boolean;
 }) {
-  const path = `/collections/${collection.handle}`;
-  return (
-    <div className="mb-10">
-      <div className="grid gap-6 md:grid-cols-[1fr_16rem] md:items-start">
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-end lg:gap-12">
-          <h1 className="font-heading text-on-surface text-[clamp(2.25rem,1.125rem_+_3.75vw,4.25rem)] leading-none font-semibold tracking-[-0.03em] text-balance">
-            {collection.title}
-          </h1>
-          {collection.description ? (
-            <p className="text-on-surface/80 max-w-[52ch] text-base leading-relaxed">
-              {collection.description}
-            </p>
-          ) : null}
-        </div>
-        {collection.image ? (
-          <div className="bg-surface-secondary aspect-landscape rounded-card overflow-hidden">
-            <img
-              src={imageAtWidth(collection.image.url, 768, 16 / 9, collection.image)}
-              srcSet={imageSrcSet(collection.image.url, HERO_WIDTHS, 16 / 9, collection.image)}
-              sizes={HERO_SIZES}
-              alt={collection.image.altText ?? collection.title}
-              width={collection.image.width ?? undefined}
-              height={collection.image.height ?? undefined}
-              className="h-full w-full object-cover"
-              loading="eager"
-              fetchPriority="high"
-            />
-          </div>
-        ) : null}
-      </div>
-      <SubCollectionLinks branch={branch} currentPath={path} hiddenPaths={hiddenPaths} />
-    </div>
-  );
-}
+  const description = collection.description ? (
+    <p className="text-on-surface-secondary max-w-[56ch] text-base leading-relaxed">
+      {collection.description}
+    </p>
+  ) : null;
 
-const LANDER_HEADING_ID = "lander-heading";
-const ALL_PRODUCTS_ID = "all-products";
-
-const LANDER_LINK =
-  "text-on-surface inline-flex min-h-11 items-center font-semibold underline underline-offset-4";
-
-/**
- * The top of a menu parent's page (Dogs, Cats): "What does your dog need?", the collection's
- * description (Shopify admin › Products › Collections), and a link to every product.
- * The mosaic below it is the page's main content, so there's no photo here.
- */
-function LanderIntro({ collection, branch }: { collection: CollectionData; branch: MenuBranch }) {
-  return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 md:mb-8">
-      <div className="min-w-0">
+  if (!isLander) {
+    return (
+      <div>
         <Breadcrumb collection={collection} branch={branch} />
-        <h1
-          id={LANDER_HEADING_ID}
-          className="font-heading text-on-surface text-[clamp(2.25rem,1.4rem_+_3vw,4rem)] leading-[1.02] font-semibold tracking-[-0.035em] text-balance"
-        >
-          {landerHeading(collection.handle, collection.title)}
-        </h1>
-        {collection.description ? (
-          <p className="text-on-surface-secondary mt-3 max-w-[38rem] text-base leading-relaxed md:text-lg">
-            {collection.description}
-          </p>
-        ) : null}
+        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-3">
+          <h1 className={HEADING_CLASS}>{collection.title}</h1>
+          {description}
+        </div>
       </div>
-      <Link
-        to={`${landerListingPath(collection.handle)}#${ALL_PRODUCTS_ID}`}
-        className={LANDER_LINK}
-      >
-        {allProductsLabel(collection.handle, collection.title)}
-      </Link>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-stretch gap-x-14 gap-y-6">
+      <div className="flex min-w-[min(100%,20rem)] flex-1 flex-col justify-center gap-3">
+        <Breadcrumb collection={collection} branch={branch} />
+        <h1 className={HEADING_CLASS}>{landerHeading(collection.handle, collection.title)}</h1>
+        {description}
+      </div>
+      {collection.image ? (
+        <div className="bg-surface-secondary hidden aspect-[21/11] w-[26.25rem] shrink overflow-hidden md:block">
+          <img
+            src={imageAtWidth(collection.image.url, 420, 21 / 11, collection.image)}
+            srcSet={imageSrcSet(collection.image.url, PHOTO_WIDTHS, 21 / 11, collection.image)}
+            sizes="26.25rem"
+            alt=""
+            width={420}
+            height={220}
+            loading="lazy"
+            className="size-full object-cover"
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
 
-const NEW_IN_HEADING_ID = "new-in-heading";
-// With a full five, whole rows only: four cards in two columns on phones, three on tablets,
-// all five from lg.
-const NEW_IN_HIDDEN: readonly string[] = ["", "", "", "md:max-lg:hidden", "max-lg:hidden"];
+// The photo is drawn at most 26.25rem (420px) wide.
+const PHOTO_WIDTHS = [420, 640, 840];
 
-/**
- * A lander's newest products in one row under the mosaic: "New in for dogs". The lander is a
- * way in, not a listing, so the full grid with filters sits behind the "All dog products" link.
- */
-function LanderNewIn({
-  collection,
-  products,
-  priorityFirst,
-}: {
-  collection: CollectionData;
-  products: readonly ProductNode[];
-  /** The first card takes the page's one high-priority image (the first tile has no photo). */
-  priorityFirst: boolean;
-}) {
-  if (products.length === 0) return null;
-  return (
-    <section aria-labelledby={NEW_IN_HEADING_ID}>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-2 md:mb-8">
-        <h2 id={NEW_IN_HEADING_ID} className={LANDER_SECTION_HEADING}>
-          {newInHeading(collection.handle)}
-        </h2>
-        <Link to={landerListingPath(collection.handle)} className={LANDER_LINK}>
-          {allProductsLabel(collection.handle, collection.title)}
-        </Link>
-      </div>
-      <ul role="list" className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3 lg:grid-cols-5">
-        {products.map((product, index) => (
-          <li key={product.handle} className={NEW_IN_HIDDEN[index]}>
-            <ProductCard product={product} priority={priorityFirst && index === 0} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
+// The grid's widest layout has four columns (`lg:grid-cols-4`), so its first row is four cards.
+const FIRST_ROW_CARDS = 4;
 
-// The grid's widest layout has three columns (`lg:grid-cols-3`), so its first row is three cards.
-const FIRST_ROW_CARDS = 3;
-
-function ProductGrid({
-  products,
-  priorityFirst,
-}: {
-  products: readonly ProductNode[];
-  /**
-   * Give the first card the page's one high-priority image. Only when the collection has no
-   * hero image: the hero gets it otherwise.
-   */
-  priorityFirst: boolean;
-}) {
+function ProductGrid({ products }: { products: readonly ProductNode[] }) {
   if (products.length === 0) return null;
 
   return (
@@ -361,15 +299,13 @@ function ProductGrid({
         id="product-grid"
         data-testid="product-grid"
         role="list"
-        className="grid grid-cols-2 gap-x-3 gap-y-9 lg:grid-cols-3"
+        className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3 md:gap-x-5 lg:grid-cols-4"
       >
         {products.map((product, index) => (
           <li key={`${product.handle}-${index}`}>
-            <ProductCard
-              product={product}
-              eager={index < FIRST_ROW_CARDS}
-              priority={priorityFirst && index === 0}
-            />
+            {/* The first card holds the page's one high-priority image: the lander's photo is
+                lazy and hidden on phones, so a product photo is the likeliest LCP. */}
+            <ProductCard product={product} eager={index < FIRST_ROW_CARDS} priority={index === 0} />
           </li>
         ))}
       </ul>
@@ -379,7 +315,6 @@ function ProductGrid({
 
 function EmptyState({ collectionPath, filtered }: { collectionPath: string; filtered: boolean }) {
   if (!filtered) {
-    // A collection with nothing in it yet (a lander tile can link to one).
     return (
       <EmptyPanel heading="Nothing here yet" actions={PET_ACTIONS}>
         There are no products in this collection right now.
@@ -388,31 +323,21 @@ function EmptyState({ collectionPath, filtered }: { collectionPath: string; filt
   }
   return (
     <EmptyPanel
-      heading="No products found"
+      heading="No products match these filters"
       actions={[{ to: collectionPath, label: "Clear all filters", preventScrollReset: true }]}
     >
-      Try removing filters to see more products in this collection.
+      Try removing a filter to see more products in this collection.
     </EmptyPanel>
   );
 }
 
-function CollectionResults({
-  loaderData,
-  hasVisibleHeading = false,
-  takesPriority,
-  listingPath,
-  extraHiddenInputs,
-}: {
-  loaderData: Route.ComponentProps["loaderData"];
-  /** The page shows its own heading above the products, so skip the hidden one. */
-  hasVisibleHeading?: boolean;
-  /** The first card takes the page's one high-priority image (`productGridTakesPriority`). */
-  takesPriority: boolean;
-  /** Where "Clear all" goes: the collection, or a lander's `?view=all` listing. */
-  listingPath: string;
-  /** Hidden fields the sort and filter forms submit too (a lander's `view=all`). */
-  extraHiddenInputs?: ReactNode;
-}) {
+/** "12 products", or "Showing 48" while more are still to load. */
+function countText(count: number, hasNextPage: boolean): string {
+  if (hasNextPage) return `Showing ${count}`;
+  return `${count} ${count === 1 ? "product" : "products"}`;
+}
+
+function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["loaderData"] }) {
   const location = useLocation();
   const navigation = useNavigation();
   const isUpdating =
@@ -420,37 +345,39 @@ function CollectionResults({
     navigation.location?.pathname === location.pathname &&
     navigation.location.search !== location.search;
   const collectionPath = `/collections/${loaderData.collection.handle}`;
-  const countText = (count: number) => `Showing ${count}`;
   const { nodes, pageInfo, announcement, failure, isLoading, loadMore } = useLoadMore(
     loaderData.products,
     loaderData.pageInfo,
-    countText(loaderData.products.length),
+    countText(loaderData.products.length, loaderData.pageInfo.hasNextPage),
   );
   const defaultSortValue = getSortByValue("COLLECTION_DEFAULT", false);
+  const count = countText(nodes.length, pageInfo.hasNextPage);
 
   return (
-    <>
+    <section aria-labelledby="products-heading" className="mt-8 md:mt-10">
+      <h2 id="products-heading" className="sr-only">
+        Products
+      </h2>
       <Toolbar
-        countText={countText(nodes.length)}
+        countText={count}
         sortOptions={COLLECTION_SORT_OPTIONS}
         defaultSortValue={defaultSortValue}
-        extraHiddenInputs={extraHiddenInputs}
+        filterButtonAtAllWidths
       />
       <ActiveFilterChips
-        basePath={listingPath}
-        clearAllTo={listingPath}
+        basePath={collectionPath}
+        clearAllTo={collectionPath}
         currencyCode={loaderData.currencyCode}
       />
-      {hasVisibleHeading ? null : <h2 className="sr-only">Products</h2>}
       <div
         aria-busy={isUpdating}
         className={`motion-safe:transition-opacity motion-safe:duration-150 ${isUpdating ? "opacity-60" : "opacity-100"}`}
       >
         {nodes.length > 0 ? (
-          <ProductGrid products={nodes} priorityFirst={takesPriority} />
+          <ProductGrid products={nodes} />
         ) : (
           <EmptyState
-            collectionPath={listingPath}
+            collectionPath={collectionPath}
             filtered={hasActiveFilters(loaderData.dataSearch)}
           />
         )}
@@ -468,9 +395,60 @@ function CollectionResults({
       <FilterDrawer
         availableFilters={loaderData.availableFilters}
         currencyCode={loaderData.currencyCode}
-        extraHiddenInputs={extraHiddenInputs}
+        resultsLabel={pageInfo.hasNextPage ? "Show products" : `Show ${count}`}
       />
-    </>
+    </section>
+  );
+}
+
+const SMALL_HEADING =
+  "font-heading text-on-surface text-[clamp(1.375rem,1.1rem_+_0.8vw,1.75rem)] leading-tight font-semibold tracking-[-0.02em]";
+
+const HELP_LINK = "text-on-surface inline-flex min-h-11 items-center underline underline-offset-4";
+
+/**
+ * Below the grid, never inside it: how products are chosen, and the help links shoppers look
+ * for before they buy (Shopify admin › Content › Menus › `pawven-footer-help`).
+ */
+function BeforeYouBuy() {
+  const rootData = useRouteLoaderData<typeof rootLoader>("root");
+  const help = rootData?.menus.footerHelp ?? [];
+  return (
+    <section
+      aria-label="About our products"
+      className="border-on-surface mt-16 grid gap-10 border-t pt-10 md:mt-24 md:grid-cols-2 md:gap-16 md:pt-14"
+    >
+      <div className="flex max-w-[44ch] flex-col items-start gap-3">
+        <h2 className={SMALL_HEADING}>How we choose</h2>
+        <p className="text-on-surface text-base leading-relaxed">
+          If a product doesn&rsquo;t make the everyday a little better for pets and the people who
+          love them, it doesn&rsquo;t make the edit.
+        </p>
+        <Link to="/pages/about" className={`${HELP_LINK} font-semibold`}>
+          Read our story
+        </Link>
+      </div>
+      {help.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <h2 className={SMALL_HEADING}>Before you buy</h2>
+          <ul role="list" className="flex flex-col">
+            {help.map((item) => (
+              <li key={item.id}>
+                {item.external ? (
+                  <a href={item.to} rel="noreferrer" className={HELP_LINK}>
+                    {item.title}
+                  </a>
+                ) : (
+                  <Link to={item.to} className={HELP_LINK}>
+                    {item.title}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -479,38 +457,14 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
   const [searchParams] = useSearchParams();
   const { collection, family } = loaderData;
   const branch = useMenuBranch(`/collections/${collection.handle}`);
-  const stocked = family ? stockedMembers(family, collection.handle) : [];
-  // Sub-collections with no products yet get no link, so nobody lands on an empty page.
-  const hiddenPaths = new Set(
-    (family?.members ?? [])
-      .filter((member) => !stocked.includes(member))
-      .map((member) => `/collections/${member.handle}`),
-  );
-  // The lander's mosaic shows every sub-collection in the menu, empty ones too (the owner's
-  // choice, so the grid stays whole while the catalogue grows).
-  const mosaicMembers = family?.isParent ? family.members : [];
-  const isLander = mosaicMembers.length > 0;
-  // The page's one high-priority image: the first tile's photo, else the first product card's.
-  const firstTileHasImage = Boolean(mosaicMembers[0]?.image);
-  // The loader sends the newest products only for a lander's short view; `?view=all`, a
-  // filter or a sort shows the full listing instead.
-  const newest = isLander ? loaderData.newest : null;
-  const listingHiddenInputs = isLander ? (
-    <input type="hidden" {...LANDER_LISTING_FIELD} />
-  ) : undefined;
-  const takesPriority = productGridTakesPriority({
-    isLander,
-    firstTileHasImage,
-    collectionHasImage: Boolean(collection.image),
-  });
+  const isLander = Boolean(family?.isParent);
   return (
     <CollectionProvider
       data={{ handle: loaderData.collection.handle, dataSearch: loaderData.dataSearch }}
       urlSearch={searchParams.toString()}
       onChange={(search) => {
-        const changed = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
         const nextParams = withoutNewsletterOutcome(
-          isLander ? keepLanderListing(changed) : changed,
+          new URLSearchParams(search.startsWith("?") ? search.slice(1) : search),
         );
         nextParams.delete("after");
         const nextSearch = nextParams.toString();
@@ -526,60 +480,13 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
       <CollectionViewedTracker collection={loaderData.collection} />
       <main className="flex-1" id="main-content" tabIndex={-1}>
         <BreadcrumbJsonLd collection={collection} origin={loaderData.origin} branch={branch} />
-        <div className="max-w-page px-margin mx-auto w-full py-8 md:py-12">
-          {isLander ? (
-            <>
-              <LanderIntro collection={collection} branch={branch} />
-              <LanderMosaic
-                members={mosaicMembers}
-                priorityFirst={firstTileHasImage}
-                labelledBy={LANDER_HEADING_ID}
-              />
-              {newest ? null : (
-                <h2
-                  id={ALL_PRODUCTS_ID}
-                  // Clear the sticky header when the intro's link jumps here.
-                  className={`${LANDER_SECTION_HEADING} mb-6 scroll-mt-24 md:mb-9`}
-                >
-                  {allProductsLabel(collection.handle, collection.title)}
-                </h2>
-              )}
-            </>
-          ) : (
-            <>
-              <Breadcrumb collection={collection} branch={branch} />
-              <CollectionHeader collection={collection} branch={branch} hiddenPaths={hiddenPaths} />
-            </>
-          )}
-          {newest ? (
-            <LanderNewIn collection={collection} products={newest} priorityFirst={takesPriority} />
-          ) : (
-            <div className="lg:grid lg:grid-cols-[15rem_1fr] lg:gap-10">
-              <aside className="hidden lg:block" aria-label="Filters">
-                <div className="sticky top-8">
-                  <h2 className="type-heading-sm text-on-surface mb-2">Filters</h2>
-                  <FacetForm
-                    availableFilters={loaderData.availableFilters}
-                    currencyCode={loaderData.currencyCode}
-                    extraHiddenInputs={listingHiddenInputs}
-                  />
-                </div>
-              </aside>
-              <div>
-                <CollectionResults
-                  loaderData={loaderData}
-                  hasVisibleHeading={isLander}
-                  takesPriority={takesPriority}
-                  extraHiddenInputs={listingHiddenInputs}
-                  listingPath={
-                    isLander
-                      ? landerListingPath(collection.handle)
-                      : `/collections/${collection.handle}`
-                  }
-                />
-              </div>
-            </div>
-          )}
+        <div className="max-w-page px-margin mx-auto w-full pt-6 pb-20 md:pt-10 md:pb-28">
+          <CollectionHeader collection={collection} branch={branch} isLander={isLander} />
+          {family ? (
+            <CategoryNav family={family} currentHandle={collection.handle} withPhotos={isLander} />
+          ) : null}
+          <CollectionResults loaderData={loaderData} />
+          <BeforeYouBuy />
         </div>
       </main>
     </CollectionProvider>

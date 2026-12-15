@@ -28,12 +28,12 @@ To use a demo catalog instead of the real store, set `MOCK_SHOP=1` in `.env`.
 
 | What | Where |
 | --- | --- |
-| Homepage hero, featured collections, tiles, brand statement | Content › Metaobjects › **PAWVEN homepage** (entry `home`); tiles are **PAWVEN collection tile** entries |
+| Homepage hero, "shop by need" tiles, the edit, dog and cat tiles, brand statement | Content › Metaobjects › **PAWVEN homepage** (entry `home`); "shop by need" tiles are **PAWVEN collection tile** entries; the big dog and cat tiles are the hero's panel 1 and panel 2 (photo, label, collection) |
 | Header mega menu | Content › Menus › `pawven-main-menu` (nested items become dropdown columns and collection sub-category pills) |
-| Dogs and Cats "What does your dog need?" page | The heading comes from the collection title, the line under it from the collection's description. The tiles are the collections listed under Dogs or Cats in `pawven-main-menu`, in menu order, empty ones included: the first is the big featured tile, and wide tiles in the last row show their description. Each tile's photo is the collection's image, else its first product's; a collection with neither shows a plain tile, so give empty collections an image. Under the tiles, "New in for dogs" shows the five newest products (by when they were created in Shopify) in the Dogs (or Cats) collection; "All dog products" opens the full list with filters (`?view=all`) |
+| Dogs and Cats "What does your dog need?" page | The page is the product list itself, with Filter and Sort. The line under the heading is the collection's description; the photo beside it (from 48rem) is the collection's image. The category buttons are the collections listed under Dogs or Cats in `pawven-main-menu`, in menu order, with their product counts; collections with no products are hidden. Each button's photo is the collection's image, else its first product's. Sub-collection pages (e.g. Dog beds) use the same layout without photos. "Before you buy" under the products lists `pawven-footer-help` |
 | Footer links | Menus `pawven-footer-shop` and `pawven-footer-help` |
 | Product descriptor, summary, key benefits, specs, FAQs | Product metafields in the `pawven` namespace (FAQs are **Product FAQ** metaobjects) |
-| About page, policies | Online Store › Pages (`/pages/:handle`) and Settings › Policies (`/policies/:handle`) |
+| About page, policies | Online Store › Pages (`/pages/:handle`) and Settings › Policies (`/policies/:handle`). The About page (handle `about`) is laid out with photos: its first paragraph is the intro and each heading starts a section. Its photos come from the homepage entry (statement and "shop by need" tile photos), and it ends with the homepage's dog and cat tiles |
 
 The storefront caches what it reads from Shopify, so an admin edit takes a moment to show: seconds for products, collections and the homepage, about a minute for pages, and up to an hour for menus, policies and shop settings ([ENGINEERING.md](ENGINEERING.md) §9).
 
@@ -46,7 +46,7 @@ The site has one design, set in code rather than in admin:
 - **Colours:** the clay palette, in the "Skye & Yogi brand layer" in `app/app.css` (body text 7:1+, secondary text 4.5:1+, control borders and focus rings 3:1+). Radius is 2px.
 - **Type:** DM Sans for headings and Figtree for body text, self-hosted through `@fontsource-variable` (imported at the top of `app/app.css`).
 - **Logo:** the wordmark (`app/components/Logo.tsx`) is an SVG path in Plus Jakarta Sans, outlined by `brand/skye-and-yogi/build-wordmarks.mjs` in the WaypointGroup repo, so it never waits for a web font.
-- **Homepage hero:** Full-bleed. One photo fills the first screen, with the headline, intro, button and the panels' "Shop dogs / Shop cats" links over a dark wash at the bottom. The photo is *Hero: image* from the homepage metaobject, else the first panel's photo. With no photo at all, the homepage shows the headline on a tinted panel.
+- **Homepage hero:** Full-bleed. One photo fills the first screen, with the headline, intro and two buttons over a dark wash at the bottom: the first panel's label ("Shop dogs") as the primary button and the second's ("Shop cats") as the secondary, outlined one. The photo is *Hero: image* from the homepage metaobject, else the first panel's photo. With no photo at all, the homepage shows the headline on a tinted panel.
 
 The *PAWVEN design settings* metaobject in admin is no longer read and can be deleted.
 

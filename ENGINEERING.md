@@ -296,7 +296,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 - Respect `prefers-reduced-motion`: animate with `motion-safe:` classes. The global fallback is in `app/app.css`.
 
 **Testing.** Automated checks are the floor, not proof.
-1. `npm run a11y` (with `npm run dev` running) covers 17 page views (desktop and mobile). It runs:
+1. `npm run a11y` (with `npm run dev` running) covers 18 page views (desktop and mobile). It runs:
    - axe WCAG 2.2 A/AA and 2.5.3 Label in Name: serious or critical violations fail; best-practice rules only warn
    - structure: one h1, heading order, one `<main>`, named navs, alt attributes, lang, title
    - a keyboard sweep: every tab stop must look visibly different focused than unfocused
@@ -460,8 +460,8 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 
 ## 10. Skills and agents
 
-Only `verify-ui` and `onboard-imported-products` ship with this repo (`.claude/skills/`). The rest are Claude Code
-skills installed on the owner's machine. If one isn't available to you, follow the same steps by hand and say so in the PR.
+Only `verify-ui`, `onboard-imported-products` and `monthly-product-scout` ship with this repo (`.claude/skills/`).
+The rest are Claude Code skills installed on the owner's machine. If one isn't available to you, follow the same steps by hand and say so in the PR.
 
 | When you are… | Invoke |
 | --- | --- |
@@ -476,6 +476,7 @@ skills installed on the owner's machine. If one isn't available to you, follow t
 | Editing GitHub Actions | `github-actions-generator` |
 | Storefront API or Admin API work | the Shopify AI Toolkit / Shopify connector skills (see `AGENTS.md`) |
 | New Collective imports need to show on the site | project skill `onboard-imported-products` |
+| The monthly product review, or finding products to sell (Collective, TeemDrop) | project skill `monthly-product-scout` |
 | Shipping a branch end to end | the owner types `/ship` (an agent can't start it) |
 
 **Subagents.** Use 2–4 in parallel when the work splits cleanly:
@@ -532,12 +533,8 @@ and delete its line here in that PR.
   - The product page at 768 to about 850px: "Add to cart" wraps to three lines and spills out of its fixed-height
     `h-12` button (`routes/product.tsx`). Use `min-h-12`.
 - **§9 images:**
-  - The pill images on the homepage (`routes/home.tsx`) keep one shape but don't pass it.
-    The CDN only crops at the centre, and they use an off-centre `object-position`, so passing the aspect would
-    reframe them. Fix: a focal point in admin, or accept the centre crop.
-  - The other homepage images sit in boxes that change shape at each breakpoint (e.g. `aspect-[4/5] sm:aspect-[16/9]
-    md:aspect-auto`), so they need a `<picture>` with one cropped source per shape. So do the collection
-    landers' mosaic tiles (`components/LanderMosaic.tsx`), whose shape follows the grid span and the text size.
+  - The full-bleed photos (the homepage and About heroes) and the dog and cat tiles (`components/PetTiles.tsx`) sit in
+    boxes whose shape follows the screen, so they need a `<picture>` with one cropped source per shape.
 - **Product stock:** the storefront's token lacks the `unauthenticated_read_product_inventory` scope, so `routes/product.tsx`
   skips `quantityAvailable` (`@include(if: false)`) and the "Only N left" message never shows. Asking for it anyway
   fails every product query and stops the page being cached. Grant the scope in admin, then remove the directive.
