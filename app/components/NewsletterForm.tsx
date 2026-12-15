@@ -145,7 +145,7 @@ export function NewsletterForm() {
       <div
         aria-hidden="true"
         inert
-        className="absolute top-0 -left-[9999px] size-px overflow-hidden"
+        className="absolute top-0 -left-[625rem] size-px overflow-hidden"
       >
         <label htmlFor={honeypotId}>Leave this field empty</label>
         <input
