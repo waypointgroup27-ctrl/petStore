@@ -67,7 +67,7 @@
  * mark it as a sheet. */
 .drawer-bottom {
   border: none;
-  padding: 0 0 env(safe-area-inset-bottom);
+  padding: 0;
   margin: 0;
   position: fixed;
   inset-inline: 0;

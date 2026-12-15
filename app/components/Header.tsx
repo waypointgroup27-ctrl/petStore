@@ -194,9 +194,20 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
   };
 
   // A pointer leaving doesn't close a panel keyboard focus is still in (WCAG 1.4.13: it stays
-  // until the pointer *and* focus have left).
+  // until the pointer *and* focus have left). Only keyboard focus counts: clicking the link or
+  // the chevron focuses it too, and that focus stays after the click, which would otherwise
+  // keep the panel open over the page once the mouse has gone.
   const onMouseLeave = () => {
-    if (!itemRef.current?.contains(document.activeElement)) setOpen(false);
+    if (!itemRef.current?.querySelector(":focus-visible")) setOpen(false);
+  };
+
+  // Hovering another item while keyboard focus is in an open panel leaves that panel alone, so
+  // a drifting mouse never pulls focus away from where the keyboard user is.
+  const onMouseEnter = () => {
+    const active = document.activeElement;
+    const holder = active?.closest(".pw-nav-item[data-open]");
+    if (holder && holder !== itemRef.current && active?.matches(":focus-visible")) return;
+    setOpen(true);
   };
 
   const onBlur = (event: FocusEvent<HTMLLIElement>) => {
@@ -253,7 +264,7 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
       ref={itemRef}
       className="pw-nav-item flex h-full items-stretch"
       data-open={open ? "" : undefined}
-      onMouseEnter={() => setOpen(true)}
+      onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       onFocus={onFocus}
       onBlur={onBlur}

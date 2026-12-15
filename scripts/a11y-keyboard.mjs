@@ -438,7 +438,7 @@ async function productAndCart(productPath) {
     h1.tabIndex = -1;
     h1.focus();
   });
-  // Tab from the title to the option values (a breadcrumb or price may come first on some pages).
+  // Tab from the title to the option values (a price may come first on some pages).
   const firstOption = await tabTo(
     page,
     (f) => f.tag === "a" && Boolean(f.name) && f.id !== "product-add-to-cart",
