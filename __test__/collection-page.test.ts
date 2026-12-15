@@ -1,64 +1,78 @@
-// Tests for lib/collection-page.ts: which image the collection page loads first, and when
-// it says filters are active.
+// Tests for lib/collection-page.ts: the page heading, the category links, and when it says
+// filters are active.
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import test from "node:test";
 
-import {
-  hasActiveFilters,
-  keepLanderListing,
-  landerListingPath,
-  landerShowsEveryProduct,
-  productGridTakesPriority,
-} from "../app/lib/collection-page.ts";
+import type { CollectionFamily } from "../app/lib/collection-family.ts";
 
-test("on a lander the first product card takes priority only when the first tile has no photo", () => {
-  assert.equal(
-    productGridTakesPriority({
-      isLander: true,
-      firstTileHasImage: true,
-      collectionHasImage: false,
-    }),
-    false,
-  );
-  assert.equal(
-    productGridTakesPriority({
-      isLander: true,
-      firstTileHasImage: false,
-      collectionHasImage: false,
-    }),
-    true,
+// Resolve the `~/*` alias, as in root-layout.test.ts.
+const APP_ROOT = new URL("../app/", import.meta.url);
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (!specifier.startsWith("~/")) return nextResolve(specifier, context);
+    return nextResolve(new URL(`${specifier.slice(2)}.ts`, APP_ROOT).href, context);
+  },
+});
+
+// Dynamic import: static imports are linked before this module body registers the hook.
+const { categoryLinks, hasActiveFilters, landerHeading } =
+  await import("../app/lib/collection-page.ts");
+
+type Img = { url: string };
+
+const family: CollectionFamily<Img> = {
+  parentHandle: "dogs",
+  parent: { handle: "dogs", title: "Dogs", productCount: 25, image: { url: "dogs.jpg" } },
+  isParent: true,
+  members: [
+    { handle: "dog-walk", title: "Walking", description: "", productCount: 7, image: null },
+    { handle: "dog-toys", title: "Toys", description: "", productCount: 0, image: null },
+    { handle: "dog-beds", title: "Beds", description: "", productCount: 9, image: null },
+  ],
+};
+
+test("the heading asks about the pet on Dogs and Cats only", () => {
+  assert.equal(landerHeading("dogs", "Dogs"), "What does your dog need?");
+  assert.equal(landerHeading("cats", "Cats"), "What does your cat need?");
+  assert.equal(landerHeading("home-living", "Home & Living"), "Home & Living");
+  // A plural title on another parent isn't mistaken for a pet.
+  assert.equal(landerHeading("accessories", "Accessories"), "Accessories");
+});
+
+test("category links start with the parent, then its stocked sub-collections in menu order", () => {
+  const links = categoryLinks(family, "dogs");
+  assert.deepEqual(
+    links.map((link) => [link.to, link.title, link.productCount, link.current]),
+    [
+      ["/collections/dogs", "All dogs", 25, true],
+      ["/collections/dog-walk", "Walking", 7, false],
+      ["/collections/dog-beds", "Beds", 9, false],
+    ],
   );
 });
 
-test("regression: a lander's own collection photo isn't shown, so it never blocks the card", () => {
-  // Dogs with an image in admin and an empty first tile used to give the page no
-  // high-priority image at all.
-  assert.equal(
-    productGridTakesPriority({
-      isLander: true,
-      firstTileHasImage: false,
-      collectionHasImage: true,
-    }),
-    true,
-  );
+test("without its own photo, All dogs borrows the first stocked category's photo", () => {
+  const withoutPhoto: CollectionFamily<Img> = {
+    ...family,
+    parent: { ...family.parent, image: null },
+    members: family.members.map((member, index) =>
+      index === 2 ? { ...member, image: { url: "beds.jpg" } } : member,
+    ),
+  };
+  assert.deepEqual(categoryLinks(withoutPhoto, "dogs")[0]?.image, { url: "beds.jpg" });
 });
 
-test("on any other collection page the card takes priority only when the collection has no photo", () => {
-  assert.equal(
-    productGridTakesPriority({
-      isLander: false,
-      firstTileHasImage: false,
-      collectionHasImage: true,
-    }),
-    false,
-  );
-  assert.equal(
-    productGridTakesPriority({
-      isLander: false,
-      firstTileHasImage: false,
-      collectionHasImage: false,
-    }),
-    true,
+test("an empty sub-collection keeps its own link while it's the page being shown", () => {
+  const links = categoryLinks({ ...family, isParent: false }, "dog-toys");
+  assert.deepEqual(
+    links.map((link) => [link.title, link.current]),
+    [
+      ["All dogs", false],
+      ["Walking", false],
+      ["Toys", true],
+      ["Beds", false],
+    ],
   );
 });
 
@@ -68,31 +82,4 @@ test("filters in the URL count as active; sorting and paging don't", () => {
   assert.equal(hasActiveFilters("filter.v.availability=1"), true);
   assert.equal(hasActiveFilters("filter.v.price.gte=10"), true);
   assert.equal(hasActiveFilters("filter.p.tag=dogs-beds"), true);
-});
-
-test("a lander shows every product only when asked, or when the URL is a listing", () => {
-  const shows = (search: string) => landerShowsEveryProduct(new URLSearchParams(search));
-  assert.equal(shows(""), false);
-  assert.equal(shows("newsletter=subscribed"), false);
-  assert.equal(shows("view=other"), false);
-  assert.equal(shows("view=all"), true);
-  assert.equal(shows("filter.v.availability=1"), true);
-  assert.equal(shows("sort_by=price-ascending"), true);
-  assert.equal(shows("after=abc"), true);
-});
-
-test("a lander's full listing is its own collection with ?view=all, which shows every product", () => {
-  const path = landerListingPath("dogs");
-  assert.equal(path, "/collections/dogs?view=all");
-  assert.equal(landerShowsEveryProduct(new URL(path, "https://example.com").searchParams), true);
-});
-
-test("regression: picking the default sort on a lander's listing keeps the listing", () => {
-  // Hydrogen drops sort_by for the default sort, which left an empty search: the short view.
-  const next = keepLanderListing(new URLSearchParams(""));
-  assert.equal(landerShowsEveryProduct(next), true);
-  assert.equal(
-    keepLanderListing(new URLSearchParams("view=all&sort_by=price-ascending")).toString(),
-    "view=all&sort_by=price-ascending",
-  );
 });

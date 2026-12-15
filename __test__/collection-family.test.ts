@@ -12,7 +12,7 @@ const menu = [
   { title: "Shop all", resource: { handle: "all" }, items: [] },
   {
     title: "Dogs",
-    resource: { handle: "dogs" },
+    resource: { handle: "dogs", productCount: 25, image: own },
     items: [
       {
         title: "Beds & Comfort",
@@ -57,6 +57,20 @@ test("a parent collection is a lander with every listed sub-collection", () => {
       ["dog-travel", "Travel & Safety", 0],
     ],
   );
+});
+
+test("the family carries its parent's menu title, product count and photo", () => {
+  const family = findCollectionFamily<Img>(menu, "dog-beds");
+  assert.deepEqual(family?.parent, { handle: "dogs", title: "Dogs", productCount: 25, image: own });
+});
+
+test("a parent whose count is missing has a null count, not zero", () => {
+  const family = findCollectionFamily<Img>(
+    [{ title: "Cats", resource: { handle: "cats" }, items: menu[1]?.items }],
+    "cats",
+  );
+  assert.equal(family?.parent.productCount, null);
+  assert.equal(family?.parent.image, null);
 });
 
 test("a sub-collection finds its parent's family", () => {

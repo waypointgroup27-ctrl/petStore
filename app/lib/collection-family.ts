@@ -1,10 +1,10 @@
 // A collection's family in the main menu (Shopify admin › Content › Menus › the main
 // menu): its parent collection and the sub-collections listed under that parent.
-// The Dogs and Cats landers show the sub-collections as tiles, and every page in the
-// family hides sub-collection links that have no products yet. Pure, so it's tested
-// without the Storefront API.
+// Every page in the family shows the sub-collections as category links (with photos on
+// the Dogs and Cats pages) and hides those that have no products yet. Pure, so it's
+// tested without the Storefront API.
 
-/** One sub-collection under a menu parent, as the lander tiles and the chips need it. */
+/** One sub-collection under a menu parent, as the category links need it. */
 export type FamilyMember<Image> = {
   handle: string;
   /** The menu item's title, so tiles read the same as the menu. */
@@ -15,9 +15,19 @@ export type FamilyMember<Image> = {
   image: Image | null;
 };
 
+/** The menu parent itself, for the "All dogs" link. */
+export type FamilyParent<Image> = {
+  handle: string;
+  title: string;
+  /** Null when the menu query didn't count its products. */
+  productCount: number | null;
+  image: Image | null;
+};
+
 export type CollectionFamily<Image> = {
   /** The menu parent's collection handle. */
   parentHandle: string;
+  parent: FamilyParent<Image>;
   /** True when the page being shown is the parent itself (a lander). */
   isParent: boolean;
   /** Every sub-collection under the parent, in menu order, empty ones included. */
@@ -32,12 +42,13 @@ type RawCollection<Image> = {
   productCount: number;
 };
 
-type RawResource = { handle?: string } | null | undefined;
+type RawResource<Image> =
+  { handle?: string; productCount?: number; image?: Image | null } | null | undefined;
 
 /** A main-menu item with its resource narrowed to what this needs. */
 export type FamilyMenuItem<Image> = {
   title: string;
-  resource?: RawResource;
+  resource?: RawResource<Image>;
   items?: readonly {
     title: string;
     resource?: (Partial<RawCollection<Image>> & { handle?: string }) | null;
@@ -74,7 +85,18 @@ export function findCollectionFamily<Image>(
 
     const isParent = parentHandle === handle;
     if (isParent || members.some((member) => member.handle === handle)) {
-      return { parentHandle, isParent, members };
+      const productCount = parent.resource?.productCount;
+      return {
+        parentHandle,
+        parent: {
+          handle: parentHandle,
+          title: parent.title,
+          productCount: typeof productCount === "number" ? productCount : null,
+          image: parent.resource?.image ?? null,
+        },
+        isParent,
+        members,
+      };
     }
   }
   return null;

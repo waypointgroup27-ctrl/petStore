@@ -522,26 +522,44 @@ export function Toolbar({
   sortOptions,
   extraHiddenInputs,
   filterDrawerId = FILTER_DRAWER_ID,
+  filterButtonAtAllWidths = false,
 }: {
   countText: string;
   defaultSortValue: string;
   sortOptions: SortOption[];
   extraHiddenInputs?: ReactNode;
   filterDrawerId?: string;
+  /** The page has no filter sidebar, so the drawer's button shows on desktop too. */
+  filterButtonAtAllWidths?: boolean;
 }) {
   const state: CollectionState = useCollection();
   const { formProps } = useCollectionForm();
   const resolvedSortValue = currentSortValue(state) ?? defaultSortValue;
   const hiddenParams = activeFilterParams(state);
+  const activeCount = state.filters.length;
 
+  // Without a sidebar, phones get Filter and Sort as two equal halves with the count below.
+  const halves = filterButtonAtAllWidths;
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-      <div className="flex min-w-0 flex-wrap items-center gap-4">
+    <div
+      className={
+        halves
+          ? "mb-6 grid grid-cols-2 gap-x-2 gap-y-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
+          : "mb-6 flex flex-wrap items-center justify-between gap-4"
+      }
+    >
+      <div
+        className={
+          halves
+            ? "contents sm:flex sm:min-w-0 sm:flex-wrap sm:items-center sm:gap-4"
+            : "flex min-w-0 flex-wrap items-center gap-4"
+        }
+      >
         <button
           type="button"
           commandfor={filterDrawerId}
           command="show-modal"
-          className="button-outline rounded-button focus-visible:outline-accent min-h-touch-target inline-flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97] lg:hidden"
+          className={`button-outline rounded-button focus-visible:outline-accent min-h-touch-target inline-flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97] ${halves ? "max-sm:min-h-12 max-sm:justify-center" : "lg:hidden"}`}
           aria-controls={filterDrawerId}
           aria-haspopup="dialog"
           onClick={() => openDialogFallback(filterDrawerId)}
@@ -552,17 +570,27 @@ export function Toolbar({
           >
             <img src="/icons/icon-filter.svg" alt="" className="size-5" />
           </span>
-          Filters
+          Filter
+          {activeCount > 0 ? (
+            <span>
+              ({activeCount}
+              <span className="sr-only"> active</span>)
+            </span>
+          ) : null}
         </button>
         {/* Not a live region: LoadMore's status announces new results, once. */}
-        <span className="text-on-surface-secondary min-w-0 text-sm break-words">{countText}</span>
+        <span
+          className={`text-on-surface-secondary min-w-0 text-sm break-words ${halves ? "max-sm:order-last max-sm:col-span-2" : ""}`}
+        >
+          {countText}
+        </span>
       </div>
       <form {...formProps()} method="get" className="flex min-w-0 items-center gap-2">
         {hiddenInputsFromParams(hiddenParams)}
         {extraHiddenInputs}
         <label
           htmlFor="sort-by"
-          className="text-on-surface-secondary shrink-0 text-sm whitespace-nowrap"
+          className={`text-on-surface-secondary shrink-0 text-sm whitespace-nowrap ${halves ? "max-sm:sr-only" : ""}`}
         >
           Sort by
         </label>
@@ -570,7 +598,7 @@ export function Toolbar({
           id="sort-by"
           name="sort_by"
           value={resolvedSortValue}
-          className="min-h-11 w-auto max-w-full cursor-pointer font-medium"
+          className={`min-h-11 max-w-full cursor-pointer font-medium ${halves ? "max-sm:min-h-12 max-sm:w-full" : "w-auto"}`}
           onChange={requestFormSubmit}
         >
           {sortOptions.map((option) => (
@@ -631,11 +659,17 @@ export function FilterDrawer({
   currencyCode,
   extraHiddenInputs,
   id = FILTER_DRAWER_ID,
+  resultsLabel,
 }: {
   availableFilters: readonly BrowseFilter[];
   currencyCode: string;
   extraHiddenInputs?: ReactNode;
   id?: string;
+  /**
+   * "Show 12 products": a button at the foot of the drawer that closes it. Filters apply as
+   * they change, so it only takes the shopper back to the grid, with the count to expect.
+   */
+  resultsLabel?: string;
 }) {
   return (
     <dialog
@@ -647,7 +681,7 @@ export function FilterDrawer({
       <div className="flex h-full flex-col">
         <div className="flex shrink-0 items-center py-2 ps-4">
           <h2 id="filter-drawer-title" className="text-on-surface flex-1 text-lg font-medium">
-            Filters
+            Filter
           </h2>
           <button
             type="button"
@@ -667,6 +701,19 @@ export function FilterDrawer({
             extraHiddenInputs={extraHiddenInputs}
           />
         </div>
+        {resultsLabel ? (
+          <div className="border-border shrink-0 border-t p-4">
+            <button
+              type="button"
+              commandfor={id}
+              command="close"
+              className="button-primary rounded-button focus-visible:outline-accent min-h-12 w-full cursor-pointer px-4 text-[0.9375rem] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              onClick={() => closeDialog(id)}
+            >
+              {resultsLabel}
+            </button>
+          </div>
+        ) : null}
       </div>
     </dialog>
   );

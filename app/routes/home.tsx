@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { Link } from "react-router";
 
 import { ArrowIcon } from "~/components/Icons";
+import { PetTiles, type PetPanel } from "~/components/PetTiles";
 import { ProductCard, PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { storefrontClientContext } from "~/lib/storefront";
@@ -32,7 +33,7 @@ const HOME_QUERY = gql(
           reference {
             ... on Collection {
               handle
-              products(first: 4) {
+              products(first: 3) {
                 nodes {
                   ...ProductCard
                 }
@@ -99,7 +100,7 @@ type Image = {
   width: number | null;
   height: number | null;
 };
-type Panel = { image: Image | null; label: string; to: string };
+type Panel = PetPanel;
 type Tile = { id: string; title: string; text: string | null; image: Image | null; to: string };
 type ProductSection = { heading: string; to: string; products: ProductCardData[] };
 
@@ -344,10 +345,7 @@ function SectionHeader({
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:mb-9">
-      <h2
-        id={id}
-        className="font-heading text-on-surface text-[clamp(1.75rem,0.585rem_+_1.95vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em] text-balance"
-      >
+      <h2 id={id} className={SECTION_HEADING}>
         {heading}
       </h2>
       {to && linkLabel ? (
@@ -359,23 +357,35 @@ function SectionHeader({
   );
 }
 
-function ProductGridSection({ section }: { section: ProductSection }) {
+const SECTION_HEADING =
+  "font-heading text-on-surface text-[clamp(1.75rem,0.585rem_+_1.95vw,2.75rem)] leading-[1.04] font-semibold tracking-[-0.025em] text-balance";
+
+/**
+ * "The Skye & Yogi edit": the heading and its link in a narrow column beside three products
+ * from 64rem; above it on smaller screens, where the products scroll sideways.
+ */
+function EditSection({ section }: { section: ProductSection }) {
   if (section.products.length === 0) return null;
 
   return (
     <section
       aria-labelledby="edit-heading"
-      className="max-w-page px-margin mx-auto w-full pt-16 md:pt-24"
+      className="max-w-page px-margin mx-auto w-full pt-16 md:pt-28 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] lg:gap-12"
     >
-      <SectionHeader
-        id="edit-heading"
-        heading={section.heading}
-        to={section.to}
-        linkLabel="Shop the edit"
-      />
-      <ul role="list" className="grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:mb-0 lg:flex-col lg:items-start lg:justify-start lg:gap-4">
+        <h2 id="edit-heading" className={SECTION_HEADING}>
+          {section.heading}
+        </h2>
+        <Link to={section.to} prefetch="intent" className="pw-link-arrow text-on-surface shrink-0">
+          Shop the edit <ArrowIcon />
+        </Link>
+      </div>
+      <ul
+        role="list"
+        className="-mx-margin px-margin scroll-px-margin grid snap-x snap-mandatory auto-cols-[68%] grid-flow-col gap-3 overflow-x-auto pb-2 sm:auto-cols-[40%] lg:mx-0 lg:grid-flow-row lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0 scrollbar-none"
+      >
         {section.products.map((product) => (
-          <li key={product.handle}>
+          <li key={product.handle} className="snap-start">
             <ProductCard product={product} />
           </li>
         ))}
@@ -384,71 +394,72 @@ function ProductGridSection({ section }: { section: ProductSection }) {
   );
 }
 
-// Below 22.5rem wide the tiles stack in one column: under 360px at the default 16px font, under
-// 540px when the browser's default font is 24px. Narrower than that, a half-width tile can't fit
-// "Enrichment" and its arrow, so the arrow ran off the label (docs/accessibility.md §2.4).
-const TILE_LAYOUT = [
-  "col-span-2 max-[22.5rem]:col-span-1 aspect-[4/3] lg:col-[1/7] lg:row-[1/3] lg:aspect-auto",
-  "aspect-[3/4] max-[22.5rem]:aspect-[4/3] lg:col-[7/10] lg:row-[1] lg:aspect-auto",
-  "aspect-[3/4] max-[22.5rem]:aspect-[4/3] lg:col-[10/13] lg:row-[1] lg:aspect-auto",
-  "col-span-2 max-[22.5rem]:col-span-1 aspect-[16/9] lg:col-[7/13] lg:row-[2] lg:aspect-auto",
-];
+// The tiles' photos are cropped to 4:5 at every width: four across from 64rem, two below.
+const NEED_ASPECT = 4 / 5;
 
-function CollectionTiles({ explore }: { explore: LoaderData["explore"] }) {
+/**
+ * "Shop by need": the explore tiles from admin, each a photo with its number, title and line
+ * underneath, so the words never sit on a photo.
+ */
+function NeedTiles({ explore }: { explore: LoaderData["explore"] }) {
   if (explore.tiles.length === 0) return null;
 
   return (
     <section
       aria-labelledby="explore-heading"
-      className="max-w-page px-margin mx-auto w-full pt-16 pb-20 md:pt-24 md:pb-28"
+      className="max-w-page px-margin mx-auto w-full pt-16 md:pt-28"
     >
       <SectionHeader
         id="explore-heading"
-        heading={explore.heading ?? "Explore the collection"}
+        heading={explore.heading ?? "Shop by need"}
         to="/collections/all"
         linkLabel="Shop all"
       />
       <ul
         role="list"
-        className="grid grid-cols-2 gap-2 max-[22.5rem]:grid-cols-1 lg:grid-cols-12 lg:grid-rows-[repeat(2,clamp(16.25rem,25vw,22.5rem))] lg:gap-3"
+        className="grid grid-cols-2 gap-x-3 gap-y-8 max-[22.5rem]:grid-cols-1 lg:grid-cols-4 lg:gap-x-6"
       >
         {explore.tiles.map((tile, index) => (
-          <li key={tile.id} className={`min-w-0 ${TILE_LAYOUT[index] ?? "aspect-[3/4]"}`}>
+          <li key={tile.id} className="min-w-0">
             <Link
               to={tile.to}
               prefetch="intent"
-              className="pw-zoom bg-surface-secondary focus-visible:outline-on-surface relative block size-full overflow-hidden no-underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-8"
+              className="pw-zoom group text-on-surface flex flex-col gap-3 no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
             >
-              {tile.image ? (
-                <img
-                  src={imageAtWidth(tile.image.url, 960, undefined, tile.image)}
-                  srcSet={imageSrcSet(
-                    tile.image.url,
-                    [360, 540, 720, 960, 1200],
-                    undefined,
-                    tile.image,
-                  )}
-                  sizes={
-                    index === 0 || index === 3
-                      ? "(min-width: 64rem) 50vw, 100vw"
-                      : "(max-width: 22.5rem) 100vw, (min-width: 64rem) 25vw, 50vw"
-                  }
-                  alt=""
-                  loading="lazy"
-                  className="absolute inset-0 size-full object-cover object-[center_62%]"
-                />
-              ) : null}
-              <span className="pw-chip absolute start-2.5 bottom-2.5 max-w-[calc(100%-1.25rem)] flex-col !items-start !gap-1 px-3.5 py-3 lg:start-5 lg:bottom-5 lg:max-w-[calc(100%-2.5rem)] lg:px-5 lg:py-4">
-                <span className="font-heading inline-flex items-center gap-2 text-[clamp(1rem,0.338rem_+_1.125vw,1.375rem)] leading-[1.1] font-semibold tracking-[-0.015em]">
-                  {tile.title} <ArrowIcon />
-                </span>
-                {tile.text ? (
-                  <span
-                    className={`text-on-surface/80 text-sm leading-snug ${index === 1 || index === 2 ? "max-sm:hidden" : ""}`}
-                  >
-                    {tile.text}
-                  </span>
+              <span className="bg-surface-secondary block aspect-[4/5] overflow-hidden">
+                {tile.image ? (
+                  <img
+                    src={imageAtWidth(tile.image.url, 480, NEED_ASPECT, tile.image)}
+                    srcSet={imageSrcSet(
+                      tile.image.url,
+                      [240, 360, 480, 720, 960],
+                      NEED_ASPECT,
+                      tile.image,
+                    )}
+                    sizes="(max-width: 22.5rem) 100vw, (min-width: 64rem) 25vw, 50vw"
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-cover"
+                  />
                 ) : null}
+              </span>
+              <span className="border-on-surface flex gap-3 border-t pt-3">
+                <span
+                  aria-hidden="true"
+                  className="text-primary text-[0.8125rem] font-semibold tabular-nums"
+                >
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="font-heading text-[clamp(1.125rem,0.9rem_+_0.6vw,1.375rem)] leading-tight font-semibold tracking-[-0.015em] group-hover:underline">
+                    {tile.title}
+                  </span>
+                  {tile.text ? (
+                    <span className="text-on-surface-secondary text-sm leading-snug md:text-[0.9375rem]">
+                      {tile.text}
+                    </span>
+                  ) : null}
+                </span>
               </span>
             </Link>
           </li>
@@ -458,57 +469,56 @@ function CollectionTiles({ explore }: { explore: LoaderData["explore"] }) {
   );
 }
 
-function Pill({ image }: { image: Image | null }) {
+// Both statement photos are cropped to 3:4, at half the column's width.
+const STATEMENT_ASPECT = 3 / 4;
+
+function StatementPhoto({ image, className }: { image: Image | null; className?: string }) {
   if (!image) return null;
   return (
-    <span
-      aria-hidden="true"
-      className="bg-on-surface/10 inline-block h-[0.86em] w-[1.9em] shrink-0 overflow-hidden rounded-full align-middle"
-    >
-      <img
-        src={imageAtWidth(image.url, 320, undefined, image)}
-        srcSet={imageSrcSet(image.url, [160, 240, 320, 480], undefined, image)}
-        sizes="(min-width: 64rem) 200px, 120px"
-        alt=""
-        loading="lazy"
-        className="size-full object-cover object-[center_62%]"
-      />
-    </span>
+    <img
+      src={imageAtWidth(image.url, 480, STATEMENT_ASPECT, image)}
+      srcSet={imageSrcSet(image.url, [240, 360, 480, 720, 960], STATEMENT_ASPECT, image)}
+      sizes="(min-width: 64rem) 25vw, 50vw"
+      alt=""
+      loading="lazy"
+      className={`bg-surface-secondary aspect-[3/4] w-full object-cover ${className ?? ""}`}
+    />
   );
 }
 
+/** The brand statement on oat: the words on one side, its two photos on the other. */
 function BrandStatement({ statement }: { statement: LoaderData["statement"] }) {
   if (!statement.line1 && !statement.line2) return null;
+  const hasPhotos = Boolean(statement.image1 || statement.image2);
 
   return (
-    <section aria-labelledby="statement-heading" className="bg-surface-oat w-full py-20 md:py-28">
-      <div className="max-w-page px-margin mx-auto flex flex-col items-center gap-6 text-center md:gap-8">
-        <h2
-          id="statement-heading"
-          className="font-heading text-on-surface flex flex-col items-center gap-[0.06em] text-[clamp(2.25rem,1.44rem_+_4.8vw,5.625rem)] leading-none font-semibold tracking-[-0.035em]"
-        >
-          {statement.line1 ? (
-            <span className="inline-flex flex-wrap items-center justify-center gap-x-[0.22em] text-balance">
-              {statement.line1}
-              <Pill image={statement.image1} />
-            </span>
+    <section aria-labelledby="statement-heading" className="bg-surface-oat mt-16 w-full md:mt-28">
+      <div
+        className={`max-w-page px-margin mx-auto grid gap-10 py-16 md:py-24 ${hasPhotos ? "lg:grid-cols-2 lg:items-center lg:gap-14" : ""}`}
+      >
+        <div className="flex flex-col items-start gap-5 md:gap-6">
+          <h2
+            id="statement-heading"
+            className="font-heading text-on-surface text-[clamp(2.25rem,1.3rem_+_3.2vw,4.5rem)] leading-[0.98] font-semibold tracking-[-0.035em] text-balance"
+          >
+            {[statement.line1, statement.line2].filter(Boolean).join(" ")}
+          </h2>
+          {statement.text ? (
+            <p className="text-on-surface max-w-[52ch] text-[clamp(1rem,0.27rem_+_0.9vw,1.125rem)] leading-relaxed text-pretty">
+              {statement.text}
+            </p>
           ) : null}
-          {statement.line2 ? (
-            <span className="inline-flex flex-wrap items-center justify-center gap-x-[0.22em] text-balance">
-              <Pill image={statement.image2} />
-              {statement.line2}
-            </span>
+          {statement.linkLabel ? (
+            <Link to={statement.link} prefetch="intent" className="pw-link-arrow text-on-surface">
+              {statement.linkLabel} <ArrowIcon />
+            </Link>
           ) : null}
-        </h2>
-        {statement.text ? (
-          <p className="text-on-surface/85 max-w-[56ch] text-[clamp(1rem,0.27rem_+_0.9vw,1.125rem)] leading-relaxed text-pretty">
-            {statement.text}
-          </p>
-        ) : null}
-        {statement.linkLabel ? (
-          <Link to={statement.link} prefetch="intent" className="pw-link-arrow text-on-surface">
-            {statement.linkLabel} <ArrowIcon />
-          </Link>
+        </div>
+        {hasPhotos ? (
+          <div className="grid grid-cols-2 items-end gap-3 md:gap-4">
+            <StatementPhoto image={statement.image1} />
+            <StatementPhoto image={statement.image2} className="mb-10 md:mb-16" />
+          </div>
         ) : null}
       </div>
     </section>
@@ -597,8 +607,16 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <main className="flex-1" id="main-content" tabIndex={-1}>
       <FullBleedHero hero={loaderData.hero} />
-      {loaderData.edit ? <ProductGridSection section={loaderData.edit} /> : null}
-      <CollectionTiles explore={loaderData.explore} />
+      <NeedTiles explore={loaderData.explore} />
+      {loaderData.edit ? <EditSection section={loaderData.edit} /> : null}
+      <div className="pt-16 md:pt-28">
+        <PetTiles
+          panels={loaderData.hero.panels}
+          heading="Shop by pet"
+          headingId="pets-heading"
+          visuallyHiddenHeading
+        />
+      </div>
       <BrandStatement statement={loaderData.statement} />
       {loaderData.trending ? <ProductRail section={loaderData.trending} /> : null}
     </main>

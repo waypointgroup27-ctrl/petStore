@@ -5,7 +5,14 @@ import {
   COLLECTION_PRODUCT_COUNT_LIMIT,
   countProbedProducts,
   formatProductCount,
+  shortProductCount,
 } from "../app/lib/collection-count.ts";
+
+test("the short count keeps its plus past the limit", () => {
+  assert.equal(shortProductCount(9), "9");
+  assert.equal(shortProductCount(COLLECTION_PRODUCT_COUNT_LIMIT), "100");
+  assert.equal(shortProductCount(COLLECTION_PRODUCT_COUNT_LIMIT + 1), "100+");
+});
 
 function probe(count: number, hasNextPage = false) {
   return {
