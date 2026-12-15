@@ -13,6 +13,7 @@ import {
 import {
   ActiveFilterChips,
   COLLECTION_SORT_OPTIONS,
+  FacetForm,
   FilterDrawer,
   LoadMore,
   Toolbar,
@@ -21,7 +22,7 @@ import {
 import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
 import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
-import { formatProductCount, shortProductCount } from "~/lib/collection-count";
+import { formatProductCount } from "~/lib/collection-count";
 import { categoryLinks, hasActiveFilters, landerHeading } from "~/lib/collection-page";
 import { fixedWidthImage, imageAtWidth, imageSrcSet } from "~/lib/image";
 import { findMenuBranch, type NavItem } from "~/lib/menu";
@@ -107,13 +108,15 @@ function BreadcrumbJsonLd({
   return <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>;
 }
 
+// The photo is 52px square in a pill from 48rem, and about 118px square in a phone tile.
 const CATEGORY_THUMB = 52;
+const CATEGORY_TILE_THUMB = 118;
 
 /**
- * The menu parent's categories as a row of links that wraps: "All dogs", then each stocked
- * sub-collection with its product count. From 48rem each link has a small photo, on Dogs and
- * Cats and on every sub-collection alike, so the row looks the same as you move between them.
- * On phones they're plain, so the products stay high.
+ * The menu parent's categories: "All dogs", then each stocked sub-collection with its product
+ * count. From 48rem a row of pills that wraps, each with a small photo. On phones a row of
+ * boxed photo tiles that scrolls sideways and runs off the edge, so it stays one row high and
+ * shows there's more. The current one is filled in both.
  */
 function CategoryNav({
   family,
@@ -126,41 +129,48 @@ function CategoryNav({
   if (links.length < 2) return null;
   return (
     <nav aria-label={`${family.parent.title} categories`} className="mt-6 md:mt-8">
-      <ul role="list" className="flex flex-wrap gap-2">
+      {/* On phones the list bleeds to the screen edges; py-1 keeps the focus ring inside the
+          scroll box, which would otherwise clip it. */}
+      <ul
+        role="list"
+        className="max-md:-mx-margin max-md:px-margin max-md:scroll-px-margin scrollbar-none flex gap-2 max-md:snap-x max-md:snap-mandatory max-md:overflow-x-auto max-md:py-1 md:flex-wrap"
+      >
         {links.map((link) => (
-          <li key={link.to} className="max-w-full">
+          <li key={link.to} className="flex shrink-0 max-md:snap-start md:max-w-full">
             <Link
               to={link.to}
               aria-current={link.current ? "page" : undefined}
               preventScrollReset
-              className="pw-pill focus-visible:outline-accent max-w-full focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color] md:min-h-16 md:gap-3 md:py-1 md:ps-1 md:pe-4"
+              className="pw-pill focus-visible:outline-accent max-w-full focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color] max-md:w-[8.25rem] max-md:flex-col max-md:items-stretch max-md:gap-2 max-md:p-1.5 max-md:pb-2.5 md:min-h-16 md:gap-3 md:py-1 md:ps-1 md:pe-4"
             >
               <span
                 aria-hidden="true"
-                className="bg-surface-secondary hidden size-13 shrink-0 overflow-hidden md:block"
+                className="bg-surface-secondary block shrink-0 overflow-hidden max-md:aspect-square max-md:w-full md:size-13"
               >
                 {link.image ? (
-                  <img
-                    {...fixedWidthImage(link.image.url, CATEGORY_THUMB, 1)}
-                    alt=""
-                    width={CATEGORY_THUMB}
-                    height={CATEGORY_THUMB}
-                    loading="lazy"
-                    className="size-full object-cover"
-                  />
+                  <picture>
+                    <source
+                      media="(max-width: 47.99rem)"
+                      srcSet={fixedWidthImage(link.image.url, CATEGORY_TILE_THUMB, 1).srcSet}
+                    />
+                    <img
+                      {...fixedWidthImage(link.image.url, CATEGORY_THUMB, 1)}
+                      alt=""
+                      width={CATEGORY_THUMB}
+                      height={CATEGORY_THUMB}
+                      loading="lazy"
+                      className="size-full object-cover"
+                    />
+                  </picture>
                 ) : null}
               </span>
-              <span className="flex min-w-0 flex-col leading-tight max-md:flex-row max-md:items-baseline max-md:gap-2">
-                <span className="text-[0.9375rem] font-semibold break-words">{link.title}</span>
+              <span className="flex min-w-0 flex-col leading-tight max-md:gap-0.5 max-md:px-1">
+                <span className="text-sm font-semibold break-words md:text-[0.9375rem]">
+                  {link.title}
+                </span>
                 {link.productCount === null ? null : (
                   <span className="text-[0.8125rem] font-normal opacity-80">
-                    <span className="md:hidden">
-                      {shortProductCount(link.productCount)}
-                      <span className="sr-only">
-                        {link.productCount === 1 ? " product" : " products"}
-                      </span>
-                    </span>
-                    <span className="max-md:hidden">{formatProductCount(link.productCount)}</span>
+                    {formatProductCount(link.productCount)}
                   </span>
                 )}
               </span>
@@ -229,7 +239,7 @@ function CollectionHeader({
 // The photo is drawn at most 26.25rem (420px) wide.
 const PHOTO_WIDTHS = [420, 640, 840];
 
-// The grid's widest layout has four columns (`lg:grid-cols-4`), so its first row is four cards.
+// The grid's widest layout has four columns (`xl:grid-cols-4`), so its first row is four cards.
 const FIRST_ROW_CARDS = 4;
 
 function ProductGrid({ products }: { products: readonly ProductNode[] }) {
@@ -241,7 +251,7 @@ function ProductGrid({ products }: { products: readonly ProductNode[] }) {
         id="product-grid"
         data-testid="product-grid"
         role="list"
-        className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3 md:gap-x-5 lg:grid-cols-4"
+        className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3 md:gap-x-5 xl:grid-cols-4"
       >
         {products.map((product, index) => (
           <li key={`${product.handle}-${index}`}>
@@ -294,52 +304,79 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
   );
   const defaultSortValue = getSortByValue("COLLECTION_DEFAULT", false);
   const count = countText(nodes.length, pageInfo.hasNextPage);
+  const hasFilters = loaderData.availableFilters.length > 0;
 
   return (
-    <section aria-labelledby="products-heading" className="mt-8 md:mt-10">
-      <h2 id="products-heading" className="sr-only">
-        Products
-      </h2>
-      <Toolbar
-        countText={count}
-        sortOptions={COLLECTION_SORT_OPTIONS}
-        defaultSortValue={defaultSortValue}
-        filterButtonAtAllWidths
-      />
-      <ActiveFilterChips
-        basePath={collectionPath}
-        clearAllTo={collectionPath}
-        currencyCode={loaderData.currencyCode}
-      />
-      <div
-        aria-busy={isUpdating}
-        className={`motion-safe:transition-opacity motion-safe:duration-150 ${isUpdating ? "opacity-60" : "opacity-100"}`}
-      >
-        {nodes.length > 0 ? (
-          <ProductGrid products={nodes} />
-        ) : (
-          <EmptyState
-            collectionPath={collectionPath}
-            filtered={hasActiveFilters(loaderData.dataSearch)}
+    <div
+      className={`mt-8 md:mt-10 ${hasFilters ? "lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-10" : ""}`}
+    >
+      {/* From 64rem the filters stay open beside the products; below that they're in the
+          bottom-sheet drawer. Sticky below the sticky header (4.5rem at most), and scrollable
+          on its own if a long filter list is taller than the window, so nothing is ever hidden
+          under the header or off-screen (2.4.11). The 0.25rem padding (cancelled by the
+          negative margin) keeps focus rings inside the scroll box, which would clip them. */}
+      {hasFilters ? (
+        <aside
+          aria-labelledby="filters-heading"
+          className="hidden lg:sticky lg:top-24 lg:-m-1 lg:block lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:p-1"
+        >
+          <h2
+            id="filters-heading"
+            className="font-heading text-on-surface border-border border-b pb-3 text-lg font-semibold"
+          >
+            Filter
+          </h2>
+          <FacetForm
+            availableFilters={loaderData.availableFilters}
+            currencyCode={loaderData.currencyCode}
           />
-        )}
-      </div>
-      <LoadMore
-        basePath={collectionPath}
-        pageInfo={pageInfo}
-        loadedCount={nodes.length}
-        countLabel={`Showing ${nodes.length} products`}
-        isLoading={isLoading}
-        announcement={announcement}
-        failure={failure}
-        onLoad={loadMore}
-      />
+        </aside>
+      ) : null}
+      <section aria-labelledby="products-heading" className="min-w-0">
+        <h2 id="products-heading" className="sr-only">
+          Products
+        </h2>
+        <Toolbar
+          countText={count}
+          sortOptions={COLLECTION_SORT_OPTIONS}
+          defaultSortValue={defaultSortValue}
+          halvesOnPhones
+        />
+        <ActiveFilterChips
+          basePath={collectionPath}
+          clearAllTo={collectionPath}
+          currencyCode={loaderData.currencyCode}
+        />
+        <div
+          aria-busy={isUpdating}
+          className={`motion-safe:transition-opacity motion-safe:duration-150 ${isUpdating ? "opacity-60" : "opacity-100"}`}
+        >
+          {nodes.length > 0 ? (
+            <ProductGrid products={nodes} />
+          ) : (
+            <EmptyState
+              collectionPath={collectionPath}
+              filtered={hasActiveFilters(loaderData.dataSearch)}
+            />
+          )}
+        </div>
+        <LoadMore
+          basePath={collectionPath}
+          pageInfo={pageInfo}
+          loadedCount={nodes.length}
+          countLabel={`Showing ${nodes.length} products`}
+          isLoading={isLoading}
+          announcement={announcement}
+          failure={failure}
+          onLoad={loadMore}
+        />
+      </section>
       <FilterDrawer
         availableFilters={loaderData.availableFilters}
         currencyCode={loaderData.currencyCode}
         resultsLabel={pageInfo.hasNextPage ? "Show products" : `Show ${count}`}
       />
-    </section>
+    </div>
   );
 }
 

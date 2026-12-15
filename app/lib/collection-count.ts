@@ -20,13 +20,6 @@ export function countProbedProducts(probe: ProductCountProbe): number {
   return probe.pageInfo.hasNextPage ? probe.nodes.length + 1 : probe.nodes.length;
 }
 
-/** The bare number for a tight space: "12", or "100+" past the limit. */
-export function shortProductCount(count: number): string {
-  return count > COLLECTION_PRODUCT_COUNT_LIMIT
-    ? `${COLLECTION_PRODUCT_COUNT_LIMIT}+`
-    : String(count);
-}
-
 /** "1 product", "12 products", or "100+ products" past the limit. */
 export function formatProductCount(count: number): string {
   if (count > COLLECTION_PRODUCT_COUNT_LIMIT) return `${COLLECTION_PRODUCT_COUNT_LIMIT}+ products`;
