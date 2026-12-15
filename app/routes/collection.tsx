@@ -1,6 +1,6 @@
 import { AnalyticsEvent, getSortByValue } from "@shopify/hydrogen";
 import { CollectionProvider } from "@shopify/hydrogen/react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   Link,
   useLocation,
@@ -116,7 +116,9 @@ const CATEGORY_TILE_THUMB = 118;
  * The menu parent's categories: "All dogs", then each stocked sub-collection with its product
  * count. From 48rem a row of pills that wraps, each with a small photo. On phones a row of
  * boxed photo tiles that scrolls sideways and runs off the edge, so it stays one row high and
- * shows there's more. The current one is filled in both.
+ * shows there's more. The current one is filled in both. With a mouse (a desktop zoomed in far
+ * enough to get the phone layout) previous and next buttons scroll the row, since swiping isn't
+ * possible and the scrollbar is hidden (docs/accessibility.md §5.11, 2.5.7).
  */
 function CategoryNav({
   family,
@@ -125,13 +127,26 @@ function CategoryNav({
   family: NonNullable<Route.ComponentProps["loaderData"]["family"]>;
   currentHandle: string;
 }) {
+  const trackRef = useRef<HTMLUListElement>(null);
   const links = categoryLinks(family, currentHandle);
   if (links.length < 2) return null;
+
+  const scroll = (direction: 1 | -1) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    track.scrollBy({
+      left: direction * track.clientWidth * 0.8,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  };
+
   return (
     <nav aria-label={`${family.parent.title} categories`} className="mt-6 md:mt-8">
       {/* On phones the list bleeds to the screen edges; py-1 keeps the focus ring inside the
           scroll box, which would otherwise clip it. */}
       <ul
+        ref={trackRef}
         role="list"
         className="max-md:-mx-margin max-md:px-margin max-md:scroll-px-margin scrollbar-none flex gap-2 max-md:snap-x max-md:snap-mandatory max-md:overflow-x-auto max-md:py-1 md:flex-wrap"
       >
@@ -178,9 +193,30 @@ function CategoryNav({
           </li>
         ))}
       </ul>
+      <div className="mt-2 hidden justify-end gap-2 pointer-fine:max-md:flex">
+        <button
+          type="button"
+          className={SCROLL_BUTTON}
+          onClick={() => scroll(-1)}
+          aria-label="Scroll categories left"
+        >
+          <img src="/icons/icon-chevron-left.svg" alt="" className="size-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className={SCROLL_BUTTON}
+          onClick={() => scroll(1)}
+          aria-label="Scroll categories right"
+        >
+          <img src="/icons/icon-chevron-right.svg" alt="" className="size-4" aria-hidden="true" />
+        </button>
+      </div>
     </nav>
   );
 }
+
+const SCROLL_BUTTON =
+  "border-border text-on-surface hover:bg-surface-secondary focus-visible:outline-accent inline-flex size-12 cursor-pointer items-center justify-center rounded-[2px] border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 
 const HEADING_CLASS =
   "font-heading text-on-surface text-[clamp(2.25rem,1.6rem_+_2vw,3.25rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-balance";
@@ -242,7 +278,20 @@ const PHOTO_WIDTHS = [420, 640, 840];
 // The grid's widest layout has four columns (`xl:grid-cols-4`), so its first row is four cards.
 const FIRST_ROW_CARDS = 4;
 
-function ProductGrid({ products }: { products: readonly ProductNode[] }) {
+// How wide a card is drawn: two across on phones, three from 48rem; from 64rem three, then
+// four from 80rem, beside the 16rem filter column (plus 2.5rem gap and the page margins).
+const CARD_SIZES_WITH_SIDEBAR =
+  "(min-width: 80rem) calc((min(100vw, 90rem) - 23.5rem) / 4), (min-width: 64rem) calc((100vw - 23.5rem) / 3), (min-width: 48rem) 33vw, 50vw";
+const CARD_SIZES_FULL_WIDTH =
+  "(min-width: 80rem) calc(min(100vw, 90rem) / 4), (min-width: 48rem) 33vw, 50vw";
+
+function ProductGrid({
+  products,
+  withSidebar,
+}: {
+  products: readonly ProductNode[];
+  withSidebar: boolean;
+}) {
   if (products.length === 0) return null;
 
   return (
@@ -257,7 +306,12 @@ function ProductGrid({ products }: { products: readonly ProductNode[] }) {
           <li key={`${product.handle}-${index}`}>
             {/* The first card holds the page's one high-priority image: the lander's photo is
                 lazy and hidden on phones, so a product photo is the likeliest LCP. */}
-            <ProductCard product={product} eager={index < FIRST_ROW_CARDS} priority={index === 0} />
+            <ProductCard
+              product={product}
+              eager={index < FIRST_ROW_CARDS}
+              priority={index === 0}
+              sizes={withSidebar ? CARD_SIZES_WITH_SIDEBAR : CARD_SIZES_FULL_WIDTH}
+            />
           </li>
         ))}
       </ul>
@@ -324,7 +378,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
             id="filters-heading"
             className="font-heading text-on-surface border-border border-b pb-3 text-lg font-semibold"
           >
-            Filter
+            Filters
           </h2>
           <FacetForm
             availableFilters={loaderData.availableFilters}
@@ -352,7 +406,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
           className={`motion-safe:transition-opacity motion-safe:duration-150 ${isUpdating ? "opacity-60" : "opacity-100"}`}
         >
           {nodes.length > 0 ? (
-            <ProductGrid products={nodes} />
+            <ProductGrid products={nodes} withSidebar={hasFilters} />
           ) : (
             <EmptyState
               collectionPath={collectionPath}
