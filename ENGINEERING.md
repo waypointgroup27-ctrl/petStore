@@ -533,12 +533,8 @@ and delete its line here in that PR.
   - The product page at 768 to about 850px: "Add to cart" wraps to three lines and spills out of its fixed-height
     `h-12` button (`routes/product.tsx`). Use `min-h-12`.
 - **§9 images:**
-  - The pill images on the homepage (`routes/home.tsx`) keep one shape but don't pass it.
-    The CDN only crops at the centre, and they use an off-centre `object-position`, so passing the aspect would
-    reframe them. Fix: a focal point in admin, or accept the centre crop.
-  - The other homepage images sit in boxes that change shape at each breakpoint (e.g. `aspect-[4/5] sm:aspect-[16/9]
-    md:aspect-auto`), so they need a `<picture>` with one cropped source per shape. So do the collection
-    landers' mosaic tiles (`components/LanderMosaic.tsx`), whose shape follows the grid span and the text size.
+  - The full-bleed photos (the homepage and About heroes) and the dog and cat tiles (`components/PetTiles.tsx`) sit in
+    boxes whose shape follows the screen, so they need a `<picture>` with one cropped source per shape.
 - **Product stock:** the storefront's token lacks the `unauthenticated_read_product_inventory` scope, so `routes/product.tsx`
   skips `quantityAvailable` (`@include(if: false)`) and the "Only N left" message never shows. Asking for it anyway
   fails every product query and stops the page being cached. Grant the scope in admin, then remove the directive.

@@ -1,60 +1,59 @@
-// Small decisions the collection page makes from its data: which image loads first, and
-// which "nothing here" message to show. Collections and their menu family live in Shopify
-// admin (Products › Collections; Content › Menus › the main menu). Pure, so it's tested
-// without React.
+// Small decisions the collection page makes from its data: its heading, its category links,
+// and which "nothing here" message to show. Collections and their menu family live in
+// Shopify admin (Products › Collections; Content › Menus › the main menu). Pure, so it's
+// tested without React.
 import { parseCollectionParams } from "@shopify/hydrogen";
 
-/**
- * Whether the first product card takes the page's one high-priority image. A lander shows
- * the mosaic instead of the collection's photo, so there it's the first tile's photo, else
- * this card. Any other collection page shows its own photo, else this card.
- */
-export function productGridTakesPriority({
-  isLander,
-  firstTileHasImage,
-  collectionHasImage,
-}: {
-  isLander: boolean;
-  firstTileHasImage: boolean;
-  collectionHasImage: boolean;
-}): boolean {
-  return isLander ? !firstTileHasImage : !collectionHasImage;
+import { stockedMembers, type CollectionFamily } from "~/lib/collection-family";
+
+// The pages that are about one pet, by collection handle. Any other menu parent (Home &
+// Living) keeps its own title, so a new parent never gets a made-up question.
+const PET_NOUNS: Readonly<Record<string, string>> = { dogs: "dog", cats: "cat" };
+
+/** A menu parent's heading: "What does your dog need?" on Dogs and Cats, else the title. */
+export function landerHeading(handle: string, title: string): string {
+  const noun = PET_NOUNS[handle];
+  return noun ? `What does your ${noun} need?` : title;
 }
 
-const LANDER_VIEW_PARAM = "view";
-const LANDER_VIEW_ALL = "all";
+/** One link in the row of categories above the products. */
+export type CategoryLink<Image> = {
+  to: string;
+  title: string;
+  /** Null when it isn't known (the parent's count failed). */
+  productCount: number | null;
+  image: Image | null;
+  current: boolean;
+};
 
 /**
- * The hidden field a lander's filter and sort forms carry, so a submit without JavaScript
- * (which replaces the whole query) stays on the full listing.
+ * The row of categories: "All dogs" (the menu parent), then each sub-collection in menu order.
+ * Sub-collections with no products are left out, so nobody lands on an empty page, except
+ * the page being shown, so its own link never disappears.
  */
-export const LANDER_LISTING_FIELD = { name: LANDER_VIEW_PARAM, value: LANDER_VIEW_ALL } as const;
-
-/** A lander's full listing, with filters: `/collections/dogs?view=all`. */
-export function landerListingPath(handle: string): string {
-  return `/collections/${handle}?${LANDER_VIEW_PARAM}=${LANDER_VIEW_ALL}`;
-}
-
-/**
- * Keeps a lander on its full listing when a sort or filter changes. Choosing the default sort
- * otherwise leaves an empty search, which would swap the grid for the short view and drop
- * focus from the sort control.
- */
-export function keepLanderListing(search: URLSearchParams): URLSearchParams {
-  const next = new URLSearchParams(search);
-  next.set(LANDER_VIEW_PARAM, LANDER_VIEW_ALL);
-  return next;
-}
-
-/**
- * Whether a lander (Dogs, Cats) shows every product with filters, rather than its mosaic and
- * newest few. True for `?view=all`, and for any filter, sort or page cursor, so a shared or
- * bookmarked listing URL never lands on the short view.
- */
-export function landerShowsEveryProduct(search: URLSearchParams): boolean {
-  if (search.get(LANDER_VIEW_PARAM) === LANDER_VIEW_ALL || search.has("after")) return true;
-  const browse = parseCollectionParams(search);
-  return browse.filters.length > 0 || browse.sortKey != null;
+export function categoryLinks<Image>(
+  family: CollectionFamily<Image>,
+  currentHandle: string,
+): CategoryLink<Image>[] {
+  const { parent } = family;
+  const members = stockedMembers(family, currentHandle);
+  return [
+    {
+      to: `/collections/${parent.handle}`,
+      title: `All ${parent.title.toLowerCase()}`,
+      productCount: parent.productCount,
+      // Without its own image in admin, "All dogs" borrows its first category's photo.
+      image: parent.image ?? members.find((member) => member.image)?.image ?? null,
+      current: parent.handle === currentHandle,
+    },
+    ...members.map((member) => ({
+      to: `/collections/${member.handle}`,
+      title: member.title,
+      productCount: member.productCount,
+      image: member.image,
+      current: member.handle === currentHandle,
+    })),
+  ];
 }
 
 /** True when the page's search params narrow the products with at least one filter. */
