@@ -134,6 +134,7 @@ function CategoryNav({
           scroll box, which would otherwise clip it. */}
       <ul
         role="list"
+        data-arrow-group
         className="max-md:-mx-margin max-md:px-margin max-md:scroll-px-margin scrollbar-none flex gap-2 max-md:snap-x max-md:snap-mandatory max-md:overflow-x-auto max-md:py-1 md:flex-wrap"
       >
         {links.map((link) => (

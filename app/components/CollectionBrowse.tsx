@@ -320,7 +320,9 @@ function ListFacet({
 
   return (
     <fieldset className="m-0 border-0 p-0" aria-labelledby={labelId}>
-      <ul className="space-y-1 pt-2">{values}</ul>
+      <ul data-arrow-group className="space-y-1 pt-2">
+        {values}
+      </ul>
     </fieldset>
   );
 }
@@ -493,7 +495,9 @@ function ColorSwatchFacet({
 
   return (
     <fieldset className="m-0 border-0 p-0" aria-labelledby={labelId}>
-      <ul className="flex flex-wrap gap-2.5 pt-2">{values}</ul>
+      <ul data-arrow-group className="flex flex-wrap gap-2.5 pt-2">
+        {values}
+      </ul>
     </fieldset>
   );
 }
@@ -750,6 +754,7 @@ export function ActiveFilterChips({
       className="mb-6 flex flex-wrap items-center gap-2"
       role="region"
       aria-label="Active filters"
+      data-arrow-group
     >
       {state.filters.map((filter, index) => {
         const label = describeFilter(filter, currencyCode);

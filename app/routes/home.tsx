@@ -420,6 +420,7 @@ function NeedTiles({ explore }: { explore: LoaderData["explore"] }) {
       />
       <ul
         role="list"
+        data-arrow-group
         className="grid grid-cols-2 gap-x-3 gap-y-8 max-[22.5rem]:grid-cols-1 lg:grid-cols-4 lg:gap-x-6"
       >
         {explore.tiles.map((tile, index) => (

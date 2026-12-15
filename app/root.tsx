@@ -21,6 +21,7 @@ import { Footer } from "~/components/Footer";
 import { Header } from "~/components/Header";
 import { SearchDrawer } from "~/components/SearchDrawer";
 import { StagingBanner } from "~/components/StagingNotices";
+import { useArrowGroups } from "~/lib/arrow-groups";
 import { CartProvider } from "~/lib/cart";
 import { cartHandlers } from "~/lib/cart-handlers";
 import { useNonce } from "~/lib/csp";
@@ -175,6 +176,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
 export default function App({ loaderData }: Route.ComponentProps) {
   const location = useLocation();
+  useArrowGroups();
   // A Try again that worked replaces the error page, and its focused link, with the page.
   useEffect(() => {
     if (takeRetryFocus() && document.activeElement === document.body) {

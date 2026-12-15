@@ -480,7 +480,7 @@ function ProductGallery({
         ) : null}
       </div>
       {hasMany ? (
-        <ul role="list" className="hidden grid-cols-6 gap-2 md:grid">
+        <ul role="list" data-arrow-group className="hidden grid-cols-6 gap-2 md:grid">
           {images.map((image, index) => (
             <li key={image.url}>
               <button
@@ -654,7 +654,7 @@ function VariantOptions({
               {option.name}
               {selectedValue ? `: ${selectedValue}` : ""}
             </legend>
-            <div className="flex flex-wrap gap-2">
+            <div data-arrow-group className="flex flex-wrap gap-2">
               {option.values.map((variantOption) => {
                 const valueName = variantOption.name;
                 const registered = register("optionValue", {

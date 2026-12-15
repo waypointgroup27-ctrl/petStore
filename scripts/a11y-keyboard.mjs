@@ -911,6 +911,72 @@ async function sortWithArrowKeys() {
   await page.close();
 }
 
+/**
+ * Groups of like controls (lib/arrow-groups.ts): the arrows move focus between them without
+ * following a link, and Tab still reaches each one.
+ */
+async function arrowGroups(productPath) {
+  startScreen("Arrow keys in groups (category row, product options, 1440px)");
+  const page = await open("/collections/dogs", 1440);
+  const items = await page.$$eval('nav[aria-label$=" categories"] [data-arrow-group] a', (links) =>
+    links.map((link) => link.getAttribute("href")),
+  );
+  if (items.length < 3) {
+    record("-", "The Dogs page has a category row of three or more", `${items.length}`, false);
+    await page.close();
+    return;
+  }
+  const href = () => page.evaluate(() => document.activeElement?.getAttribute("href"));
+  const url = () => page.evaluate(() => location.pathname);
+  const stepTo = async (key, expected, i) => {
+    await press(page, key);
+    const where = await href();
+    record(key, expected, where ?? "nothing", where === items[i]);
+  };
+  await page.focus('nav[aria-label$=" categories"] [data-arrow-group] a');
+  const before = await url();
+  await stepTo("ArrowRight", "Next category", 1);
+  await stepTo("ArrowLeft", "Back to the first", 0);
+  await stepTo("ArrowLeft", "Wraps to the last", items.length - 1);
+  await stepTo("Home", "First category", 0);
+  await stepTo("End", "Last category", items.length - 1);
+  await stepTo("Shift+Tab", "Shift+Tab still reaches the one before", items.length - 2);
+  record("-", "The arrows never followed a link", await url(), (await url()) === before);
+  await page.close();
+
+  if (!productPath) return;
+  const product = await open(productPath, 1440);
+  const options = await product.$$eval("fieldset [data-arrow-group]", (groups) =>
+    groups.map((group) => group.querySelectorAll("a[href]").length),
+  );
+  const first = options.findIndex((count) => count >= 2);
+  if (first < 0) {
+    record("-", "A product option with two or more values", "none", false);
+    await product.close();
+    return;
+  }
+  const productUrl = await product.evaluate(() => location.href);
+  await product.evaluate((index) => {
+    document
+      .querySelectorAll("fieldset [data-arrow-group]")
+      [index].querySelector("a[href]")
+      .focus();
+  }, first);
+  await press(product, "ArrowRight");
+  const moved = await product.evaluate((index) => {
+    const links = [
+      ...document
+        .querySelectorAll("fieldset [data-arrow-group]")
+        [index].querySelectorAll("a[href]"),
+    ];
+    return links.indexOf(document.activeElement);
+  }, first);
+  record("ArrowRight", "Next value of the same option", `value ${moved + 1}`, moved === 1);
+  const after = await product.evaluate(() => location.href);
+  record("-", "Moving didn't pick the value", after, after === productUrl);
+  await product.close();
+}
+
 async function narrowDialogs() {
   startScreen("Dialogs at 320px");
   const page = await open("/", 320);
@@ -1025,6 +1091,7 @@ else {
 await desktopMenu();
 await newsletter();
 await sortWithArrowKeys();
+await arrowGroups(productPath);
 await narrowDialogs();
 await forcedColours();
 await reducedMotion();

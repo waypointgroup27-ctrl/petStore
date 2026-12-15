@@ -49,7 +49,7 @@ export function PetTiles({
       >
         {heading}
       </h2>
-      <ul role="list" className="grid gap-3 md:grid-cols-2 md:gap-5">
+      <ul role="list" data-arrow-group className="grid gap-3 md:grid-cols-2 md:gap-5">
         {tiles.map((panel, index) => {
           const dark = index % 2 === 1;
           return (
