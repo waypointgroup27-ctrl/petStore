@@ -111,18 +111,16 @@ const CATEGORY_THUMB = 52;
 
 /**
  * The menu parent's categories as a row of links that wraps: "All dogs", then each stocked
- * sub-collection with its product count. On Dogs and Cats each link has a small photo from
- * 48rem, so the row works as the page's way in; on phones, and on a sub-collection, they're
- * plain, so the products stay high.
+ * sub-collection with its product count. From 48rem each link has a small photo, on Dogs and
+ * Cats and on every sub-collection alike, so the row looks the same as you move between them.
+ * On phones they're plain, so the products stay high.
  */
 function CategoryNav({
   family,
   currentHandle,
-  withPhotos,
 }: {
   family: NonNullable<Route.ComponentProps["loaderData"]["family"]>;
   currentHandle: string;
-  withPhotos: boolean;
 }) {
   const links = categoryLinks(family, currentHandle);
   if (links.length < 2) return null;
@@ -135,44 +133,34 @@ function CategoryNav({
               to={link.to}
               aria-current={link.current ? "page" : undefined}
               preventScrollReset
-              className={`pw-pill max-w-full focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color] ${withPhotos ? "md:min-h-16 md:gap-3 md:py-1 md:ps-1 md:pe-4" : ""}`}
+              className="pw-pill focus-visible:outline-accent max-w-full focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color] md:min-h-16 md:gap-3 md:py-1 md:ps-1 md:pe-4"
             >
-              {withPhotos ? (
-                <span
-                  aria-hidden="true"
-                  className="bg-surface-secondary hidden size-13 shrink-0 overflow-hidden md:block"
-                >
-                  {link.image ? (
-                    <img
-                      {...fixedWidthImage(link.image.url, CATEGORY_THUMB, 1)}
-                      alt=""
-                      width={CATEGORY_THUMB}
-                      height={CATEGORY_THUMB}
-                      loading="lazy"
-                      className="size-full object-cover"
-                    />
-                  ) : null}
-                </span>
-              ) : null}
               <span
-                className={
-                  withPhotos
-                    ? "flex min-w-0 flex-col leading-tight max-md:flex-row max-md:items-baseline max-md:gap-2"
-                    : "flex min-w-0 items-baseline gap-2"
-                }
+                aria-hidden="true"
+                className="bg-surface-secondary hidden size-13 shrink-0 overflow-hidden md:block"
               >
+                {link.image ? (
+                  <img
+                    {...fixedWidthImage(link.image.url, CATEGORY_THUMB, 1)}
+                    alt=""
+                    width={CATEGORY_THUMB}
+                    height={CATEGORY_THUMB}
+                    loading="lazy"
+                    className="size-full object-cover"
+                  />
+                ) : null}
+              </span>
+              <span className="flex min-w-0 flex-col leading-tight max-md:flex-row max-md:items-baseline max-md:gap-2">
                 <span className="text-[0.9375rem] font-semibold break-words">{link.title}</span>
                 {link.productCount === null ? null : (
                   <span className="text-[0.8125rem] font-normal opacity-80">
-                    <span className={withPhotos ? "md:hidden" : undefined}>
+                    <span className="md:hidden">
                       {shortProductCount(link.productCount)}
                       <span className="sr-only">
                         {link.productCount === 1 ? " product" : " products"}
                       </span>
                     </span>
-                    {withPhotos ? (
-                      <span className="max-md:hidden">{formatProductCount(link.productCount)}</span>
-                    ) : null}
+                    <span className="max-md:hidden">{formatProductCount(link.productCount)}</span>
                   </span>
                 )}
               </span>
@@ -436,9 +424,7 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
         <BreadcrumbJsonLd collection={collection} origin={loaderData.origin} branch={branch} />
         <div className="max-w-page px-margin mx-auto w-full pt-6 pb-20 md:pt-10 md:pb-28">
           <CollectionHeader collection={collection} isLander={isLander} />
-          {family ? (
-            <CategoryNav family={family} currentHandle={collection.handle} withPhotos={isLander} />
-          ) : null}
+          {family ? <CategoryNav family={family} currentHandle={collection.handle} /> : null}
           <CollectionResults loaderData={loaderData} />
           <BeforeYouBuy />
         </div>

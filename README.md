@@ -52,7 +52,7 @@ The *PAWVEN design settings* metaobject in admin is no longer read and can be de
 
 ## Accessibility
 
-Target: WCAG 2.2 AA. Every focusable element gets a visible 2px ring (charcoal on light surfaces, cream on dark) from the base layer in `app/app.css`; control borders use `--color-border-control` (3.7:1). The desktop mega menu follows the WAI-ARIA disclosure pattern (link + `aria-expanded` button, Escape closes). 404s render inside the layout. After UI changes, run `npm run a11y` and the manual keyboard and screen-reader checks in [ENGINEERING.md](ENGINEERING.md) §6.
+Target: WCAG 2.2 AA. Every focusable element gets a visible 2px ring (charcoal on light surfaces, cream on dark) from the base layer in `app/app.css`; control borders use `--color-border-control` (3.7:1). The desktop mega menu follows the WAI-ARIA disclosure pattern (link + `aria-expanded` button): it opens on hover and when focus reaches its link, the arrow keys move into and around the panel and between top-level items, and Escape closes it. 404s render inside the layout. After UI changes, run `npm run a11y` and the manual keyboard and screen-reader checks in [ENGINEERING.md](ENGINEERING.md) §6.
 
 ## Environment
 

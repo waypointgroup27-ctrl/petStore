@@ -655,10 +655,71 @@ async function productAndCart(productPath) {
 async function desktopMenu() {
   startScreen("Desktop menu (1440px)");
   const page = await open("/", 1440);
+  // Start on the top-level link before the first item with a panel, so Tab arrives for real.
+  const before = await page.evaluate(() => {
+    const items = [...document.querySelectorAll("[data-desktop-nav] ul > li")];
+    const index = items.findIndex((item) => item.querySelector(":scope > button"));
+    const link = items[index - 1]?.querySelector(":scope > a");
+    link?.focus();
+    return Boolean(link);
+  });
+  const menuState = () =>
+    page.evaluate(() => {
+      const button = document.querySelector("[data-desktop-nav] button[aria-expanded]");
+      const panel = document.getElementById(button.getAttribute("aria-controls"));
+      return {
+        expanded: button.getAttribute("aria-expanded"),
+        visible: getComputedStyle(panel).visibility === "visible",
+      };
+    });
+  if (before) {
+    await step(page, "Tab", "Onto the first link with a panel", (f) => f.role === "link");
+    const shown = await menuState();
+    record(
+      "(focus)",
+      "Tabbing onto the link shows its panel, and the button says expanded",
+      JSON.stringify(shown),
+      shown.expanded === "true" && shown.visible,
+    );
+  } else {
+    record("(setup)", "A top-level link comes before the first item with a panel", "none", false);
+  }
+  const topLink = (await focusNow(page)).name;
+  const inPanel = () =>
+    page.evaluate(() => {
+      const el = document.activeElement;
+      const box = el?.getBoundingClientRect();
+      return { inPanel: Boolean(el?.closest(".pw-mega")), left: box?.left, top: box?.top };
+    });
+  await step(page, "ArrowDown", "ArrowDown moves into the panel", async () => {
+    return (await inPanel()).inPanel;
+  });
+  const shopAll = await inPanel();
+  const column = await step(
+    page,
+    "ArrowDown",
+    "ArrowDown from Shop all moves on to the categories",
+    async (f) => {
+      const now = await inPanel();
+      return f.role === "link" && now.inPanel && now.left > shopAll.left;
+    },
+  );
+  const columnAt = await inPanel();
+  await step(page, "ArrowDown", "ArrowDown moves down the same column", async (f) => {
+    const now = await inPanel();
+    return f.name !== column.name && now.left === columnAt.left && now.top > columnAt.top;
+  });
+  await step(page, "ArrowUp", "ArrowUp moves back up", (f) => f.name === column.name);
   await page.evaluate(() =>
     document.querySelector("[data-desktop-nav] button[aria-expanded]").focus(),
   );
   const name = (await focusNow(page)).name;
+  await step(
+    page,
+    "Escape",
+    "Escape on the button closes the panel; focus stays",
+    (f) => f.name === name && f.expanded === "false",
+  );
   await step(
     page,
     "Enter",
@@ -710,6 +771,33 @@ async function desktopMenu() {
     "Escape closes it with focus on the button",
     (f) => f.name === name && f.expanded === "false",
   );
+  await step(
+    page,
+    "ArrowRight",
+    "ArrowRight moves to the next top-level link",
+    (f) => f.role === "link" && f.name !== topLink,
+  );
+  await step(
+    page,
+    "ArrowLeft",
+    "ArrowLeft moves back to the first link with a panel",
+    (f) => f.name === topLink,
+  );
+  // Focus holds the first panel open; hovering the next item must not leave two open.
+  const items = await page.$$("[data-desktop-nav] ul > li.pw-nav-item");
+  if (items[1]) {
+    await items[1].hover();
+    await sleep(350);
+    const openCount = await page.evaluate(
+      () => document.querySelectorAll("[data-desktop-nav] .pw-nav-item[data-open]").length,
+    );
+    record(
+      "(hover)",
+      "Hovering another item leaves one panel open",
+      `${openCount} open`,
+      openCount === 1,
+    );
+  }
   await page.close();
 }
 
