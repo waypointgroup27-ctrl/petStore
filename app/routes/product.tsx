@@ -397,8 +397,8 @@ function scrollToSlide(track: HTMLElement, index: number) {
   track.scrollTo({ left: index * track.clientWidth, behavior: reduce ? "auto" : "smooth" });
 }
 
-// Thumbnails are a sixth of the gallery column: about 120px at most.
-const THUMB_WIDTH = 120;
+// Thumbnails are a sixth of the gallery column: about 100px at most.
+const THUMB_WIDTH = 100;
 
 /**
  * One square photo at a time in a row that scrolls sideways. Phones swipe, with a
@@ -457,7 +457,7 @@ function ProductGallery({
               <img
                 src={imageAtWidth(image.url, 1200, GALLERY_ASPECT, image)}
                 srcSet={imageSrcSet(image.url, GALLERY_WIDTHS, GALLERY_ASPECT, image)}
-                sizes="(min-width: 80rem) 44rem, (min-width: 48rem) 55vw, 100vw"
+                sizes="(min-width: 64rem) calc((min(100vw, 90rem) - 9rem) / 2), (min-width: 48rem) calc((100vw - 8rem) * 2 / 3), 100vw"
                 alt={image.altText ?? product.title}
                 width={image.width ?? undefined}
                 height={image.height ?? undefined}
@@ -1218,7 +1218,10 @@ function ProductPageContent({
 
   return (
     <section className="max-w-page px-margin mx-auto w-full pt-4 pb-4 md:pt-8">
-      <div className="product-grid mb-16 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-12 lg:gap-16">
+      {/* The gallery takes two thirds of the row on tablets, and half from 64rem (three
+          quarters of that), so on desktop the photo doesn't dwarf the details beside it. Not
+          the core's `.product-grid`, whose fixed 2fr 1fr would override these columns. */}
+      <div className="mb-16 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:gap-12 lg:grid-cols-2 lg:gap-16">
         <ProductGallery product={product} selectedVariant={selectedVariant} />
         <ProductInfo product={product} selectedVariant={selectedVariant} details={details} />
       </div>
