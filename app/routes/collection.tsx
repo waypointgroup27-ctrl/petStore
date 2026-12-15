@@ -1,6 +1,6 @@
 import { AnalyticsEvent, getSortByValue } from "@shopify/hydrogen";
 import { CollectionProvider } from "@shopify/hydrogen/react";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import {
   Link,
   useLocation,
@@ -116,9 +116,7 @@ const CATEGORY_TILE_THUMB = 118;
  * The menu parent's categories: "All dogs", then each stocked sub-collection with its product
  * count. From 48rem a row of pills that wraps, each with a small photo. On phones a row of
  * boxed photo tiles that scrolls sideways and runs off the edge, so it stays one row high and
- * shows there's more. The current one is filled in both. With a mouse (a desktop zoomed in far
- * enough to get the phone layout) previous and next buttons scroll the row, since swiping isn't
- * possible and the scrollbar is hidden (docs/accessibility.md §5.11, 2.5.7).
+ * shows there's more. The current one is filled in both.
  */
 function CategoryNav({
   family,
@@ -127,26 +125,14 @@ function CategoryNav({
   family: NonNullable<Route.ComponentProps["loaderData"]["family"]>;
   currentHandle: string;
 }) {
-  const trackRef = useRef<HTMLUListElement>(null);
   const links = categoryLinks(family, currentHandle);
   if (links.length < 2) return null;
-
-  const scroll = (direction: 1 | -1) => {
-    const track = trackRef.current;
-    if (!track) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    track.scrollBy({
-      left: direction * track.clientWidth * 0.8,
-      behavior: reduceMotion ? "auto" : "smooth",
-    });
-  };
 
   return (
     <nav aria-label={`${family.parent.title} categories`} className="mt-6 md:mt-8">
       {/* On phones the list bleeds to the screen edges; py-1 keeps the focus ring inside the
           scroll box, which would otherwise clip it. */}
       <ul
-        ref={trackRef}
         role="list"
         className="max-md:-mx-margin max-md:px-margin max-md:scroll-px-margin scrollbar-none flex gap-2 max-md:snap-x max-md:snap-mandatory max-md:overflow-x-auto max-md:py-1 md:flex-wrap"
       >
@@ -193,30 +179,9 @@ function CategoryNav({
           </li>
         ))}
       </ul>
-      <div className="mt-2 hidden justify-end gap-2 pointer-fine:max-md:flex">
-        <button
-          type="button"
-          className={SCROLL_BUTTON}
-          onClick={() => scroll(-1)}
-          aria-label="Scroll categories left"
-        >
-          <img src="/icons/icon-chevron-left.svg" alt="" className="size-4" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className={SCROLL_BUTTON}
-          onClick={() => scroll(1)}
-          aria-label="Scroll categories right"
-        >
-          <img src="/icons/icon-chevron-right.svg" alt="" className="size-4" aria-hidden="true" />
-        </button>
-      </div>
     </nav>
   );
 }
-
-const SCROLL_BUTTON =
-  "border-border text-on-surface hover:bg-surface-secondary focus-visible:outline-accent inline-flex size-12 cursor-pointer items-center justify-center rounded-[2px] border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 
 const HEADING_CLASS =
   "font-heading text-on-surface text-[clamp(2.25rem,1.6rem_+_2vw,3.25rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-balance";
