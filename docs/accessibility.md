@@ -45,7 +45,7 @@ Read this file before you:
    - Small symbols inside a control (plus, minus, trash, chevrons, the quick-add bag) may be 14–20px, but the box is still 48.
    - The icon should look its size too. A 20px glyph in a 44px box reads as small, and people aim at what they see.
 3. **Targets never overlap.**
-4. **Grow the hit area, not the glyph.** Use padding, `min-h-*`/`min-w-*`, or a positioned `::after`. A product card's title link stretches over the whole card this way. Prefer a real box: a `::after` that reaches outside its element can cover a neighbouring target.
+4. **Grow the hit area, not the glyph.** Use padding, `min-h-*`/`min-w-*`, or a positioned `::after`. A product card's title link stretches over the whole card this way, so the card has one link (not an image link and a title link), and its focus ring goes round the whole card: `.card-link:focus-visible::after` in `app/tokens.css`, 6px out, with the title underlined too. A box with `contain: paint` or sideways scrolling clips that ring, so the product grids' wrappers carry 0.5rem of padding (offset by a negative margin) to make room. Prefer a real box: a `::after` that reaches outside its element can cover a neighbouring target.
 5. **A label is part of its control's target.** Clicking a `<label>` activates its checkbox or radio, so measure the label and input together.
 6. **Exceptions are only the ones 2.5.5 allows:**
    - links inside a sentence or block of text;

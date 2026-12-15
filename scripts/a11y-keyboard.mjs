@@ -1028,7 +1028,11 @@ async function forcedColours() {
     const ring = await page.evaluate(() => {
       const el = document.activeElement;
       if (!el || el === document.body) return null;
-      const style = getComputedStyle(el);
+      // A product card's link draws its ring on ::after, round the whole card.
+      const style =
+        [getComputedStyle(el), getComputedStyle(el, "::after")].find(
+          (s) => s.outlineStyle !== "none",
+        ) ?? getComputedStyle(el);
       return {
         name: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40),
         style: style.outlineStyle,

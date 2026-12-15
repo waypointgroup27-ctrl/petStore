@@ -378,7 +378,7 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
           <Link
             to="/"
             aria-label={`${shopInfo.name} home`}
-            className="text-on-surface focus-visible:outline-accent hidden min-h-12 items-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:inline-flex"
+            className="text-on-surface focus-visible:outline-accent -mx-2 hidden min-h-12 items-center rounded-sm px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:inline-flex"
           >
             {/* Sized by width, so every logo font takes the same room next to the menu. */}
             <Wordmark className="h-auto w-40 2xl:w-44" decorative />
@@ -388,7 +388,7 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
         <Link
           to="/"
           aria-label={`${shopInfo.name} home`}
-          className="text-on-surface focus-visible:outline-accent inline-flex min-h-12 max-w-full min-w-0 items-center justify-self-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:hidden"
+          className="text-on-surface focus-visible:outline-accent inline-flex min-h-12 max-w-full min-w-0 items-center justify-self-center rounded-sm px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:hidden"
         >
           <Wordmark className="h-4 w-auto max-w-full" decorative />
         </Link>

@@ -261,7 +261,7 @@ function ProductGrid({
   if (products.length === 0) return null;
 
   return (
-    <div className="px-1 contain-paint">
+    <div className="-m-2 p-2 contain-paint">
       <ul
         id="product-grid"
         data-testid="product-grid"
