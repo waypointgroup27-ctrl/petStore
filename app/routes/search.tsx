@@ -88,31 +88,6 @@ function BreadcrumbJsonLd({ origin }: { origin: string }) {
   return <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>;
 }
 
-function Breadcrumb() {
-  return (
-    <nav aria-label="Breadcrumb" className="mb-6">
-      <ol className="text-on-surface-secondary flex items-center gap-1.5 text-sm">
-        <li>
-          <Link
-            to="/"
-            className="hover:text-on-surface inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-[color,background-color]"
-          >
-            Home
-          </Link>
-        </li>
-        <li aria-hidden="true" className="text-on-surface-secondary">
-          /
-        </li>
-        <li>
-          <span aria-current="page" className="text-on-surface font-medium">
-            Search
-          </span>
-        </li>
-      </ol>
-    </nav>
-  );
-}
-
 const registerSearchForm = createPredictiveSearchFormRegister();
 
 function SearchHeader({ term }: { term: string }) {
@@ -299,7 +274,6 @@ export default function SearchRoute({ loaderData }: Route.ComponentProps) {
       <main className="flex-1" id="main-content" tabIndex={-1}>
         <div className="max-w-page px-margin mx-auto w-full py-8 md:py-12">
           <BreadcrumbJsonLd origin={loaderData.origin} />
-          <Breadcrumb />
           <SearchHeader term={loaderData.searchTerm} />
           {loaderData.performed ? <SearchResults loaderData={loaderData} /> : null}
         </div>

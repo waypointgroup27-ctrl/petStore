@@ -523,6 +523,10 @@ and delete its line here in that PR.
   new import, or one a supplier sync replaced) falls back to the product title (`routes/product.tsx`); each slide is
   still labelled "Slide N of M". `npm run a11y` warns about it; write the alt text as the `onboard-imported-products`
   skill says, or with the alt-text service.
+- **§6 / docs/accessibility.md §5.11:** the phone category row on collection pages (`CategoryNav` in
+  `routes/collection.tsx`) scrolls sideways with its scrollbar hidden and no previous or next buttons, by the
+  owner's choice (phones swipe). A mouse user who gets the phone layout (a desktop zoomed in past 48rem) can reach
+  the off-screen tiles only with Tab or Shift and the wheel (2.5.7).
 - **§6 product page, desktop:** on tall products (a long title, two option groups, or long details), the sticky info
   column is taller than the window, so Add to cart sits below it while the gallery scrolls. A negative sticky `top`
   was tried in release #50 and dropped: it hid focused controls under the header (2.4.11). Likely fix: show the phone's

@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type FocusEvent } from "react";
+import { flushSync } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router";
 
 import { useCart } from "~/lib/cart";
@@ -76,16 +77,65 @@ function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelle
   );
 }
 
+/** Fired on `document` when a panel opens, with its id, so any other open panel closes. */
+const MEGA_OPEN_EVENT = "pw-mega-open";
+
+type Direction = { dx: number; dy: number };
+
+const ARROW_DIRECTIONS: Partial<Record<string, Direction>> = {
+  ArrowDown: { dx: 0, dy: 1 },
+  ArrowUp: { dx: 0, dy: -1 },
+  ArrowRight: { dx: 1, dy: 0 },
+  ArrowLeft: { dx: -1, dy: 0 },
+};
+
+/**
+ * The closest link from `from` in an arrow's direction, by where the links are drawn, so
+ * ArrowDown goes down a column of the panel's grid rather than following source order (which
+ * runs across the rows). Null when nothing lies that way.
+ */
+function nearestLink(from: HTMLElement, links: readonly HTMLElement[], { dx, dy }: Direction) {
+  const a = from.getBoundingClientRect();
+  let best: HTMLElement | null = null;
+  let bestScore = Infinity;
+  for (const link of links) {
+    if (link === from) continue;
+    const b = link.getBoundingClientRect();
+    const ahead =
+      (dy > 0 && b.top >= a.bottom - 1) ||
+      (dy < 0 && b.bottom <= a.top + 1) ||
+      (dx > 0 && b.left >= a.right - 1) ||
+      (dx < 0 && b.right <= a.left + 1);
+    // Up and Down only move within a column, never diagonally to another one.
+    const sameColumn = b.left < a.right && b.right > a.left;
+    if (!ahead || (dy && !sameColumn)) continue;
+    const along = dy ? Math.abs(b.top - a.top) : Math.abs(b.left - a.left);
+    const across = dy ? Math.abs(b.left - a.left) : Math.abs(b.top - a.top);
+    // Staying in line counts for more than distance, so Right picks the link level with this one.
+    const score = along + across * 3;
+    if (score < bestScore) {
+      best = link;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 /**
  * A top-level item with a sub-menu, following the WAI-ARIA disclosure navigation
  * pattern: the link still goes to the category; a separate button with
- * aria-expanded shows the panel. Hover opens it for mouse users. Escape closes it
- * from either input (WCAG 1.4.13) and returns keyboard focus to the button.
+ * aria-expanded shows the panel. Hover or focus anywhere in the item opens it, so
+ * tabbing onto "Dogs" shows what's under it. Escape closes it from either input
+ * (WCAG 1.4.13), returns keyboard focus to the button, and keeps it shut until
+ * focus leaves the item. The arrow keys move through the panel's links.
  */
 function DesktopNavDisclosure({ item }: { item: NavItem }) {
   const [open, setOpen] = useState(false);
   const itemRef = useRef<HTMLLIElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  // Set when Escape or the button closes the panel, so focus staying in the item doesn't
+  // reopen it straight away. Cleared when focus leaves the item.
+  const dismissedRef = useRef(false);
   const location = useLocation();
   const panelId = useId();
   const buttonId = useId();
@@ -99,8 +149,12 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
       const button = buttonRef.current;
-      const hadFocusInside = itemRef.current?.contains(document.activeElement) ?? false;
-      if (!hadFocusInside || !button) {
+      const focusInItem = itemRef.current?.contains(document.activeElement) ?? false;
+      if (focusInItem) dismissedRef.current = true;
+      const panel = button && document.getElementById(panelId);
+      // From the link or the button, close where focus is; from the panel, focus goes back to
+      // the button below.
+      if (!button || !panel?.contains(document.activeElement)) {
         setOpen(false);
         return;
       }
@@ -117,26 +171,102 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open]);
+  }, [open, panelId]);
+
+  // One panel at a time: hovering Cats while focus holds Dogs open closes Dogs, and focus in
+  // Dogs' panel moves to its button so it isn't left on a hidden link.
+  useEffect(() => {
+    if (!open) return;
+    document.dispatchEvent(new CustomEvent(MEGA_OPEN_EVENT, { detail: panelId }));
+    const onOtherOpen = (event: Event) => {
+      if (!(event instanceof CustomEvent) || event.detail === panelId) return;
+      const panel = document.getElementById(panelId);
+      if (panel?.contains(document.activeElement)) buttonRef.current?.focus();
+      if (itemRef.current?.contains(document.activeElement)) dismissedRef.current = true;
+      setOpen(false);
+    };
+    document.addEventListener(MEGA_OPEN_EVENT, onOtherOpen);
+    return () => document.removeEventListener(MEGA_OPEN_EVENT, onOtherOpen);
+  }, [open, panelId]);
+
+  const onFocus = () => {
+    if (!dismissedRef.current) setOpen(true);
+  };
+
+  // A pointer leaving doesn't close a panel keyboard focus is still in (WCAG 1.4.13: it stays
+  // until the pointer *and* focus have left). Only keyboard focus counts: clicking the link or
+  // the chevron focuses it too, and that focus stays after the click, which would otherwise
+  // keep the panel open over the page once the mouse has gone.
+  const onMouseLeave = () => {
+    if (!itemRef.current?.querySelector(":focus-visible")) setOpen(false);
+  };
+
+  // Hovering another item while keyboard focus is in an open panel leaves that panel alone, so
+  // a drifting mouse never pulls focus away from where the keyboard user is.
+  const onMouseEnter = () => {
+    const active = document.activeElement;
+    const holder = active?.closest(".pw-nav-item[data-open]");
+    if (holder && holder !== itemRef.current && active?.matches(":focus-visible")) return;
+    setOpen(true);
+  };
 
   const onBlur = (event: FocusEvent<HTMLLIElement>) => {
-    if (!itemRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
+    if (itemRef.current?.contains(event.relatedTarget as Node | null)) return;
+    dismissedRef.current = false;
+    setOpen(false);
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === "ArrowDown" && !open) {
-      event.preventDefault();
-      setOpen(true);
-    }
+  const onToggle = () => {
+    dismissedRef.current = open;
+    setOpen(!open);
   };
+
+  // ArrowDown from the link or the button enters the panel. Inside it the arrows follow the
+  // layout (the links sit in columns), ArrowUp from the top row goes back to the button, and
+  // Home and End jump to the first and last link.
+  useEffect(() => {
+    const element = itemRef.current;
+    if (!element) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const links = [...element.querySelectorAll<HTMLAnchorElement>(".pw-mega a")];
+      if (links.length === 0) return;
+      const index = links.findIndex((link) => link === document.activeElement);
+      const direction = ARROW_DIRECTIONS[event.key];
+      let target: HTMLElement | null | undefined;
+      if (index < 0) {
+        if (event.key === "ArrowDown") target = links[0];
+      } else if (direction) {
+        target = nearestLink(links[index], links, direction);
+        if (!target && event.key === "ArrowUp") target = buttonRef.current;
+        // "Shop all dogs" sits alone in its column, so Down from it moves on to the categories.
+        if (!target && event.key === "ArrowDown" && index === 0) target = links[1];
+      } else if (event.key === "Home") {
+        target = links[0];
+      } else if (event.key === "End") {
+        target = links[links.length - 1];
+      }
+      if (!target) return;
+      event.preventDefault();
+      if (!element.hasAttribute("data-open")) {
+        dismissedRef.current = false;
+        // The panel's links can't take focus until it's visible.
+        flushSync(() => setOpen(true));
+      }
+      target.focus();
+    };
+    element.addEventListener("keydown", onKeyDown);
+    return () => element.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   return (
     <li
       ref={itemRef}
       className="pw-nav-item flex h-full items-stretch"
       data-open={open ? "" : undefined}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      onFocus={onFocus}
       onBlur={onBlur}
     >
       <NavLinkItem item={item} hasMenu />
@@ -147,8 +277,7 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={`${item.title} categories`}
-        onClick={() => setOpen((value) => !value)}
-        onKeyDown={onKeyDown}
+        onClick={onToggle}
         className="text-on-surface focus-visible:outline-accent me-1 inline-flex size-12 cursor-pointer items-center justify-center self-center rounded-[2px] hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0"
       >
         <img
@@ -163,7 +292,38 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
   );
 }
 
+/**
+ * ArrowLeft and ArrowRight move between the top-level links ("Shop All", "Dogs", "Cats"),
+ * as in the WAI-ARIA disclosure navigation example. Inside an open panel they do nothing,
+ * so they never pull focus out of it by surprise.
+ */
+function moveBetweenTopLevelItems(list: HTMLUListElement, event: globalThis.KeyboardEvent) {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const active = document.activeElement;
+  if (!(active instanceof HTMLElement) || active.closest(".pw-mega")) return;
+  const items = [...list.children];
+  const index = items.findIndex((item) => item.contains(active));
+  if (index < 0) return;
+  const step = event.key === "ArrowRight" ? 1 : -1;
+  const link =
+    items[(index + step + items.length) % items.length]?.querySelector<HTMLElement>(":scope > a");
+  if (!link) return;
+  event.preventDefault();
+  link.focus();
+}
+
 function DesktopNav({ menu }: { menu: readonly NavItem[] }) {
+  const listRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => moveBetweenTopLevelItems(list, event);
+    list.addEventListener("keydown", onKeyDown);
+    return () => list.removeEventListener("keydown", onKeyDown);
+  }, [menu.length]);
+
   if (menu.length === 0) return null;
 
   return (
@@ -172,7 +332,7 @@ function DesktopNav({ menu }: { menu: readonly NavItem[] }) {
       className="hidden h-full justify-center xl:flex"
       data-desktop-nav
     >
-      <ul role="list" className="flex h-full items-stretch">
+      <ul role="list" className="flex h-full items-stretch" ref={listRef}>
         {menu.map((item) =>
           item.items.length > 0 ? (
             <DesktopNavDisclosure key={item.id} item={item} />

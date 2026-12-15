@@ -302,7 +302,10 @@ function FullBleedHero({ hero }: { hero: HeroData }) {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="bg-surface-inverse relative isolate flex min-h-[min(calc(100svh-7rem),52rem)] items-end overflow-hidden max-md:min-h-[36rem]"
+      // At most 70% of the screen's height on phones and 80% from 48rem (capped at 52rem on very
+      // tall screens), so the next section peeks in. It grows past that only when its words
+      // need the room, e.g. with a large default font.
+      className="bg-surface-inverse relative isolate flex min-h-[70svh] items-end overflow-hidden md:min-h-[min(80svh,52rem)]"
     >
       {/* The page's largest image, so it loads first. */}
       <img
@@ -314,13 +317,13 @@ function FullBleedHero({ hero }: { hero: HeroData }) {
         fetchPriority="high"
         className="absolute inset-0 -z-20 size-full object-cover object-[center_60%]"
       />
-      <div className="max-w-page px-margin relative mx-auto flex w-full flex-col items-start gap-6 pt-40 pb-12 text-white [--color-accent:#ffffff] md:gap-8 md:pb-16">
+      <div className="max-w-page px-margin relative mx-auto flex w-full flex-col items-start gap-6 pt-28 pb-12 text-white md:pt-40 [--color-accent:#ffffff] md:gap-8 md:pb-16">
         {/* Behind the words, edge to edge and as tall as they are: it is solid wherever text
             can sit and fades out only in the top padding, so white text keeps 4.5:1 or more
             on any photo, at any text size. */}
         <div
           aria-hidden="true"
-          className="absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 bg-gradient-to-t from-black/80 via-black/65 via-[calc(100%-10rem)] to-black/0"
+          className="absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 bg-gradient-to-t from-black/80 via-black/65 via-[calc(100%-7rem)] to-black/0 md:via-[calc(100%-10rem)]"
         />
         <h1 id="hero-heading" className={HEADING_CLASS}>
           {hero.heading}

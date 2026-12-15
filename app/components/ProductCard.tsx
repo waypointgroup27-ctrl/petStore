@@ -82,6 +82,8 @@ type ProductCardProps = {
   eager?: boolean;
   /** The card's image is the page's LCP image: fetch it at high priority. Implies `eager`. */
   priority?: boolean;
+  /** The image's `sizes`: how wide the card is drawn. Defaults to a full-width grid of four. */
+  sizes?: string;
 };
 
 /** Plain-language line under the (often branded) product name, e.g. "Y-Front Dog Harness". */
@@ -158,7 +160,12 @@ function QuickAdd({ product }: { product: ProductCardData }) {
   );
 }
 
-export function ProductCard({ product, eager = false, priority = false }: ProductCardProps) {
+export function ProductCard({
+  product,
+  eager = false,
+  priority = false,
+  sizes = "(min-width: 64rem) 25vw, 50vw",
+}: ProductCardProps) {
   const primaryImage = product.featuredImage ?? product.images.nodes[0] ?? null;
   const hoverImage = product.images.nodes[1] ?? null;
   const price = product.priceRange.minVariantPrice;
@@ -181,7 +188,7 @@ export function ProductCard({ product, eager = false, priority = false }: Produc
             <img
               src={imageAtWidth(primaryImage.url, 720, CARD_ASPECT, primaryImage)}
               srcSet={imageSrcSet(primaryImage.url, CARD_WIDTHS, CARD_ASPECT, primaryImage)}
-              sizes="(min-width: 64rem) 25vw, 50vw"
+              sizes={sizes}
               alt=""
               className="h-full w-full object-cover"
               loading={eager || priority ? "eager" : "lazy"}
@@ -194,7 +201,7 @@ export function ProductCard({ product, eager = false, priority = false }: Produc
             <img
               src={imageAtWidth(hoverImage.url, 720, CARD_ASPECT, hoverImage)}
               srcSet={imageSrcSet(hoverImage.url, CARD_WIDTHS, CARD_ASPECT, hoverImage)}
-              sizes="(min-width: 64rem) 25vw, 50vw"
+              sizes={sizes}
               alt=""
               className="h-full w-full object-cover"
               loading="lazy"

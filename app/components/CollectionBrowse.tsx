@@ -522,15 +522,18 @@ export function Toolbar({
   sortOptions,
   extraHiddenInputs,
   filterDrawerId = FILTER_DRAWER_ID,
-  filterButtonAtAllWidths = false,
+  halvesOnPhones = false,
 }: {
   countText: string;
   defaultSortValue: string;
   sortOptions: SortOption[];
   extraHiddenInputs?: ReactNode;
   filterDrawerId?: string;
-  /** The page has no filter sidebar, so the drawer's button shows on desktop too. */
-  filterButtonAtAllWidths?: boolean;
+  /**
+   * Phones get Filter and Sort as two equal halves, with the count below. From 64rem every
+   * page using this toolbar shows its filters in a sidebar, so the Filter button hides there.
+   */
+  halvesOnPhones?: boolean;
 }) {
   const state: CollectionState = useCollection();
   const { formProps } = useCollectionForm();
@@ -538,9 +541,9 @@ export function Toolbar({
   const hiddenParams = activeFilterParams(state);
   const activeCount = state.filters.length;
 
-  // Without a sidebar, phones get Filter and Sort as two equal halves with the count below.
   // "Sort by" stays visible above its select (§5), so the halves line up at the bottom.
-  const halves = filterButtonAtAllWidths;
+  const halves = halvesOnPhones;
+
   return (
     <div
       className={
@@ -560,7 +563,7 @@ export function Toolbar({
           type="button"
           commandfor={filterDrawerId}
           command="show-modal"
-          className={`button-outline rounded-button focus-visible:outline-accent min-h-touch-target inline-flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97] ${halves ? "max-sm:min-h-12 max-sm:justify-center" : "lg:hidden"}`}
+          className={`button-outline rounded-button focus-visible:outline-accent min-h-touch-target inline-flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97] lg:hidden ${halves ? "max-sm:min-h-12 max-sm:justify-center" : ""}`}
           aria-controls={filterDrawerId}
           aria-haspopup="dialog"
           onClick={() => openDialogFallback(filterDrawerId)}
@@ -683,11 +686,11 @@ export function FilterDrawer({
   return (
     <dialog
       id={id}
-      className="drawer-left bg-surface text-on-surface"
+      className="drawer-bottom bg-surface text-on-surface"
       aria-labelledby="filter-drawer-title"
       closedby="any"
     >
-      <div className="flex h-full flex-col">
+      <div className="flex max-h-[inherit] flex-col">
         <div className="flex shrink-0 items-center py-2 ps-4">
           <h2 id="filter-drawer-title" className="text-on-surface flex-1 text-lg font-medium">
             Filter
@@ -703,7 +706,7 @@ export function FilterDrawer({
             <img src="/icons/icon-x.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <FacetForm
             availableFilters={availableFilters}
             currencyCode={currencyCode}
