@@ -5,6 +5,7 @@ import type { NavItem } from "~/lib/menu";
 import type { StorefrontShop } from "~/lib/storefront-shop";
 
 import { Wordmark } from "./Logo";
+import { ListPosition } from "./ListPosition";
 import { NewsletterForm } from "./NewsletterForm";
 import { PaymentMethodIcon } from "./PaymentMethodIcon";
 
@@ -20,15 +21,17 @@ function FooterMenu({ id, heading, items }: { id: string; heading: string; items
         {heading}
       </h2>
       <ul role="list" className="flex flex-col">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <li key={item.id}>
             {item.external ? (
               <a href={item.to} className={linkClass} rel="noreferrer">
                 {item.title}
+                <ListPosition index={index} total={items.length} />
               </a>
             ) : (
               <Link to={item.to} className={linkClass} prefetch="intent">
                 {item.title}
+                <ListPosition index={index} total={items.length} />
               </Link>
             )}
           </li>

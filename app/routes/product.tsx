@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode }
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { ArrowIcon, CheckIcon, PlusIcon } from "~/components/Icons";
+import { ListPosition } from "~/components/ListPosition";
 import {
   ProductCard,
   PRODUCT_CARD_FRAGMENT,
@@ -655,7 +656,7 @@ function VariantOptions({
               {selectedValue ? `: ${selectedValue}` : ""}
             </legend>
             <div data-arrow-group className="flex flex-wrap gap-2">
-              {option.values.map((variantOption) => {
+              {option.values.map((variantOption, valueIndex) => {
                 const valueName = variantOption.name;
                 const registered = register("optionValue", {
                   optionName: option.name,
@@ -704,12 +705,19 @@ function VariantOptions({
                       {valueName}
                       {soldOut ? " (Sold out)" : ""}
                     </span>
+                    <ListPosition index={valueIndex} total={option.values.length} />
                   </>
                 ) : (
-                  `${valueName}${soldOut ? " (Sold out)" : ""}`
+                  <>
+                    {`${valueName}${soldOut ? " (Sold out)" : ""}`}
+                    <ListPosition index={valueIndex} total={option.values.length} />
+                  </>
                 );
 
-                if (!isCrossProduct && !variantOption.exists) {
+                // A sold-out value can't be bought, so it's shown but can't be chosen: a disabled
+                // button, which Tab and the arrow keys skip. Screen readers still read it in the
+                // group, with "(Sold out)" and as unavailable.
+                if (soldOut || (!isCrossProduct && !variantOption.exists)) {
                   return (
                     <button
                       key={valueName}

@@ -173,6 +173,9 @@ async function focusNow(page) {
   return { ...facts, name: node?.name ?? "", role: node?.role ?? "" };
 }
 
+/** A name without the hidden list position after it: "Dogs , 2 of 4" → "Dogs". */
+const withoutPosition = (name) => name.replace(/\s*,\s*\d+ of \d+$/, "");
+
 const describe = (f) =>
   f.tag === "body"
     ? "<body>"
@@ -331,6 +334,8 @@ async function mobileMenu() {
       .filter((el) => el.checkVisibility({ visibilityProperty: true }))
       .map((el) => (el.getAttribute("aria-label") ?? el.textContent).trim()),
   );
+  // Chrome joins the hidden ", 2 of 4" to the name with a space ("Dogs , 2 of 4").
+  const tidy = (name) => name.replace(/\s+,/g, ",");
   for (const key of ["Tab", "Shift+Tab"]) {
     const visited = [];
     let left = false;
@@ -339,7 +344,7 @@ async function mobileMenu() {
       const f = await focusNow(page);
       if (f.tag === "body") continue; // the browser's own UI, between the last stop and the first
       if (f.dialog !== "mobile-nav-drawer") left = describe(f);
-      else if (visited.at(-1) !== f.name) visited.push(f.name);
+      else if (visited.at(-1) !== tidy(f.name)) visited.push(tidy(f.name));
     }
     // Each stop must be the one after the previous, wrapping from the last to the first.
     const expected = key === "Tab" ? order : [...order].reverse();
@@ -540,7 +545,8 @@ async function productAndCart(productPath) {
       added.dialog === "cart-drawer" &&
       added.focusInOpenDialog &&
       added.text.startsWith(title) &&
-      added.text.includes(next.name),
+      // The option's name ends with its place in the list ("30cm, 2 of 3"); the message has the value.
+      added.text.includes(withoutPosition(next.name)),
   );
   record(
     "(timing)",
