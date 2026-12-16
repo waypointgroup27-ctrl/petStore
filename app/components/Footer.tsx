@@ -75,7 +75,7 @@ export function Footer({
             <Link
               to="/"
               aria-label={`${shopInfo.name} home`}
-              className="text-on-inverse focus-visible:outline-on-inverse inline-flex min-h-12 items-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="text-on-inverse focus-visible:outline-on-inverse -mx-2 inline-flex min-h-12 items-center self-start rounded-sm px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <Wordmark className="h-5 w-auto" decorative />
             </Link>

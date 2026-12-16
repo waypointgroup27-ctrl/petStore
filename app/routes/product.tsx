@@ -1348,7 +1348,7 @@ function RelatedProducts({ products }: { products: RelatedProduct[] }) {
         </div>
       </div>
       <div>
-        <div className="max-w-page px-margin mx-auto contain-paint">
+        <div className="max-w-page px-margin mx-auto -my-2 py-2 contain-paint">
           <ul role="list" className="grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
             {products.map((product) => (
               <li key={product.handle}>

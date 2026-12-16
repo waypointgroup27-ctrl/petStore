@@ -130,8 +130,16 @@ function inspectTabStop(knownSelectors) {
       ];
       return painted(style, width, color) ? `${style} ${width} ${color}` : "none";
     });
+    // A stretched link (the product card) draws its ring on ::after, round the whole card.
+    const pseudo = ["::before", "::after"].map((part) => {
+      const ps = getComputedStyle(el, part);
+      return painted(ps.outlineStyle, ps.outlineWidth, ps.outlineColor)
+        ? `${part} ${ps.outlineStyle} ${ps.outlineWidth} ${ps.outlineColor}`
+        : "none";
+    });
     return [
       outline,
+      ...pseudo,
       cs.boxShadow,
       ...borders,
       cs.backgroundColor,
