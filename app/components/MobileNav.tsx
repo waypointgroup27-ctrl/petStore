@@ -4,12 +4,23 @@ import { closeMobileNavDrawer, MOBILE_NAV_DRAWER_ID, openDialogFallback } from "
 import type { NavItem } from "~/lib/menu";
 
 import { ArrowIcon, PlusIcon } from "./Icons";
+import { ListPosition } from "./ListPosition";
 import { Wordmark } from "./Logo";
 
 const topLinkClass =
   "text-on-surface flex min-h-14 w-full items-center justify-between font-heading text-xl font-semibold tracking-tight no-underline";
 
-function MobileNavLink({ item, className }: { item: NavItem; className: string }) {
+function MobileNavLink({
+  item,
+  className,
+  index,
+  total,
+}: {
+  item: NavItem;
+  className: string;
+  index: number;
+  total: number;
+}) {
   if (item.external) {
     return (
       <a
@@ -19,12 +30,14 @@ function MobileNavLink({ item, className }: { item: NavItem; className: string }
         onClick={() => closeMobileNavDrawer()}
       >
         {item.title}
+        <ListPosition index={index} total={total} />
       </a>
     );
   }
   return (
     <Link to={item.to} className={className} onClick={() => closeMobileNavDrawer()}>
       {item.title}
+      <ListPosition index={index} total={total} />
     </Link>
   );
 }
@@ -60,12 +73,15 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
         <nav aria-label="Mobile navigation" className="flex min-h-0 flex-1 flex-col">
           <div className="flex-1 overflow-y-auto px-4 py-2">
             <ul role="list" className="divide-border flex flex-col divide-y">
-              {menu.map((item) =>
+              {menu.map((item, index) =>
                 item.items.length > 0 ? (
                   <li key={item.id}>
                     <details className="pw-disclosure">
                       <summary className={`${topLinkClass} cursor-pointer`}>
-                        <span>{item.title}</span>
+                        <span>
+                          {item.title}
+                          <ListPosition index={index} total={menu.length} />
+                        </span>
                         <PlusIcon className="pw-disclosure-icon size-3.5 shrink-0" />
                       </summary>
                       <ul role="list" className="flex flex-col pb-4">
@@ -76,12 +92,15 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
                             onClick={() => closeMobileNavDrawer()}
                           >
                             Shop all {item.title.toLowerCase()} <ArrowIcon />
+                            <ListPosition index={0} total={item.items.length + 1} />
                           </Link>
                         </li>
-                        {item.items.map((child) => (
+                        {item.items.map((child, childIndex) => (
                           <li key={child.id}>
                             <MobileNavLink
                               item={child}
+                              index={childIndex + 1}
+                              total={item.items.length + 1}
                               className="text-on-surface-secondary hover:text-on-surface flex min-h-11 items-center text-base no-underline"
                             />
                           </li>
@@ -91,7 +110,12 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
                   </li>
                 ) : (
                   <li key={item.id}>
-                    <MobileNavLink item={item} className={topLinkClass} />
+                    <MobileNavLink
+                      item={item}
+                      className={topLinkClass}
+                      index={index}
+                      total={menu.length}
+                    />
                   </li>
                 ),
               )}

@@ -20,6 +20,7 @@ import {
   useLoadMore,
 } from "~/components/CollectionBrowse";
 import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
+import { ListPosition } from "~/components/ListPosition";
 import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
 import { formatProductCount } from "~/lib/collection-count";
@@ -137,13 +138,13 @@ function CategoryNav({
         data-arrow-group
         className="max-md:-mx-margin max-md:px-margin max-md:scroll-px-margin scrollbar-none flex gap-2 max-md:snap-x max-md:snap-mandatory max-md:overflow-x-auto max-md:py-1 md:flex-wrap"
       >
-        {links.map((link) => (
+        {links.map((link, index) => (
           <li key={link.to} className="flex shrink-0 max-md:snap-start md:max-w-full">
             <Link
               to={link.to}
               aria-current={link.current ? "page" : undefined}
               preventScrollReset
-              className="pw-pill focus-visible:outline-accent max-w-full focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color] max-md:w-[8.25rem] max-md:flex-col max-md:items-stretch max-md:gap-2 max-md:p-1.5 max-md:pb-2.5 md:min-h-16 md:gap-3 md:py-1 md:ps-1 md:pe-4"
+              className="pw-pill focus-visible:outline-accent relative max-w-full focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color] max-md:w-[8.25rem] max-md:flex-col max-md:items-stretch max-md:gap-2 max-md:p-1.5 max-md:pb-2.5 md:min-h-16 md:gap-3 md:py-1 md:ps-1 md:pe-4"
             >
               <span
                 aria-hidden="true"
@@ -175,6 +176,7 @@ function CategoryNav({
                     {formatProductCount(link.productCount)}
                   </span>
                 )}
+                <ListPosition index={index} total={links.length} />
               </span>
             </Link>
           </li>

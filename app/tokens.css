@@ -417,6 +417,11 @@
     opacity: 0.5;
     cursor: not-allowed;
   }
+  /* A sold-out value is a disabled button (it can't be chosen or tabbed to) but keeps the
+     readable sold-out look above, not the faded one. */
+  .option-pill.option-pill-sold-out:disabled {
+    opacity: 1;
+  }
   .option-pill:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
