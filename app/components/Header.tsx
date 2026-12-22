@@ -70,8 +70,6 @@ function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelle
           </p>
           <Link to={item.to} className="pw-link-arrow text-on-surface" prefetch="intent">
             Shop all {item.title.toLowerCase()} <ArrowIcon />
-            {/* "Shop all" and the categories are one menu: Shop all is 1, the rest follow. */}
-            <ListPosition index={0} total={item.items.length + 1} />
           </Link>
         </div>
         <ul role="list" className="grid grid-cols-2 content-start gap-x-10 gap-y-1">
@@ -83,7 +81,9 @@ function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelle
                 className="text-on-surface hover:text-on-surface-secondary focus-visible:outline-accent flex min-h-11 items-center text-base no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]"
               >
                 {child.title}
-                <ListPosition index={index + 1} total={item.items.length + 1} />
+                {/* Counted within the list alone, so it matches the list size screen readers announce.
+                    "Shop all" sits outside the list, on its own. */}
+                <ListPosition index={index} total={item.items.length} />
               </Link>
             </li>
           ))}
