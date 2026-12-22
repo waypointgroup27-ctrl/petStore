@@ -81,6 +81,39 @@
   border-start-end-radius: 0.75rem;
 }
 
+/* Search on desktop: from 80rem, where the full menu shows, the search drawer drops down from
+ * the top as a full-width panel instead of sliding in from the side, as tall as its content up to
+ * 85% of the screen. Its contents line up with the page (`.search-drawer-inner`). Below 80rem it
+ * keeps the side drawer. Unlayered, so it wins over the core's `.drawer-right` box. */
+@media (min-width: 80rem) {
+  .drawer-right.drawer-search {
+    inset-block: 0 auto;
+    inset-inline: 0;
+    width: 100%;
+    height: auto;
+    max-height: 85dvh;
+    transform: translateY(-100%);
+  }
+
+  .drawer-right.drawer-search[open] {
+    transform: translate(0);
+  }
+
+  @starting-style {
+    .drawer-right.drawer-search[open] {
+      transform: translateY(-100%);
+    }
+  }
+
+  .drawer-search .search-drawer-inner {
+    width: 100%;
+    max-width: var(--spacing-page);
+    max-height: inherit;
+    margin-inline: auto;
+    padding-inline: var(--spacing-margin);
+  }
+}
+
 /* Backdrop fade-in. The core sets the open backdrop color; here we make it
  * start transparent so it can transition in (and back out on close). */
 .drawer-right::backdrop,

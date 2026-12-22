@@ -45,7 +45,7 @@ function SearchDialog() {
   return (
     <dialog
       id={SEARCH_DRAWER_ID}
-      className="drawer-right bg-surface text-on-surface"
+      className="drawer-right drawer-search bg-surface text-on-surface"
       aria-labelledby={TITLE_ID}
       data-testid="search-drawer"
       closedby="any"
@@ -63,7 +63,8 @@ function SearchDialog() {
         clear();
       }}
     >
-      <div className="flex h-full flex-col">
+      {/* A side drawer on phones and tablets; a panel from the top on desktop (app.css). */}
+      <div className="search-drawer-inner flex h-full flex-col">
         <div className="border-border flex shrink-0 items-center gap-1 border-b py-3 ps-4 pe-2">
           <h2 id={TITLE_ID} className="sr-only">
             Search
@@ -191,7 +192,7 @@ function SearchSuggestions() {
       </p>
       <div
         id={RESULTS_ID}
-        className="grid flex-1 content-start gap-7 overflow-y-auto px-4 pt-5 pb-6"
+        className="grid min-h-0 flex-1 content-start gap-7 overflow-y-auto px-4 pt-5 pb-6"
         aria-busy={status === "loading"}
       >
         <SuggestionsBody status={status} result={result} />
@@ -200,7 +201,7 @@ function SearchSuggestions() {
         <div className="border-border shrink-0 border-t p-4">
           <Link
             to={getSearchResultUrl({ baseUrl: SEARCH_PAGE_PATH, term })}
-            className="rounded-button border-on-surface text-on-surface hover:bg-surface-secondary inline-flex min-h-12 w-full items-center justify-center border px-6 text-[0.9375rem] font-semibold no-underline motion-safe:transition-[color,background-color]"
+            className="rounded-button border-on-surface text-on-surface hover:bg-surface-secondary inline-flex min-h-12 w-full items-center xl:w-auto justify-center border px-6 text-[0.9375rem] font-semibold no-underline motion-safe:transition-[color,background-color]"
             onClick={() => closeSearchDrawer()}
           >
             View all results for “{term}”
@@ -260,10 +261,13 @@ type SuggestionGroupsProps = {
   stale?: boolean;
 };
 
-/** Search suggestions, then collections, then products, each under its own heading. */
+/**
+ * Search suggestions, then collections, then products, each under its own heading. Stacked in the
+ * side drawer; side by side in the full-width desktop panel, so it stays short.
+ */
 function SuggestionGroups({ items, term, stale = false }: SuggestionGroupsProps) {
   return (
-    <div className={`grid gap-7 ${stale ? "opacity-60" : ""}`}>
+    <div className={`grid items-start gap-7 xl:grid-cols-3 xl:gap-12 ${stale ? "opacity-60" : ""}`}>
       {items.queries.length > 0 ? (
         <section aria-labelledby="search-drawer-queries">
           <h3 id="search-drawer-queries" className={SECTION_HEADING}>
