@@ -5,6 +5,7 @@ import type { NavItem } from "~/lib/menu";
 import type { StorefrontShop } from "~/lib/storefront-shop";
 
 import { Wordmark } from "./Logo";
+import { ListPosition } from "./ListPosition";
 import { NewsletterForm } from "./NewsletterForm";
 import { PaymentMethodIcon } from "./PaymentMethodIcon";
 
@@ -20,15 +21,17 @@ function FooterMenu({ id, heading, items }: { id: string; heading: string; items
         {heading}
       </h2>
       <ul role="list" className="flex flex-col">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <li key={item.id}>
             {item.external ? (
               <a href={item.to} className={linkClass} rel="noreferrer">
                 {item.title}
+                <ListPosition index={index} total={items.length} />
               </a>
             ) : (
               <Link to={item.to} className={linkClass} prefetch="intent">
                 {item.title}
+                <ListPosition index={index} total={items.length} />
               </Link>
             )}
           </li>
@@ -75,7 +78,7 @@ export function Footer({
             <Link
               to="/"
               aria-label={`${shopInfo.name} home`}
-              className="text-on-inverse focus-visible:outline-on-inverse inline-flex min-h-12 items-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="text-on-inverse focus-visible:outline-on-inverse -mx-2 inline-flex min-h-12 items-center self-start rounded-sm px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <Wordmark className="h-5 w-auto" decorative />
             </Link>

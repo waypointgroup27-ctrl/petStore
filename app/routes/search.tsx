@@ -143,7 +143,7 @@ const FIRST_ROW_CARDS = 3;
 
 function ProductGrid({ products }: { products: readonly ProductCardData[] }) {
   return (
-    <div className="px-1 contain-paint">
+    <div className="-m-2 p-2 contain-paint">
       <ul
         id="product-grid"
         data-testid="product-grid"

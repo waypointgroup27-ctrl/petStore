@@ -173,6 +173,9 @@ async function focusNow(page) {
   return { ...facts, name: node?.name ?? "", role: node?.role ?? "" };
 }
 
+/** A name without the hidden list position after it: "Dogs , 2 of 4" → "Dogs". */
+const withoutPosition = (name) => name.replace(/\s*,\s*\d+ of \d+$/, "");
+
 const describe = (f) =>
   f.tag === "body"
     ? "<body>"
@@ -331,6 +334,8 @@ async function mobileMenu() {
       .filter((el) => el.checkVisibility({ visibilityProperty: true }))
       .map((el) => (el.getAttribute("aria-label") ?? el.textContent).trim()),
   );
+  // Chrome joins the hidden ", 2 of 4" to the name with a space ("Dogs , 2 of 4").
+  const tidy = (name) => name.replace(/\s+,/g, ",");
   for (const key of ["Tab", "Shift+Tab"]) {
     const visited = [];
     let left = false;
@@ -339,7 +344,7 @@ async function mobileMenu() {
       const f = await focusNow(page);
       if (f.tag === "body") continue; // the browser's own UI, between the last stop and the first
       if (f.dialog !== "mobile-nav-drawer") left = describe(f);
-      else if (visited.at(-1) !== f.name) visited.push(f.name);
+      else if (visited.at(-1) !== tidy(f.name)) visited.push(tidy(f.name));
     }
     // Each stop must be the one after the previous, wrapping from the last to the first.
     const expected = key === "Tab" ? order : [...order].reverse();
@@ -540,7 +545,8 @@ async function productAndCart(productPath) {
       added.dialog === "cart-drawer" &&
       added.focusInOpenDialog &&
       added.text.startsWith(title) &&
-      added.text.includes(next.name),
+      // The option's name ends with its place in the list ("30cm, 2 of 3"); the message has the value.
+      added.text.includes(withoutPosition(next.name)),
   );
   record(
     "(timing)",
@@ -911,6 +917,70 @@ async function sortWithArrowKeys() {
   await page.close();
 }
 
+/**
+ * Groups of like controls (lib/arrow-groups.ts): the arrows move focus between them without
+ * following a link, and Tab still reaches each one.
+ */
+async function arrowGroups(productPath) {
+  startScreen("Arrow keys in groups (category row, product options, 1440px)");
+  const page = await open("/collections/dogs", 1440);
+  const items = await page.$$eval('nav[aria-label$=" categories"] [data-arrow-group] a', (links) =>
+    links.map((link) => link.getAttribute("href")),
+  );
+  if (items.length < 3) {
+    record("-", "The Dogs page has a category row of three or more", `${items.length}`, false);
+    await page.close();
+    return;
+  }
+  const href = () => page.evaluate(() => document.activeElement?.getAttribute("href"));
+  const url = () => page.evaluate(() => location.pathname);
+  const stepTo = async (key, expected, i) => {
+    await press(page, key);
+    const where = await href();
+    record(key, expected, where ?? "nothing", where === items[i]);
+  };
+  await page.focus('nav[aria-label$=" categories"] [data-arrow-group] a');
+  const before = await url();
+  await stepTo("ArrowRight", "Next category", 1);
+  await stepTo("ArrowLeft", "Back to the first", 0);
+  await stepTo("ArrowLeft", "Wraps to the last", items.length - 1);
+  await stepTo("Shift+Tab", "Shift+Tab still reaches the one before", items.length - 2);
+  record("-", "The arrows never followed a link", await url(), (await url()) === before);
+  await page.close();
+
+  if (!productPath) return;
+  const product = await open(productPath, 1440);
+  const options = await product.$$eval("fieldset [data-arrow-group]", (groups) =>
+    groups.map((group) => group.querySelectorAll("a[href]").length),
+  );
+  const first = options.findIndex((count) => count >= 2);
+  if (first < 0) {
+    record("-", "A product option with two or more values", "none", false);
+    await product.close();
+    return;
+  }
+  const productUrl = await product.evaluate(() => location.href);
+  await product.evaluate((index) => {
+    document
+      .querySelectorAll("fieldset [data-arrow-group]")
+      [index].querySelector("a[href]")
+      .focus();
+  }, first);
+  await press(product, "ArrowRight");
+  const moved = await product.evaluate((index) => {
+    const links = [
+      ...document
+        .querySelectorAll("fieldset [data-arrow-group]")
+        [index].querySelectorAll("a[href]"),
+    ];
+    return links.indexOf(document.activeElement);
+  }, first);
+  record("ArrowRight", "Next value of the same option", `value ${moved + 1}`, moved === 1);
+  const after = await product.evaluate(() => location.href);
+  record("-", "Moving didn't pick the value", after, after === productUrl);
+  await product.close();
+}
+
 async function narrowDialogs() {
   startScreen("Dialogs at 320px");
   const page = await open("/", 320);
@@ -964,7 +1034,11 @@ async function forcedColours() {
     const ring = await page.evaluate(() => {
       const el = document.activeElement;
       if (!el || el === document.body) return null;
-      const style = getComputedStyle(el);
+      // A product card's link draws its ring on ::after, round the whole card.
+      const style =
+        [getComputedStyle(el), getComputedStyle(el, "::after")].find(
+          (s) => s.outlineStyle !== "none",
+        ) ?? getComputedStyle(el);
       return {
         name: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40),
         style: style.outlineStyle,
@@ -1025,6 +1099,7 @@ else {
 await desktopMenu();
 await newsletter();
 await sortWithArrowKeys();
+await arrowGroups(productPath);
 await narrowDialogs();
 await forcedColours();
 await reducedMotion();

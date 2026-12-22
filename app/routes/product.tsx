@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode }
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { ArrowIcon, CheckIcon, PlusIcon } from "~/components/Icons";
+import { ListPosition } from "~/components/ListPosition";
 import {
   ProductCard,
   PRODUCT_CARD_FRAGMENT,
@@ -480,7 +481,7 @@ function ProductGallery({
         ) : null}
       </div>
       {hasMany ? (
-        <ul role="list" className="hidden grid-cols-6 gap-2 md:grid">
+        <ul role="list" data-arrow-group className="hidden grid-cols-6 gap-2 md:grid">
           {images.map((image, index) => (
             <li key={image.url}>
               <button
@@ -654,8 +655,8 @@ function VariantOptions({
               {option.name}
               {selectedValue ? `: ${selectedValue}` : ""}
             </legend>
-            <div className="flex flex-wrap gap-2">
-              {option.values.map((variantOption) => {
+            <div data-arrow-group className="flex flex-wrap gap-2">
+              {option.values.map((variantOption, valueIndex) => {
                 const valueName = variantOption.name;
                 const registered = register("optionValue", {
                   optionName: option.name,
@@ -704,12 +705,23 @@ function VariantOptions({
                       {valueName}
                       {soldOut ? " (Sold out)" : ""}
                     </span>
+                    <ListPosition index={valueIndex} total={option.values.length} />
                   </>
                 ) : (
-                  `${valueName}${soldOut ? " (Sold out)" : ""}`
+                  <>
+                    {`${valueName}${soldOut ? " (Sold out)" : ""}`}
+                    <ListPosition index={valueIndex} total={option.values.length} />
+                  </>
                 );
 
-                if (!isCrossProduct && !variantOption.exists) {
+                // A sold-out value is shown but can't be chosen: a disabled button, which Tab and the
+                // arrow keys skip. Screen readers still read it in the group, with "(Sold out)" and
+                // as unavailable. Only with a single option, though: with two or more, `available`
+                // is for this value combined with the other options' current choices, so the value
+                // may be in stock in another combination and must stay reachable. The selected value
+                // also stays a link, so focus can always reach the current choice.
+                const unreachable = soldOut && options.length === 1 && !variantOption.selected;
+                if (unreachable || (!isCrossProduct && !variantOption.exists)) {
                   return (
                     <button
                       key={valueName}
@@ -1348,7 +1360,7 @@ function RelatedProducts({ products }: { products: RelatedProduct[] }) {
         </div>
       </div>
       <div>
-        <div className="max-w-page px-margin mx-auto contain-paint">
+        <div className="max-w-page px-margin mx-auto -my-2 py-2 contain-paint">
           <ul role="list" className="grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
             {products.map((product) => (
               <li key={product.handle}>

@@ -256,7 +256,8 @@ WCAG 2.2 AA plus three AAA house rules: 2.5.5 Target Size (Enhanced), 2.4.13 Foc
 Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 
 **Keyboard**
-- Everything works with Tab, Shift+Tab, Enter, Space, Escape and the arrow keys (mega menu). Tab order follows the visual order. No traps.
+- Everything works with Tab, Shift+Tab, Enter, Space, Escape and the arrow keys (the mega menu, and any group of like
+  controls marked `data-arrow-group`; docs/accessibility.md §5.10). Tab order follows the visual order. No traps.
 - Focus is always visible. The base rule in `app/app.css` gives every focusable element a 2px ring that flips colour on dark
   surfaces (`.bg-surface-inverse`). Never set `outline: none` without an equal replacement.
   Never animate the ring: use `transition-[color,background-color]`, not Tailwind's `transition-colors` or bare

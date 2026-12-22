@@ -8,6 +8,7 @@ import type { NavItem } from "~/lib/menu";
 import type { StorefrontShop } from "~/lib/storefront-shop";
 
 import { ArrowIcon } from "./Icons";
+import { ListPosition } from "./ListPosition";
 import { Wordmark } from "./Logo";
 import { MobileNav, MobileNavTrigger } from "./MobileNav";
 
@@ -18,7 +19,17 @@ function displayCount(count: number) {
 const iconButtonClass =
   "text-on-surface focus-visible:outline-accent relative inline-flex size-icon-target items-center justify-center rounded hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-opacity";
 
-function NavLinkItem({ item, hasMenu = false }: { item: NavItem; hasMenu?: boolean }) {
+type Position = { index: number; total: number };
+
+function NavLinkItem({
+  item,
+  position,
+  hasMenu = false,
+}: {
+  item: NavItem;
+  position: Position;
+  hasMenu?: boolean;
+}) {
   // Items with a sub-menu sit next to their disclosure button, so they get less end padding
   // and the hover underline is inset to match the text.
   const spacing = hasMenu ? "ps-3 pe-2 after:start-3 after:end-2" : "px-3 after:inset-x-3";
@@ -28,6 +39,7 @@ function NavLinkItem({ item, hasMenu = false }: { item: NavItem; hasMenu?: boole
     return (
       <a href={item.to} className={className} rel="noreferrer">
         {item.title}
+        <ListPosition {...position} />
       </a>
     );
   }
@@ -35,6 +47,7 @@ function NavLinkItem({ item, hasMenu = false }: { item: NavItem; hasMenu?: boole
   return (
     <NavLink to={item.to} className={className} prefetch="intent">
       {item.title}
+      <ListPosition {...position} />
     </NavLink>
   );
 }
@@ -60,7 +73,7 @@ function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelle
           </Link>
         </div>
         <ul role="list" className="grid grid-cols-2 content-start gap-x-10 gap-y-1">
-          {item.items.map((child) => (
+          {item.items.map((child, index) => (
             <li key={child.id}>
               <Link
                 to={child.to}
@@ -68,6 +81,9 @@ function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelle
                 className="text-on-surface hover:text-on-surface-secondary focus-visible:outline-accent flex min-h-11 items-center text-base no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]"
               >
                 {child.title}
+                {/* Counted within the list alone, so it matches the list size screen readers announce.
+                    "Shop all" sits outside the list, on its own. */}
+                <ListPosition index={index} total={item.items.length} />
               </Link>
             </li>
           ))}
@@ -129,7 +145,7 @@ function nearestLink(from: HTMLElement, links: readonly HTMLElement[], { dx, dy 
  * (WCAG 1.4.13), returns keyboard focus to the button, and keeps it shut until
  * focus leaves the item. The arrow keys move through the panel's links.
  */
-function DesktopNavDisclosure({ item }: { item: NavItem }) {
+function DesktopNavDisclosure({ item, position }: { item: NavItem; position: Position }) {
   const [open, setOpen] = useState(false);
   const itemRef = useRef<HTMLLIElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -269,7 +285,7 @@ function DesktopNavDisclosure({ item }: { item: NavItem }) {
       onFocus={onFocus}
       onBlur={onBlur}
     >
-      <NavLinkItem item={item} hasMenu />
+      <NavLinkItem item={item} position={position} hasMenu />
       <button
         ref={buttonRef}
         id={buttonId}
@@ -333,15 +349,16 @@ function DesktopNav({ menu }: { menu: readonly NavItem[] }) {
       data-desktop-nav
     >
       <ul role="list" className="flex h-full items-stretch" ref={listRef}>
-        {menu.map((item) =>
-          item.items.length > 0 ? (
-            <DesktopNavDisclosure key={item.id} item={item} />
+        {menu.map((item, index) => {
+          const position = { index, total: menu.length };
+          return item.items.length > 0 ? (
+            <DesktopNavDisclosure key={item.id} item={item} position={position} />
           ) : (
             <li key={item.id} className="h-full">
-              <NavLinkItem item={item} />
+              <NavLinkItem item={item} position={position} />
             </li>
-          ),
-        )}
+          );
+        })}
       </ul>
     </nav>
   );
@@ -378,7 +395,7 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
           <Link
             to="/"
             aria-label={`${shopInfo.name} home`}
-            className="text-on-surface focus-visible:outline-accent hidden min-h-12 items-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:inline-flex"
+            className="text-on-surface focus-visible:outline-accent -mx-2 hidden min-h-12 items-center rounded-sm px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:inline-flex"
           >
             {/* Sized by width, so every logo font takes the same room next to the menu. */}
             <Wordmark className="h-auto w-40 2xl:w-44" decorative />
@@ -388,7 +405,7 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
         <Link
           to="/"
           aria-label={`${shopInfo.name} home`}
-          className="text-on-surface focus-visible:outline-accent inline-flex min-h-12 max-w-full min-w-0 items-center justify-self-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:hidden"
+          className="text-on-surface focus-visible:outline-accent inline-flex min-h-12 max-w-full min-w-0 items-center justify-self-center rounded-sm px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:hidden"
         >
           <Wordmark className="h-4 w-auto max-w-full" decorative />
         </Link>

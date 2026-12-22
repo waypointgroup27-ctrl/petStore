@@ -45,7 +45,7 @@ Read this file before you:
    - Small symbols inside a control (plus, minus, trash, chevrons, the quick-add bag) may be 14–20px, but the box is still 48.
    - The icon should look its size too. A 20px glyph in a 44px box reads as small, and people aim at what they see.
 3. **Targets never overlap.**
-4. **Grow the hit area, not the glyph.** Use padding, `min-h-*`/`min-w-*`, or a positioned `::after`. A product card's title link stretches over the whole card this way. Prefer a real box: a `::after` that reaches outside its element can cover a neighbouring target.
+4. **Grow the hit area, not the glyph.** Use padding, `min-h-*`/`min-w-*`, or a positioned `::after`. A product card's title link stretches over the whole card this way, so the card has one link (not an image link and a title link), and its focus ring goes round the whole card: `.card-link:focus-visible::after` in `app/tokens.css`, 6px out, with the title underlined too. A box with `contain: paint` or sideways scrolling clips that ring, so the product grids' wrappers carry 0.5rem of padding (offset by a negative margin) to make room. Prefer a real box: a `::after` that reaches outside its element can cover a neighbouring target.
 5. **A label is part of its control's target.** Clicking a `<label>` activates its checkbox or radio, so measure the label and input together.
 6. **Exceptions are only the ones 2.5.5 allows:**
    - links inside a sentence or block of text;
@@ -366,6 +366,14 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
   When the state changed in the same frame that focus arrived, NVDA read the old state: "Dogs categories, button, expanded". Hiding the panel last keeps focus from falling to `<body>` while it waits (`Header.tsx`).
 - **Don't use `role="menu"`** for site navigation. The disclosure pattern is the one the APG uses for a navigation menu.
 - **The mobile menu** is a modal drawer whose sections are `<details>`/`<summary>`. Each `summary` is a 44px+ target.
+- **Groups of like controls take the arrow keys too:** the category row, product option values, the gallery thumbnails, filter values and chips, the search shortcuts, the 404 suggestions, and the pet, need and collection tiles. Mark the group's element `data-arrow-group`; `useArrowGroups` (`lib/arrow-groups.ts`, called once in `root.tsx`) does the rest.
+  - Left and Right go to the previous and next item in reading order and wrap. Up and Down go to the nearest item in the row above or below, and do nothing in a single row, so the page still scrolls. Home and End are left to the page: focus sits on these links whenever you tab through them, so taking those keys would stop them scrolling.
+  - Moving focus never follows a link or ticks a box; Enter or Space does.
+  - Tab still reaches every item. This isn't a roving tabindex: these are links and checkboxes that screen-reader users expect to tab through, and a single tab stop would hide the rest of the row from anyone who doesn't know about the arrows.
+  - Not for product cards (each holds several controls), text fields (their arrows move the caret), or lists of text links such as the footer columns, the mobile menu's sections and a page's contents list, which read like a list of headings and are reached faster by Tab or a screen reader's links list. The predictive search results have their own keys (5.12).
+- **Each item says where it is in its list:** "Dogs, 2 of 4". The desktop and mobile menus (top level and each section, where "Shop all" is 1), the footer menus, the category row, filter values and product option values all end their accessible name with a visually hidden ", 2 of 4" (`ListPosition`, `lib/list-position.ts`). Native lists only give their length once, on the way in, and nothing as focus moves between the links. It goes after the visible text, so the name still starts with what's on screen (2.5.3). A list of one says nothing.
+  - The hidden text is absolutely positioned, so put the link inside a positioned box (`relative`) when it sits in a sideways scroller; otherwise the text is placed at the scroller's far end and widens the page (it did, on the category row).
+- **Sold-out product options are disabled buttons when the product has one option.** They stay on screen with "(Sold out)", are read in the group as unavailable, and keep their place in the count, but Tab and the arrow keys skip them and they can't be chosen. With two or more options, a value is "sold out" only with the other options' current choices and may be in stock in another combination, so it stays a link marked "(Sold out)" that Tab and the arrow keys reach. The selected value always stays a link.
 
 ### 5.11 Carousels and horizontal rows (APG: Carousel; 2.2.2, 2.5.7)
 
@@ -465,6 +473,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
 
   Every request to `/api/newsletter` is answered in the browser, so no sign-up reaches the server.
 - **The sort menu:** ArrowDown picks the next order, which applies, with focus kept on the select.
+- **Arrow keys in groups:** on the Dogs page's category row, Right and Left (wrapping) move between categories without leaving the page, and Shift+Tab still steps back one. On a product page, Right moves to the next value of an option without choosing it.
 - **Dialogs at 320px:** the menu, search and cart dialogs fit, with nothing scrolling sideways or sticking out.
 - **axe inside each open dialog:** WCAG 2.2 A/AA, best practice and Label in Name. Serious WCAG violations fail.
 - **Local only:** it refuses any URL except localhost, because it changes a cart.
@@ -525,7 +534,7 @@ p {
 **Keyboard sweep, by hand.** For every key on each changed screen, write down key → what should happen → what happened:
 
 - Tab and Shift+Tab reach every control in visual order, with no trap;
-- Enter and Space activate buttons, and the arrow keys work in selects and radios;
+- Enter and Space activate buttons, and the arrow keys work in selects, radios and every `data-arrow-group` group (5.10);
 - Escape closes dialogs and menus, and focus returns to the control that opened them;
 - after an action, focus stays somewhere sensible;
 - focus is always visible: a 2px outline that also survives forced colours (6.1 checks the home page);

@@ -14,10 +14,12 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import { Link, useLocation } from "react-router";
 
 import { loadedMoreMessage } from "~/lib/announcements";
+import { withListPosition } from "~/lib/list-position";
 import { loadMoreEndpoint, loadMoreFailureMessage, readLoadMorePage } from "~/lib/load-more";
 import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 
+import { ListPosition } from "./ListPosition";
 import type { ProductCardData } from "./ProductCard";
 
 export type SortOption = {
@@ -270,12 +272,15 @@ function ListFacet({
   labelId: string;
 }) {
   const id = useId();
-  const values = filter.values.flatMap((value) => {
+  // Only values with one URL parameter can be ticked, so they alone are counted for "2 of 5".
+  const usable = filter.values.flatMap((value) => {
     if (!value.input) return [];
     const entries = filterValueInputParamEntries(value.input);
-    if (entries.length !== 1) return [];
-    const [{ name, value: paramValue }] = entries;
-    const isActive = isFilterInputActive(state.filters, value.input);
+    return entries.length === 1 ? [{ value, input: value.input, entry: entries[0] }] : [];
+  });
+  const values = usable.map(({ value, input, entry }, index) => {
+    const { name, value: paramValue } = entry;
+    const isActive = isFilterInputActive(state.filters, input);
     const valueId = `${id}-${encodeURIComponent(value.id)}`;
 
     return (
@@ -304,6 +309,7 @@ function ListFacet({
           </span>
           <span id={`${valueId}-label`} className="flex-1">
             {value.label}
+            <ListPosition index={index} total={usable.length} />
           </span>
           <span className="text-on-surface-secondary text-xs" aria-hidden="true">
             ({value.count})
@@ -320,7 +326,9 @@ function ListFacet({
 
   return (
     <fieldset className="m-0 border-0 p-0" aria-labelledby={labelId}>
-      <ul className="space-y-1 pt-2">{values}</ul>
+      <ul data-arrow-group className="space-y-1 pt-2">
+        {values}
+      </ul>
     </fieldset>
   );
 }
@@ -447,11 +455,14 @@ function ColorSwatchFacet({
   labelId: string;
 }) {
   const id = useId();
-  const values = filter.values.flatMap((value) => {
+  // Only values with one URL parameter can be ticked, so they alone are counted for "2 of 5".
+  const usable = filter.values.flatMap((value) => {
     if (!value.input) return [];
     const entries = filterValueInputParamEntries(value.input);
-    if (entries.length !== 1) return [];
-    const [{ name, value: paramValue }] = entries;
+    return entries.length === 1 ? [{ value, input: value.input, entry: entries[0] }] : [];
+  });
+  const values = usable.map(({ value, input, entry }, index) => {
+    const { name, value: paramValue } = entry;
     const swatch = value.swatch;
     const imageUrl = swatch?.image?.previewImage?.url;
     const color = swatch?.color;
@@ -472,8 +483,8 @@ function ColorSwatchFacet({
             type="checkbox"
             name={name}
             value={paramValue}
-            checked={isFilterInputActive(state.filters, value.input)}
-            aria-label={value.label}
+            checked={isFilterInputActive(state.filters, input)}
+            aria-label={withListPosition(value.label, index, usable.length)}
             aria-describedby={countId}
             className="sr-only"
             onChange={requestFormSubmit}
@@ -493,7 +504,9 @@ function ColorSwatchFacet({
 
   return (
     <fieldset className="m-0 border-0 p-0" aria-labelledby={labelId}>
-      <ul className="flex flex-wrap gap-2.5 pt-2">{values}</ul>
+      <ul data-arrow-group className="flex flex-wrap gap-2.5 pt-2">
+        {values}
+      </ul>
     </fieldset>
   );
 }
@@ -750,6 +763,7 @@ export function ActiveFilterChips({
       className="mb-6 flex flex-wrap items-center gap-2"
       role="region"
       aria-label="Active filters"
+      data-arrow-group
     >
       {state.filters.map((filter, index) => {
         const label = describeFilter(filter, currencyCode);

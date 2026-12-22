@@ -385,7 +385,7 @@ function EditSection({ section }: { section: ProductSection }) {
       </div>
       <ul
         role="list"
-        className="-mx-margin px-margin scroll-px-margin grid snap-x snap-mandatory auto-cols-[68%] grid-flow-col gap-3 overflow-x-auto pb-2 sm:auto-cols-[40%] lg:mx-0 lg:grid-flow-row lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0 scrollbar-none"
+        className="-mx-margin px-margin scroll-px-margin -mt-2 grid snap-x snap-mandatory auto-cols-[68%] grid-flow-col gap-3 overflow-x-auto pt-2 pb-2 sm:auto-cols-[40%] lg:mx-0 lg:grid-flow-row lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0 scrollbar-none"
       >
         {section.products.map((product) => (
           <li key={product.handle} className="snap-start">
@@ -420,6 +420,7 @@ function NeedTiles({ explore }: { explore: LoaderData["explore"] }) {
       />
       <ul
         role="list"
+        data-arrow-group
         className="grid grid-cols-2 gap-x-3 gap-y-8 max-[22.5rem]:grid-cols-1 lg:grid-cols-4 lg:gap-x-6"
       >
         {explore.tiles.map((tile, index) => (
@@ -592,7 +593,7 @@ function ProductRail({ section }: { section: ProductSection }) {
         <ul
           ref={trackRef}
           role="list"
-          className="-mx-margin px-margin scroll-px-margin grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col gap-3 overflow-x-auto pb-2 sm:auto-cols-[40%] lg:auto-cols-[calc((100%-2.25rem)/4)]"
+          className="-mx-margin px-margin scroll-px-margin -mt-2 grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col gap-3 overflow-x-auto pt-2 pb-2 sm:auto-cols-[40%] lg:auto-cols-[calc((100%-2.25rem)/4)]"
           style={{ scrollbarWidth: "none" }}
         >
           {section.products.map((product) => (
