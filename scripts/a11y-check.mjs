@@ -604,6 +604,8 @@ const pages = [
   ["Dog beds", "/collections/dog-beds-comfort", 1440],
   ["Dog beds (mobile)", "/collections/dog-beds-comfort", 390],
   ["Privacy policy", "/policies/privacy-policy", 1440],
+  ["Accessibility statement", "/pages/accessibility", 1440],
+  ["Accessibility statement (mobile)", "/pages/accessibility", 390],
 ];
 
 for (const [label, path, width] of pages) {

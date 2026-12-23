@@ -422,7 +422,7 @@ If suggestions are a plain list of links below the field, keep them in the Tab o
 
 Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every release PR.
 
-**`scripts/a11y-check.mjs`** covers 18 page views in full (desktop and mobile), then every linked page for targets and text size. It checks:
+**`scripts/a11y-check.mjs`** covers 22 page views in full (desktop and mobile), then every linked page for targets and text size. It checks:
 
 - axe-core for WCAG 2.2 A/AA, plus 2.5.3 Label in Name (axe's experimental `label-content-name-mismatch`). Serious or critical violations fail; best-practice rules only warn.
 - Page structure: one h1, heading order, one `<main>`, named navs, alt attributes, `lang` and title.
