@@ -413,7 +413,7 @@ If suggestions are a plain list of links below the field, keep them in the Tab o
 ### 5.14 Motion (2.3.3, house rule)
 
 - Animate with Tailwind's `motion-safe:` variants.
-- `app/app.css` has a `prefers-reduced-motion` safety net that shortens any remaining animation.
+- `app/app.css` has a `prefers-reduced-motion` safety net that shortens any remaining animation, except on `::details-content`, which its selectors don't reach. The accordions (`.pw-disclosure`) gate their own.
 - Nothing essential depends on motion.
 
 ## 6. How to test

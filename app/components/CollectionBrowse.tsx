@@ -249,7 +249,7 @@ function FacetGroup({
           {selectedCount > 0 ? `${filter.label}, ${selectedCount} selected` : filter.label}
         </span>
         <span
-          className="inline-flex size-4 shrink-0 items-center justify-center group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-ui"
+          className="inline-flex size-4 shrink-0 items-center justify-center group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-(--disclosure-duration) motion-safe:ease-ui"
           aria-hidden="true"
         >
           <img src="/icons/icon-chevron-down.svg" alt="" className="size-4" />
