@@ -590,7 +590,7 @@ The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` e
   - a summary reads "Dogs, button, collapsed", then "expanded";
   - typing reads "3 suggestions for <term>";
   - Escape returns focus to the opener.
-- **The desktop menu:** Escape from the panel reads "Dogs categories, button, collapsed".
+- **The desktop menu:** focus on the button opens the panel, so Enter reads "collapsed" and Enter again "expanded"; Tab reaches the panel's first link; Escape from the panel reads "Dogs categories, button, collapsed".
 - **The newsletter form:** an empty submit reads "Please enter your email address."; a failure and a success are each read once.
 
 **Quirks to look for:**
