@@ -230,8 +230,8 @@ function FacetGroup({
   const labelId = useId();
 
   return (
-    <details className="group block" open>
-      <summary className="marker-hidden text-on-surface flex w-full cursor-pointer items-center justify-between py-4 text-sm font-medium motion-safe:transition-[color,background-color,scale] motion-safe:active:scale-[0.97]">
+    <details className="pw-disclosure group block" open>
+      <summary className="text-on-surface flex w-full cursor-pointer items-center justify-between py-4 text-sm font-medium motion-safe:transition-[color,background-color,scale] motion-safe:active:scale-[0.97]">
         <span className="inline-flex items-center gap-1.5" aria-hidden="true">
           <span id={labelId} aria-hidden="true">
             {filter.label}
@@ -249,14 +249,16 @@ function FacetGroup({
           {selectedCount > 0 ? `${filter.label}, ${selectedCount} selected` : filter.label}
         </span>
         <span
-          className="inline-flex size-4 shrink-0 items-center justify-center group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-200"
+          className="inline-flex size-4 shrink-0 items-center justify-center group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-(--disclosure-duration) motion-safe:ease-ui"
           aria-hidden="true"
         >
           <img src="/icons/icon-chevron-down.svg" alt="" className="size-4" />
         </span>
       </summary>
-      <div className="pb-4">
-        <FacetBody filter={filter} state={state} labelId={labelId} currencyCode={currencyCode} />
+      <div>
+        <div className="pb-4">
+          <FacetBody filter={filter} state={state} labelId={labelId} currencyCode={currencyCode} />
+        </div>
       </div>
     </details>
   );

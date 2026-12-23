@@ -349,7 +349,14 @@ body:has(.drawer-bottom[open]) {
   }
 }
 
-/* Details/summary rows (accordions) with a plus that turns into a cross. */
+/* Details/summary rows (accordions): the mobile menu, the collection and search filters, and the
+ * product details. The content slides open and shut, and a .pw-disclosure-icon plus turns into a
+ * cross. The content must be one plain wrapper element: padding on the wrapper itself would stop
+ * it closing to nothing, so put padding on the element inside. */
+.pw-disclosure {
+  --disclosure-duration: 0.3s;
+}
+
 .pw-disclosure > summary {
   list-style: none;
 }
@@ -359,11 +366,71 @@ body:has(.drawer-bottom[open]) {
 }
 
 .pw-disclosure > summary .pw-disclosure-icon {
-  transition: transform 0.2s var(--ease-ui);
+  transition: transform var(--disclosure-duration) var(--ease-ui);
 }
 
 .pw-disclosure[open] > summary .pw-disclosure-icon {
   transform: rotate(45deg);
+}
+
+/* Animates a grid row from 0fr to 1fr, because only Chromium can animate to `height: auto`.
+ * Browsers without ::details-content skip these rules, and the rows open and close at once.
+ * The reduced-motion safety net below doesn't reach ::details-content, so it's gated here.
+ * position: relative makes the clip catch visually hidden (absolutely positioned) text too,
+ * which would otherwise add empty scroll space below a closed row. */
+@media (prefers-reduced-motion: no-preference) {
+  .pw-disclosure::details-content {
+    position: relative;
+    display: grid;
+    grid-template-rows: 0fr;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: clip;
+    opacity: 0;
+    transition:
+      grid-template-rows var(--disclosure-duration) var(--ease-ui),
+      opacity var(--disclosure-duration) var(--ease-ui),
+      content-visibility var(--disclosure-duration) allow-discrete;
+  }
+
+  /* Clipped only while it moves: once open, focus rings must show outside the content's edge. */
+  .pw-disclosure[open]::details-content {
+    grid-template-rows: 1fr;
+    overflow: visible;
+    opacity: 1;
+    transition:
+      grid-template-rows var(--disclosure-duration) var(--ease-ui),
+      opacity var(--disclosure-duration) var(--ease-ui),
+      content-visibility var(--disclosure-duration) allow-discrete,
+      overflow 0s var(--disclosure-duration) allow-discrete;
+  }
+
+  .pw-disclosure > :not(summary) {
+    min-height: 0;
+  }
+
+  /* Safari (the only engine with hanging-punctuation) can't transition content-visibility, so rows
+   * would snap shut. Hide closed rows with visibility there: it does transition, and it also
+   * keeps closed links out of the Tab order and the accessibility tree. Other browsers keep
+   * content-visibility, so their find-in-page can still open a closed row. */
+  @supports (hanging-punctuation: first) {
+    .pw-disclosure::details-content {
+      content-visibility: visible;
+      visibility: hidden;
+      transition:
+        grid-template-rows var(--disclosure-duration) var(--ease-ui),
+        opacity var(--disclosure-duration) var(--ease-ui),
+        visibility var(--disclosure-duration);
+    }
+
+    .pw-disclosure[open]::details-content {
+      visibility: visible;
+      transition:
+        grid-template-rows var(--disclosure-duration) var(--ease-ui),
+        opacity var(--disclosure-duration) var(--ease-ui),
+        visibility var(--disclosure-duration),
+        overflow 0s var(--disclosure-duration) allow-discrete;
+    }
+  }
 }
 
 /* Product card quick add: always visible on touch, revealed on hover/focus with a mouse. */

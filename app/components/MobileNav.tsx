@@ -84,28 +84,30 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
                         </span>
                         <PlusIcon className="pw-disclosure-icon size-3.5 shrink-0" />
                       </summary>
-                      <ul role="list" className="flex flex-col pb-4">
-                        <li>
-                          <Link
-                            to={item.to}
-                            className="text-on-surface flex min-h-11 items-center gap-2 text-base font-medium no-underline"
-                            onClick={() => closeMobileNavDrawer()}
-                          >
-                            Shop all {item.title.toLowerCase()} <ArrowIcon />
-                            <ListPosition index={0} total={item.items.length + 1} />
-                          </Link>
-                        </li>
-                        {item.items.map((child, childIndex) => (
-                          <li key={child.id}>
-                            <MobileNavLink
-                              item={child}
-                              index={childIndex + 1}
-                              total={item.items.length + 1}
-                              className="text-on-surface-secondary hover:text-on-surface flex min-h-11 items-center text-base no-underline"
-                            />
+                      <div>
+                        <ul role="list" className="flex flex-col pb-4">
+                          <li>
+                            <Link
+                              to={item.to}
+                              className="text-on-surface flex min-h-11 items-center gap-2 text-base font-medium no-underline"
+                              onClick={() => closeMobileNavDrawer()}
+                            >
+                              Shop all {item.title.toLowerCase()} <ArrowIcon />
+                              <ListPosition index={0} total={item.items.length + 1} />
+                            </Link>
                           </li>
-                        ))}
-                      </ul>
+                          {item.items.map((child, childIndex) => (
+                            <li key={child.id}>
+                              <MobileNavLink
+                                item={child}
+                                index={childIndex + 1}
+                                total={item.items.length + 1}
+                                className="text-on-surface-secondary hover:text-on-surface flex min-h-11 items-center text-base no-underline"
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </details>
                   </li>
                 ) : (
