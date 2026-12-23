@@ -297,7 +297,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 - Respect `prefers-reduced-motion`: animate with `motion-safe:` classes. The global fallback is in `app/app.css`.
 
 **Testing.** Automated checks are the floor, not proof.
-1. `npm run a11y` (with `npm run dev` running) covers 18 page views (desktop and mobile). It runs:
+1. `npm run a11y` (with `npm run dev` running) covers 22 page views (desktop and mobile). It runs:
    - axe WCAG 2.2 A/AA and 2.5.3 Label in Name: serious or critical violations fail; best-practice rules only warn
    - structure: one h1, heading order, one `<main>`, named navs, alt attributes, lang, title
    - a keyboard sweep: every tab stop must look visibly different focused than unfocused
@@ -520,10 +520,22 @@ and delete its line here in that PR.
   - each cart line's quantity field (`CartDrawer.tsx`) and the price filter's Min and Max (`CollectionBrowse.tsx`):
     `aria-label` only, plus a placeholder on the price fields;
   - the colour swatch checkboxes (`CollectionBrowse.tsx`): the colour is shown, but its name only in a hover `title`.
-- **§6:** product photos get alt text in admin (all of them were done on 4 and 5 December 2026). A photo without it (a
-  new import, or one a supplier sync replaced) falls back to the product title (`routes/product.tsx`); each slide is
-  still labelled "Slide N of M". `npm run a11y` warns about it; write the alt text as the `onboard-imported-products`
-  skill says, or with the alt-text service.
+- **§6, accessibility audit of 23 December 2026.** Shoppers are told about most of these in `routes/accessibility.tsx`:
+  update its "What still isn't right" list when you fix one.
+  - **Alt text:** on 14 of the 33 live products linked from `/collections/all`, gallery photos have no alt text in admin
+    and fall back to the product title. `npm run a11y` warns about each; write it as the `onboard-imported-products`
+    skill says.
+  - **Page changes:** following a link neither moves focus nor announces the new page; focus drops to `<body>` (2.4.3).
+  - **Cart drawer:** a line's product link changes the page but leaves the modal drawer open (`CartDrawer.tsx`, 2.4.3).
+  - **Filter drawer:** the results message is written outside the open modal, so it isn't announced (`CollectionBrowse.tsx`, 4.1.3).
+  - **Removing a filter:** focus drops to `<body>`; "Clear all" is 20px tall, not 44px (`CollectionBrowse.tsx`).
+  - **Search page:** the heading counts only the loaded page ("9 results" of 26), and filters that match nothing remove
+    every filter control (`routes/search.tsx`). The sidebar sticks at `top-8`, under the header.
+  - **Dark forced colours:** the `/icons/*.svg` images stay black on black in the header and drawers (1.4.11).
+  - **Phone product gallery:** swipe only, no previous or next buttons (`routes/product.tsx`, docs/accessibility.md §5.11).
+  - **"On this page" list:** taller than a short window (13 links at 600px high), so focus can go off-screen (`DocPage.tsx`, 2.4.7).
+  - **"Title: Default Title":** shown as an option on products with no options (`routes/product.tsx`, `CartDrawer.tsx`).
+  - **Loading states:** faded text falls below 4.5:1 (`SearchDrawer.tsx`, `routes/account.tsx`).
 - **§6 / docs/accessibility.md §5.11:** the phone category row on collection pages (`CategoryNav` in
   `routes/collection.tsx`) scrolls sideways with its scrollbar hidden and no previous or next buttons, by the
   owner's choice (phones swipe). A mouse user who gets the phone layout (a desktop zoomed in past 48rem) can reach
