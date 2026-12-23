@@ -982,7 +982,9 @@ function DetailRow({
         <span>{title}</span>
         <PlusIcon className="pw-disclosure-icon size-3" />
       </summary>
-      <div className="text-on-surface/90 pb-5 text-[0.9375rem] leading-relaxed">{children}</div>
+      <div>
+        <div className="text-on-surface/90 pb-5 text-[0.9375rem] leading-relaxed">{children}</div>
+      </div>
     </details>
   );
 }
