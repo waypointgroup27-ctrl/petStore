@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { ProductCardData } from "../app/components/ProductCard.tsx";
-import { isProductCardData, readProductCards } from "../app/lib/product-card-data.ts";
+import {
+  isProductCardData,
+  productDescriptor,
+  readProductCards,
+} from "../app/lib/product-card-data.ts";
 
 const money = { amount: "24.0", currencyCode: "GBP" } as const;
 
@@ -71,4 +75,16 @@ test("readProductCards returns the list only when every card is valid", () => {
   assert.equal(readProductCards({}), null);
   assert.equal(readProductCards(null), null);
   assert.equal(readProductCards("Unexpected Server Error"), null);
+});
+
+test("the line under the name is the descriptor, else the product type, never a bare number", () => {
+  assert.equal(productDescriptor(CARD), "Padded dog harness");
+  assert.equal(productDescriptor({ descriptor: null, productType: " Harness " }), "Harness");
+  // As imported: "0" and "4" showed under the product's name.
+  assert.equal(productDescriptor({ descriptor: null, productType: "0" }), null);
+  assert.equal(
+    productDescriptor({ descriptor: { value: "4" }, productType: "Dog bed" }),
+    "Dog bed",
+  );
+  assert.equal(productDescriptor({ descriptor: { value: " " }, productType: "" }), null);
 });

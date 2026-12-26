@@ -10,14 +10,10 @@ import { ShopPayButton } from "@shopify/hydrogen/react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
-import { ArrowIcon, CheckIcon, PlusIcon } from "~/components/Icons";
+import { CheckIcon, PlusIcon } from "~/components/Icons";
 import { ListPosition } from "~/components/ListPosition";
-import {
-  ProductCard,
-  PRODUCT_CARD_FRAGMENT,
-  productDescriptor,
-  type ProductCardData,
-} from "~/components/ProductCard";
+import { ProductCarousel } from "~/components/ProductCarousel";
+import { ProductCard, PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
 import { CheckoutTurnedOff } from "~/components/StagingNotices";
 import { variantSelectedMessage } from "~/lib/announcements";
 import { fixedWidthImage, imageAtWidth, imageSrcSet } from "~/lib/image";
@@ -42,6 +38,7 @@ import { useIsStaging } from "~/lib/staging";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { productDescriptor, readableLabel } from "~/lib/product-card-data";
 
 import type { Route } from "./+types/product";
 
@@ -290,7 +287,7 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
     },
     relatedProducts: (data.recommendations ?? [])
       .filter((candidate) => candidate.handle !== product.handle)
-      .slice(0, 4),
+      .slice(0, 10),
   };
 }
 
@@ -398,13 +395,15 @@ function scrollToSlide(track: HTMLElement, index: number) {
   track.scrollTo({ left: index * track.clientWidth, behavior: reduce ? "auto" : "smooth" });
 }
 
-// Thumbnails are a sixth of the gallery column: about 100px at most.
+// Thumbnails are 4rem wide on phones and a sixth of the gallery column from 48rem: about 100px
+// at most.
 const THUMB_WIDTH = 100;
 
 /**
- * One square photo at a time in a row that scrolls sideways. Phones swipe, with a
- * "2 / 6" counter. From 48rem thumbnails below jump to a photo; the row still scrolls
- * with a trackpad or, once focused, the arrow keys.
+ * One square photo at a time in a row that scrolls sideways, with thumbnails below that jump to
+ * a photo. Phones swipe too, with a "2 / 6" counter; the row also scrolls with a trackpad or,
+ * once focused, the arrow keys. On phones the thumbnails are one row that keeps the current one
+ * in the middle, so tapping along it reaches them all.
  */
 function ProductGallery({
   product,
@@ -417,7 +416,20 @@ function ProductGallery({
   const primaryImageUrl = images[0]?.url;
   const [activeIndex, setActiveIndex] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
+  const thumbsRef = useRef<HTMLUListElement>(null);
   const hasMany = images.length > 1;
+
+  // Scrolls only the thumbnail row, never the page, which scrollIntoView could.
+  useEffect(() => {
+    const row = thumbsRef.current;
+    const thumb = row?.children[activeIndex];
+    if (!row || !(thumb instanceof HTMLElement)) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    row.scrollTo({
+      left: thumb.offsetLeft - (row.clientWidth - thumb.offsetWidth) / 2,
+      behavior: reduce ? "auto" : "smooth",
+    });
+  }, [activeIndex]);
 
   // A new variant photo leads the row, so go back to the start to show it. Scrolling
   // updates the counter and thumbnails through onScroll.
@@ -427,14 +439,16 @@ function ProductGallery({
 
   return (
     <div data-testid="product-gallery" className="grid content-start gap-3">
-      <div className="relative max-md:-mx-margin">
+      {/* On phones the photo touches the header and both edges, so the ring goes inside it: dark
+          between two cream lines, to show on any photo. */}
+      <div className="relative max-md:-mx-margin max-md:has-[>[role=region]:focus-visible]:after:pointer-events-none max-md:has-[>[role=region]:focus-visible]:after:absolute max-md:has-[>[role=region]:focus-visible]:after:inset-0 max-md:has-[>[role=region]:focus-visible]:after:shadow-[inset_0_0_0_2px_var(--color-surface),inset_0_0_0_4px_var(--color-on-surface),inset_0_0_0_6px_var(--color-surface)]">
         <div
           ref={trackRef}
           data-product-gallery-track
           role="region"
           aria-roledescription="carousel"
           aria-label="Product images"
-          className="bg-surface-secondary flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+          className="bg-surface-secondary flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain max-md:outline-offset-[-4px]"
           style={{ scrollbarWidth: "none" }}
           // A scroll container is the documented exception to this rule: without a tab stop,
           // keyboard users in Safari and Firefox can't scroll it.
@@ -481,9 +495,15 @@ function ProductGallery({
         ) : null}
       </div>
       {hasMany ? (
-        <ul role="list" data-arrow-group className="hidden grid-cols-6 gap-2 md:grid">
+        <ul
+          ref={thumbsRef}
+          role="list"
+          data-arrow-group
+          // The padding leaves room for the focus ring, which a scrolling row would clip.
+          className="max-md:-mx-margin max-md:px-margin scrollbar-none relative flex gap-2 overflow-x-auto py-1 md:grid md:grid-cols-6 md:overflow-visible md:py-0"
+        >
           {images.map((image, index) => (
-            <li key={image.url}>
+            <li key={image.url} className="w-16 shrink-0 md:w-auto">
               <button
                 type="button"
                 aria-label={`Show slide ${index + 1} of ${images.length}`}
@@ -494,7 +514,7 @@ function ProductGallery({
                   // Focus stays on the thumbnail, so say which photo is now showing.
                   announce(`Showing slide ${index + 1} of ${images.length}`);
                 }}
-                className={`bg-surface-secondary block aspect-square w-full cursor-pointer overflow-hidden rounded-[2px] border focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[border-color] ${index === activeIndex ? "border-on-surface shadow-[inset_0_0_0_1px_var(--color-on-surface)]" : "hover:border-border-control border-transparent"}`}
+                className={`bg-surface-secondary block aspect-square w-full cursor-pointer overflow-hidden rounded-[2px] border focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[border-color] ${index === activeIndex ? "border-on-surface shadow-[inset_0_0_0_1px_var(--color-on-surface)] forced-colors:border-4 forced-colors:border-[Highlight]" : "hover:border-border-control border-transparent"}`}
               >
                 <img
                   {...fixedWidthImage(image.url, THUMB_WIDTH, GALLERY_ASPECT)}
@@ -816,7 +836,7 @@ function QuantitySelector({
           min={1}
           max={99}
           step={1}
-          className="number-reset text-on-surface h-12 w-12 rounded-none border-0 bg-transparent p-0 text-center text-sm"
+          className="number-reset text-on-surface h-12 w-12 rounded-none border-0 bg-transparent p-0 text-center text-base"
           aria-label="Quantity"
           onChange={(event) =>
             setQuantity(clamp(Number.parseInt(event.currentTarget.value, 10) || 1))
@@ -923,7 +943,7 @@ function AddToCart({
             // stops the form posting a sold-out variant.
             type={addable ? "submit" : "button"}
             id="product-add-to-cart"
-            className="rounded-button button-primary focus-visible:outline-accent inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 px-4 text-[0.9375rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.98] aria-disabled:active:scale-100"
+            className="rounded-button button-primary focus-visible:outline-accent inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 px-4 py-2 text-[0.9375rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.98] aria-disabled:active:scale-100"
             aria-disabled={unavailable || undefined}
             data-testid="add-to-cart"
           >
@@ -1231,7 +1251,7 @@ function ProductPageContent({
   const { selectedVariant } = useProductForm();
 
   return (
-    <section className="max-w-page px-margin mx-auto w-full pt-4 pb-4 md:pt-8">
+    <section className="max-w-page px-margin mx-auto w-full pb-4 md:pt-8">
       {/* The gallery takes two thirds of the row on tablets, and half from 64rem (three
           quarters of that), so on desktop the photo doesn't dwarf the details beside it. Not
           the core's `.product-grid`, whose fixed 2fr 1fr would override these columns. */}
@@ -1253,7 +1273,7 @@ function ProductJsonLd({ product, origin }: { product: ProductData; origin: stri
     description: product.description,
     image: product.images.nodes.map((image) => image.url),
     sku: variant?.sku || undefined,
-    category: product.productType || undefined,
+    category: readableLabel(product.productType) ?? undefined,
     url: `${origin}/products/${product.handle}`,
     offers: {
       "@type": "Offer",
@@ -1345,32 +1365,18 @@ function RelatedProducts({ products }: { products: RelatedProduct[] }) {
   if (products.length === 0) return null;
 
   return (
-    <section className="pt-4 pb-16" aria-labelledby="related-products-heading">
-      <div className="max-w-page px-margin mx-auto">
-        <div className="border-border border-t pt-14">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-            <h2
-              id="related-products-heading"
-              className="font-heading text-on-surface text-[clamp(1.5rem,0.495rem_+_1.65vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"
-            >
-              You may also like
-            </h2>
-            <Link to="/collections/all" className="pw-link-arrow text-on-surface">
-              Shop all <ArrowIcon />
-            </Link>
-          </div>
-        </div>
-      </div>
-      <div>
-        <div className="max-w-page px-margin mx-auto -my-2 py-2 contain-paint">
-          <ul role="list" className="grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
-            {products.map((product) => (
-              <li key={product.handle}>
-                <ProductCard product={product} />
-              </li>
-            ))}
-          </ul>
-        </div>
+    <section
+      className="max-w-page px-margin mx-auto w-full pt-4 pb-16"
+      aria-labelledby="related-products-heading"
+    >
+      <div className="border-border border-t pt-14">
+        <ProductCarousel
+          headingId="related-products-heading"
+          heading="You may also like"
+          headingClassName="font-heading text-on-surface text-[clamp(1.5rem,0.495rem_+_1.65vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"
+          link={{ to: "/collections/all", label: "Shop all" }}
+          products={products}
+        />
       </div>
     </section>
   );
@@ -1404,7 +1410,8 @@ export default function ProductRoute({ loaderData }: Route.ComponentProps) {
       <ProductJsonLd product={product} origin={origin} />
       <main className="flex-1" id="main-content" tabIndex={-1}>
         <ProductPageContent product={product} details={details} />
-        <RelatedProducts products={relatedProducts} />
+        {/* Keyed, so the next product's row starts at its first card. */}
+        <RelatedProducts key={product.handle} products={relatedProducts} />
         <RecentlyViewed currentHandle={product.handle} />
       </main>
     </ProductProvider>

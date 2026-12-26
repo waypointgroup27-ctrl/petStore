@@ -7,7 +7,7 @@ import { CART_DRAWER_ID, SEARCH_DRAWER_ID, openDialogFromLinkClick } from "~/lib
 import type { NavItem } from "~/lib/menu";
 import type { StorefrontShop } from "~/lib/storefront-shop";
 
-import { ArrowIcon } from "./Icons";
+import { ArrowIcon, BagIcon, SearchIcon, UserIcon } from "./Icons";
 import { ListPosition } from "./ListPosition";
 import { Wordmark } from "./Logo";
 import { MobileNav, MobileNavTrigger } from "./MobileNav";
@@ -385,20 +385,14 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
             aria-haspopup="dialog"
             onClick={(event) => openDialogFromLinkClick(event, SEARCH_DRAWER_ID)}
           >
-            <img
-              src="/icons/icon-search.svg"
-              alt=""
-              className="size-icon-glyph"
-              aria-hidden="true"
-            />
+            <SearchIcon />
           </Link>
           <Link
             to="/"
             aria-label={`${shopInfo.name} home`}
             className="text-on-surface focus-visible:outline-accent -mx-2 hidden min-h-12 items-center rounded-sm px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:inline-flex"
           >
-            {/* Sized by width, so every logo font takes the same room next to the menu. */}
-            <Wordmark className="h-auto w-40 2xl:w-44" decorative />
+            <Wordmark className="w-40 2xl:w-44" />
           </Link>
         </div>
 
@@ -407,7 +401,7 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
           aria-label={`${shopInfo.name} home`}
           className="text-on-surface focus-visible:outline-accent inline-flex min-h-12 max-w-full min-w-0 items-center justify-self-center rounded-sm px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:hidden"
         >
-          <Wordmark className="h-4 w-auto max-w-full" decorative />
+          <Wordmark className="w-36" />
         </Link>
 
         <div className="hidden h-full xl:block">
@@ -424,15 +418,10 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
             data-testid="search-trigger"
             onClick={(event) => openDialogFromLinkClick(event, SEARCH_DRAWER_ID)}
           >
-            <img
-              src="/icons/icon-search.svg"
-              alt=""
-              className="size-icon-glyph"
-              aria-hidden="true"
-            />
+            <SearchIcon />
           </Link>
           <Link to="/account" className={iconButtonClass} aria-label="Account">
-            <img src="/icons/icon-user.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
+            <UserIcon />
           </Link>
           {/* No aria-label: the name is the visible count plus hidden words ("2 items in
               cart"), so it starts with the text people see (WCAG 2.5.3). */}
@@ -445,12 +434,7 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
             onClick={(event) => openDialogFromLinkClick(event, CART_DRAWER_ID)}
           >
             <span className="size-icon-glyph relative inline-flex shrink-0 items-center justify-center">
-              <img
-                src="/icons/icon-cart.svg"
-                alt=""
-                className="size-icon-glyph"
-                aria-hidden="true"
-              />
+              <BagIcon />
               {totalQuantity > 0 ? (
                 <span className="bg-interactive text-interactive-text absolute end-0 top-0 flex h-5 min-w-5 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1 text-xs leading-none font-semibold">
                   {displayCount(totalQuantity)}

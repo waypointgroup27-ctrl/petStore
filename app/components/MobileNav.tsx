@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { closeMobileNavDrawer, MOBILE_NAV_DRAWER_ID, openDialogFallback } from "~/lib/cart-drawer";
 import type { NavItem } from "~/lib/menu";
 
-import { ArrowIcon, PlusIcon } from "./Icons";
+import { ArrowIcon, CloseIcon, MenuIcon, PlusIcon, UserIcon } from "./Icons";
 import { ListPosition } from "./ListPosition";
 import { Wordmark } from "./Logo";
 
@@ -55,7 +55,7 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
         <div className="border-border flex min-h-16 shrink-0 items-center justify-between border-b px-4">
           <h2 id="mobile-nav-title" className="text-on-surface">
             <span className="sr-only">Menu</span>
-            <Wordmark className="h-3.5 w-auto" decorative />
+            <Wordmark className="w-32" />
           </h2>
           <button
             type="button"
@@ -65,7 +65,7 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
             aria-label="Close menu"
             onClick={() => closeMobileNavDrawer()}
           >
-            <img src="/icons/icon-x.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
+            <CloseIcon />
           </button>
         </div>
         {/* The nav holds the Account link too. NVDA reads a dialog's loose text and links when it
@@ -129,7 +129,7 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
               className="text-on-surface flex min-h-11 items-center gap-3 text-sm font-medium no-underline"
               onClick={() => closeMobileNavDrawer()}
             >
-              <img src="/icons/icon-user.svg" alt="" className="size-5" aria-hidden="true" />
+              <UserIcon className="size-5" />
               Account
             </Link>
           </div>
@@ -152,7 +152,7 @@ export function MobileNavTrigger() {
       data-testid="nav-trigger"
       onClick={() => openDialogFallback(MOBILE_NAV_DRAWER_ID)}
     >
-      <img src="/icons/icon-menu.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
+      <MenuIcon />
     </button>
   );
 }

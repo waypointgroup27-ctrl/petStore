@@ -21,6 +21,7 @@ import { announce } from "~/lib/live-announcer";
 import { formatPrice } from "~/lib/money";
 import { useIsStaging } from "~/lib/staging";
 
+import { CloseIcon } from "./Icons";
 import { publishCartViewed } from "./AnalyticsTrackers";
 import { LiveAnnouncer } from "./LiveAnnouncer";
 import { CheckoutTurnedOff } from "./StagingNotices";
@@ -250,7 +251,7 @@ export function CartLineItem({
               </button>
               <input
                 {...register("quantity", { value: line.quantity, interactive: true })}
-                className={`number-reset text-on-surface h-12 w-12 rounded-none border-0 bg-transparent p-0 text-center text-sm ${pending ? "opacity-50" : ""}`}
+                className={`number-reset text-on-surface h-12 w-12 rounded-none border-0 bg-transparent p-0 text-center text-base ${pending ? "opacity-50" : ""}`}
                 aria-label={`Quantity for ${lineName}`}
                 aria-describedby={lineError?.userErrors.length ? errorId : undefined}
                 aria-invalid={lineError?.userErrors.length ? true : undefined}
@@ -344,15 +345,16 @@ function CartFooter() {
         ) : staging ? (
           <CheckoutTurnedOff />
         ) : cart.checkoutUrl ? (
-          <>
-            <ShopPayButton width="100%" borderRadius="8px" />
+          // Side by side on phones, where one full-width button above the other looked heavy.
+          <div className="grid grid-cols-2 items-center gap-2 md:grid-cols-1 md:gap-3">
+            <ShopPayButton width="100%" borderRadius="2px" />
             <a
               href={cart.checkoutUrl}
               className="rounded-button button-primary focus-visible:outline-accent inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
             >
               Checkout
             </a>
-          </>
+          </div>
         ) : null}
       </div>
     </div>
@@ -387,7 +389,7 @@ export function CartDrawer() {
       closedby="any"
     >
       <div className="flex h-full flex-col">
-        <div className="flex shrink-0 items-center py-2 ps-4">
+        <div className="flex shrink-0 items-center py-2 ps-4 pe-2">
           <div className="flex flex-1 items-center gap-2">
             <h2
               id="cart-drawer-title"
@@ -409,7 +411,7 @@ export function CartDrawer() {
             aria-label="Close"
             onClick={() => closeCartDrawer()}
           >
-            <img src="/icons/icon-x.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
+            <CloseIcon />
           </button>
         </div>
         <p id="cart-drawer-summary" className="sr-only">
