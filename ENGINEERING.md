@@ -451,8 +451,8 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
     `--font-body` in the brand layer. Don't add a family without removing one.
   - No third-party font hosts.
 - **Budgets** (gzip; the build prints sizes, so compare before and after when you add a dependency):
-  - JS shared by all pages: 155 KB or less (now 149).
-  - JS per storefront page: 170 KB or less (now 155–163).
+  - JS shared by all pages: 155 KB or less (now about 159, over budget: see §12).
+  - JS per storefront page: 170 KB or less (now up to 175, over budget: see §12).
   - Render-blocking CSS: 25 KB or less (now about 21).
   - Server bundle: 2 MB raw or less (now 1.5).
 - **Core Web Vitals (p75):** LCP 2.5 s or less, CLS 0.1 or less, INP 200 ms or less.
@@ -531,7 +531,9 @@ and delete its line here in that PR.
   the off-screen tiles only with Tab or Shift and the wheel (2.5.7).
 - **§6 / docs/accessibility.md §5.11:** the product card rows (`components/ProductCarousel.tsx`) have no previous or next
   buttons below 48rem, by the owner's choice (phones swipe). As above, a mouse user with a desktop zoomed in past 48rem
-  can reach the off-screen cards only with Tab or Shift and the wheel (2.5.7).
+  can reach the off-screen cards only with Tab or Shift and the wheel (2.5.7). The same goes for the quick add photos
+  (`components/QuickAddPhotos.tsx`; the product page's thumbnails show them all by tapping) and, below 64rem, the
+  homepage's edit rows (`routes/home.tsx`).
 - **§6 product page, desktop:** on tall products (a long title, two option groups, or long details), the sticky info
   column is taller than the window, so Add to cart sits below it while the gallery scrolls. A negative sticky `top`
   was tried in release #50 and dropped: it hid focused controls under the header (2.4.11). Likely fix: show the phone's

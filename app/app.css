@@ -125,6 +125,8 @@
     background: Highlight;
     border-color: Highlight;
     color: HighlightText;
+    /* Opting out below would also keep the brand brown focus ring, which vanishes on black. */
+    outline-color: CanvasText;
     forced-color-adjust: none;
   }
 }

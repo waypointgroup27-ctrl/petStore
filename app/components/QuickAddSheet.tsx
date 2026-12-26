@@ -52,10 +52,11 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
   const [product, setProduct] = useState<ProductCardData | null>(null);
   // Counts openings, so opening the same product again loads fresh stock and prices.
   const [opened, setOpened] = useState(0);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
-  // The sheet is in the layout, so the browser's Back button would leave it over another page.
-  useEffect(() => closeDialog(SHEET_ID), [pathname]);
+  // The sheet is in the layout, so the browser's Back button would leave it over another page, or
+  // over the same collection with other filters.
+  useEffect(() => closeDialog(SHEET_ID), [pathname, search]);
 
   const open = useCallback<OpenQuickAdd>((event, chosen) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -118,10 +119,17 @@ function QuickAddSheet({ product }: { product: ProductCardData }) {
       className="drawer-bottom-narrow"
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* One region from loading to price: screen readers skip one that arrives filled in. */}
-          <p role="status" aria-atomic="true" className="text-on-surface text-lg font-medium">
-            <SheetStatus loaded={loaded} variant={variant} />
-          </p>
+          {/* Both regions are here from the start: screen readers skip one that arrives filled in. */}
+          <div className="text-on-surface text-lg font-medium">
+            <p role="status" aria-atomic="true">
+              {loaded?.failed ? null : <SheetStatus loaded={loaded} variant={variant} />}
+            </p>
+            <p role="alert" className="text-sm font-normal">
+              {loaded?.failed
+                ? "We couldn’t load the options. Choose them on the product page."
+                : null}
+            </p>
+          </div>
           {options ? <AddChoice product={product} variant={variant} /> : null}
         </div>
       }
@@ -183,11 +191,7 @@ function SheetStatus({
   variant: QuickAddVariant | null;
 }) {
   if (!loaded?.options) {
-    const message = !loaded
-      ? "Loading options…"
-      : loaded.failed
-        ? "We couldn’t load the options. Choose them on the product page."
-        : "Choose your options on the product page.";
+    const message = loaded ? "Choose your options on the product page." : "Loading options…";
     return <span className="text-sm font-normal">{message}</span>;
   }
   if (!variant) return "Not available";
