@@ -1045,6 +1045,21 @@ async function sortWithArrowKeys() {
     `${before} → ${after}; focus: ${describe(focus)}`,
     after !== before && focus.id === "sort-by",
   );
+  // Back changes only the query string here, and the sheet must not stay over the changed list.
+  await page.evaluate(() => document.querySelector("main a.pw-quick-add")?.focus());
+  await press(page, "Enter");
+  const isOpen = () =>
+    page.evaluate(() => document.querySelector("#quick-add-sheet")?.open ?? false);
+  const opened = await isOpen();
+  await page.evaluate(() => history.back());
+  await sleep(2_000);
+  const stillOpen = await isOpen();
+  record(
+    "(Back)",
+    "Closes the quick add sheet when only the sort order changes",
+    `opened: ${opened}; open after Back: ${stillOpen}`,
+    opened && !stillOpen,
+  );
   await page.close();
 }
 
@@ -1186,6 +1201,40 @@ async function forcedColours() {
     "Every tab stop has a solid outline of 2px or more (box-shadow alone vanishes in forced colours)",
     weak.join(", ") || `${stops} stops, all outlined`,
     weak.length === 0,
+  );
+  await page.close();
+  await forcedColoursQuickAdd();
+}
+
+/** The chosen option opts out of forced colours, so its ring has to use a system colour itself. */
+async function forcedColoursQuickAdd() {
+  const page = await open("/collections/all", 390);
+  await page.emulateMediaFeatures([
+    { name: "forced-colors", value: "active" },
+    { name: "prefers-color-scheme", value: "dark" },
+  ]);
+  await page.evaluate(() => document.querySelector("main a.pw-quick-add")?.focus());
+  await press(page, "Enter");
+  await page
+    .waitForSelector("#quick-add-sheet input[type=radio]:checked", { timeout: 15_000 })
+    .catch(() => {});
+  await page.evaluate(() => document.querySelector("#quick-add-sheet input:checked")?.focus());
+  const ring = await page.evaluate(() => {
+    const pill = document.activeElement?.closest(".option-pill");
+    if (!pill) return null;
+    const probe = document.createElement("span");
+    probe.style.color = "CanvasText";
+    pill.parentElement.append(probe);
+    const text = getComputedStyle(probe).color;
+    probe.remove();
+    const style = getComputedStyle(pill);
+    return { style: style.outlineStyle, colour: style.outlineColor, text };
+  });
+  record(
+    "(focus)",
+    "The chosen quick add option's ring takes the theme's text colour",
+    JSON.stringify(ring),
+    ring !== null && ring.style !== "none" && ring.colour === ring.text,
   );
   await page.close();
 }
