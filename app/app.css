@@ -79,6 +79,60 @@
   overflow: hidden;
   border-start-start-radius: 0.75rem;
   border-start-end-radius: 0.75rem;
+  /* Lets the height animate to and from `auto` where supported; elsewhere it changes at once. */
+  interpolate-size: allow-keywords;
+  transition:
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    overlay 250ms allow-discrete,
+    display 250ms allow-discrete;
+}
+
+/* Made taller by dragging its bar up, or pressing it (components/BottomSheet.tsx). */
+.drawer-bottom[data-expanded] {
+  height: 94dvh;
+  max-height: 94dvh;
+}
+
+/* Short windows: a phone on its side, or a desktop zoomed to 400%. The bar and footer alone could
+ * fill the sheet, so all of it scrolls instead of only its middle (WCAG 1.4.10). */
+@media (max-height: 30rem) {
+  .drawer-bottom {
+    max-height: 94dvh;
+    overflow-y: auto;
+    scroll-padding-block: 0.5rem;
+  }
+
+  .drawer-bottom .sheet-column {
+    height: auto;
+    max-height: none;
+  }
+
+  .drawer-bottom .sheet-content {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+/* Forced colours drop backgrounds and shadows, which is all that marked the chosen option and the
+ * sheet's top edge. */
+@media (forced-colors: active) {
+  .drawer-bottom {
+    border-block-start: 1px solid CanvasText;
+  }
+
+  .option-pill.is-selected {
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
+/* Quick add has little to show, so on wider screens it doesn't stretch across the page. */
+.drawer-bottom-narrow {
+  margin-inline: auto;
+  max-width: 36rem;
 }
 
 /* Search on desktop: from 80rem, where the full menu shows, the search drawer drops down from
@@ -501,6 +555,9 @@ body:has(.drawer-bottom[open]) {
 :root {
   /* Form fields read this in the core tokens; oat borders alone are only 1.4:1. */
   --color-input-border: var(--color-border-control);
+  /* iOS Safari zooms the page in on any field under 16px, and leaves it zoomed in when the field
+     closes. Checked by `npm run a11y`. */
+  --input-font-size: 1rem;
 }
 
 /* Dark surfaces: focus rings must flip to cream to keep 3:1 against the background. */

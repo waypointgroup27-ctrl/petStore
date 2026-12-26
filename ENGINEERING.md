@@ -103,7 +103,8 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - Images: `imageAtWidth`, `imageSrcSet` and `fixedWidthImage` (`lib/image.ts`).
   - Storefront API caching: the strategies in `lib/storefront-cache.ts` (see §9).
   - Money: `formatPrice` and `salePercent` (`lib/money.ts`).
-  - Dialogs: `openDialog` and `closeDialog` (`lib/cart-drawer.ts`).
+  - Dialogs: `openDialog` and `closeDialog` (`lib/cart-drawer.ts`). Sheets that rise from the bottom: `components/BottomSheet.tsx`.
+  - Rows of product cards that scroll sideways: `components/ProductCarousel.tsx`.
   - Screen-reader announcements: `announce` (`lib/live-announcer.ts`). It speaks from inside the open dialog. Cart changes go through `recordCartChange` (`lib/cart-announcements.ts`).
   - Page titles: `formatPageTitle` and `getShopNameFromRootMatch` (`lib/storefront-shop.ts`).
   - Menus: `normalizeMenu` and `findMenuBranch` (`lib/menu.ts`).
@@ -306,7 +307,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
    - large text and text spacing: no sideways scroll with the browser font at 24px (390px) and 32px (768px and 1440px), or with the 1.4.12 overrides
    - text size: no visible text or form field under 12px
    - every page linked from the header, footer, `/collections` and `/collections/all` (each collection and product), at 390px and 1440px, for target size and text size
-   - keyboard and announcement flows (`a11y-keyboard.mjs`): real key presses through the menus, search, product page, cart drawer
+   - keyboard and announcement flows (`a11y-keyboard.mjs`): real key presses through the menus, search, filter and quick add sheets, footer link groups, product page, cart drawer
      and newsletter, checking focus after every key, that announcements come from inside the open dialog, that failures show in
      words, forced colours and reduced motion. See docs/accessibility.md §6.1.
 
@@ -403,7 +404,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 
   | Strategy | Fresh, then stale | Used by | Why |
   | --- | --- | --- | --- |
-  | `CATALOGUE_CACHE` (`Cache.short()`) | 1 s, then 9 s | product page (`routes/product.tsx`), collection page (`lib/collection.ts`), `/collections` (`lib/collections.ts`), search (`lib/search.ts`), recently viewed (`routes/api.recently-viewed.ts`), homepage (`routes/home.tsx`) | Price and stock must stay fresh. The homepage query returns product cards as well as the homepage metaobject, so it takes this stricter strategy, not `CONTENT_CACHE` |
+  | `CATALOGUE_CACHE` (`Cache.short()`) | 1 s, then 9 s | product page (`routes/product.tsx`), collection page (`lib/collection.ts`), `/collections` (`lib/collections.ts`), search (`lib/search.ts`), recently viewed (`routes/api.recently-viewed.ts`), quick add (`routes/api.quick-add.ts`), homepage (`routes/home.tsx`) | Price and stock must stay fresh. The homepage query returns product cards as well as the homepage metaobject, so it takes this stricter strategy, not `CONTENT_CACHE` |
   | `CONTENT_CACHE` (`Cache({ maxAge: 60, staleWhileRevalidate: 600 })`) | 60 s, then 10 min | pages (`routes/page.tsx`) | Content merchants edit in admin. An edit reaches shoppers within about a minute |
   | `SHOP_CACHE` (`Cache.long()`) | 1 h, then 23 h | shop settings, menus and the policy list (`ROOT_LAYOUT_QUERY` in `lib/root-layout.ts`), policy page (`routes/policy.tsx`) | Rarely changes. A menu or policy edit can take up to an hour to show |
   | none | | cart and predictive search (Hydrogen's handlers), customer account (`routes/account.tsx`, Customer Account API), the redirect lookup on a 404 (Hydrogen) | Buyer-specific, or managed by Hydrogen |
@@ -528,15 +529,21 @@ and delete its line here in that PR.
   `routes/collection.tsx`) scrolls sideways with its scrollbar hidden and no previous or next buttons, by the
   owner's choice (phones swipe). A mouse user who gets the phone layout (a desktop zoomed in past 48rem) can reach
   the off-screen tiles only with Tab or Shift and the wheel (2.5.7).
+- **§6 / docs/accessibility.md §5.11:** the product card rows (`components/ProductCarousel.tsx`) have no previous or next
+  buttons below 48rem, by the owner's choice (phones swipe). As above, a mouse user with a desktop zoomed in past 48rem
+  can reach the off-screen cards only with Tab or Shift and the wheel (2.5.7).
 - **§6 product page, desktop:** on tall products (a long title, two option groups, or long details), the sticky info
   column is taller than the window, so Add to cart sits below it while the gallery scrolls. A negative sticky `top`
   was tried in release #50 and dropped: it hid focused controls under the header (2.4.11). Likely fix: show the phone's
   sticky Add to cart bar on desktop too while the column's button is off-screen.
+- **§6 forced colours:** the quantity, bin and dropdown icons still drawn with `<img src="/icons/…">` keep their dark
+  stroke, so they vanish in a dark high-contrast theme. Use an inline icon from `Icons.tsx` instead.
 - **§6 large text (house rule, docs/accessibility.md §2.4):**
   - The header's cart badge at "99+" with a 24px default font, at 390px: the page is 394px wide, and the badge
     covers most of the bag icon.
-  - The product page at 768 to about 850px: "Add to cart" wraps to three lines and spills out of its fixed-height
-    `h-12` button (`routes/product.tsx`). Use `min-h-12`.
+- **§9 budgets:** shared JS measures about 159 KB (KiB, gzip), 4 over budget; it was 155.5 before the quick add sheet
+  joined the layout. The product, collection and search pages are 174 to 175, against 170. Loading the quick add sheet
+  only when it's first opened would win back most of the difference.
 - **§9 images:**
   - The full-bleed photos (the homepage and About heroes) and the dog and cat tiles (`components/PetTiles.tsx`) sit in
     boxes whose shape follows the screen, so they need a `<picture>` with one cropped source per shape.

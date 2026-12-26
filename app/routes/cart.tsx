@@ -103,7 +103,7 @@ export default function CartRoute() {
             ) : staging ? (
               <CheckoutTurnedOff className="bg-surface" />
             ) : cart.checkoutUrl ? (
-              <div className="grid gap-3">
+              <div className="grid grid-cols-2 items-center gap-2 md:grid-cols-1 md:gap-3">
                 <a href={cart.checkoutUrl} className={buttonClass("primary", "w-full")}>
                   Check out
                 </a>

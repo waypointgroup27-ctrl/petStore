@@ -19,6 +19,7 @@ import { CartDrawer } from "~/components/CartDrawer";
 import { LiveAnnouncer } from "~/components/LiveAnnouncer";
 import { Footer } from "~/components/Footer";
 import { Header } from "~/components/Header";
+import { QuickAddProvider } from "~/components/QuickAddSheet";
 import { SearchDrawer } from "~/components/SearchDrawer";
 import { StagingBanner } from "~/components/StagingNotices";
 import { useArrowGroups } from "~/lib/arrow-groups";
@@ -188,16 +189,18 @@ export default function App({ loaderData }: Route.ComponentProps) {
     <CartProvider initialData={loaderData.cartData}>
       <PageViewedTracker />
       <CartAnalyticsTracker />
-      <AnnouncementBar />
-      <Header shopInfo={loaderData.shopInfo} menu={loaderData.menus.main} />
-      <Outlet />
-      <Footer
-        shopInfo={loaderData.shopInfo}
-        menus={loaderData.menus}
-        policies={loaderData.policies}
-      />
-      <CartDrawer />
-      <SearchDrawer />
+      <QuickAddProvider>
+        <AnnouncementBar />
+        <Header shopInfo={loaderData.shopInfo} menu={loaderData.menus.main} />
+        <Outlet />
+        <Footer
+          shopInfo={loaderData.shopInfo}
+          menus={loaderData.menus}
+          policies={loaderData.policies}
+        />
+        <CartDrawer />
+        <SearchDrawer />
+      </QuickAddProvider>
       {/* The page's live region for `announce` (lib/live-announcer.ts), used when no dialog is open. */}
       <LiveAnnouncer />
     </CartProvider>

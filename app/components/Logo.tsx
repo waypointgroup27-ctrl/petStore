@@ -1,31 +1,41 @@
-// The Skye & Yogi wordmark, drawn as an SVG path in the logo font (Plus Jakarta Sans), so the
-// logo never waits for a web font. Outlined by brand/skye-and-yogi/build-wordmarks.mjs in the
-// WaypointGroup repo. Nothing in Shopify admin changes it.
+// The Skye & Yogi logo: the brand SVG files themselves (public/brand, copied unchanged from
+// brand/skye-and-yogi in the WaypointGroup repo). Nothing in Shopify admin changes it.
 
-const VIEW_BOX = "0 0 761.5 76.9";
-const PATH =
-  "M29.9 76.9L29.9 76.9Q22.8 76.9 16.8 74.3Q10.7 71.7 6.3 67Q2 62.4 0 56.2L0 56.2L11.3 51.3Q14 57.7 19.1 61.4Q24.2 65 30.6 65L30.6 65Q34.2 65 36.9 63.9Q39.5 62.7 41 60.7Q42.4 58.7 42.4 55.9L42.4 55.9Q42.4 52.6 40.5 50.5Q38.5 48.3 34.6 47.1L34.6 47.1L20.3 42.5Q11.6 39.8 7.2 34.4Q2.8 29 2.8 21.7L2.8 21.7Q2.8 15.3 6 10.4Q9.1 5.5 14.8 2.8Q20.4 0 27.7 0L27.7 0Q34.4 0 40 2.3Q45.6 4.7 49.7 8.8Q53.7 13 55.7 18.6L55.7 18.6L44.5 23.6Q42.3 18 37.9 15Q33.5 11.9 27.7 11.9L27.7 11.9Q24.3 11.9 21.7 13Q19.1 14.2 17.6 16.3Q16.2 18.3 16.2 21.1L16.2 21.1Q16.2 24.2 18.2 26.5Q20.2 28.9 24.3 30.2L24.3 30.2L38 34.5Q46.9 37.4 51.4 42.5Q55.8 47.6 55.8 55.1L55.8 55.1Q55.8 61.5 52.5 66.4Q49.2 71.3 43.4 74.1Q37.6 76.9 29.9 76.9ZM95.6 75.7L82 75.7L82 1.2L95.6 1.2L95.6 34.3L123.6 1.2L140.7 1.2L114.9 31.8L141.6 75.7L125.6 75.7L105.6 42.9L95.6 54.8L95.6 75.7ZM196.6 75.7L182.9 75.7L182.9 42.7L157.8 1.2L173.3 1.2L189.7 28.9L206.1 1.2L221.6 1.2L196.6 42.6L196.6 75.7ZM293.4 75.7L243.9 75.7L243.9 1.2L293.4 1.2L293.4 13.2L257.5 13.2L257.5 32.3L291.4 32.3L291.4 44.3L257.5 44.3L257.5 63.7L293.4 63.7L293.4 75.7ZM372.8 76.9L372.8 76.9Q365.9 76.9 360.7 74.4Q355.5 71.9 352.6 67.4Q349.6 62.8 349.6 56.7L349.6 56.7Q349.6 51.6 351.5 47.9Q353.3 44.1 356 41.5Q358.7 38.8 361.4 37.1L361.4 37.1Q362.4 36.4 363.3 35.9L363.3 35.9Q362.5 34.8 361.6 33.7L361.6 33.7Q359.3 30.8 357.8 27.2Q356.3 23.6 356.3 19.2L356.3 19.2Q356.3 13.4 359.1 9Q361.8 4.7 366.4 2.3Q370.9 0 376.3 0L376.3 0Q381.8 0 386.3 2.4Q390.7 4.8 393.4 9Q396 13.2 396 18.6L396 18.6Q396 24.1 393.5 28Q390.9 31.8 387.4 34.4L387.4 34.4Q384.4 36.7 381.7 38.3L381.7 38.3L391.8 49.6L399 39.2L412.7 39.2L400.1 58.8L415.2 75.7L399.5 75.7L393 68.5Q391.7 69.8 390.2 71L390.2 71Q387.1 73.6 382.9 75.3Q378.6 76.9 372.8 76.9ZM384.8 59.6L371.1 44.6Q370.2 45.2 369.3 45.9L369.3 45.9Q366.8 47.8 365.1 50.4Q363.4 52.9 363.4 56.5L363.4 56.5Q363.4 60.8 366.1 63.3Q368.7 65.7 373.3 65.7L373.3 65.7Q376.1 65.7 378.3 64.8Q380.5 63.8 382.2 62.3L382.2 62.3Q383.7 61.1 384.8 59.6L384.8 59.6ZM374.2 29.9L374.2 29.9Q376.3 28.7 378.2 27.4L378.2 27.4Q380.8 25.7 382.4 23.5Q384 21.4 384 18.5L384 18.5Q384 15.2 381.9 13Q379.7 10.7 376.4 10.7L376.4 10.7Q373.2 10.7 371 13Q368.7 15.2 368.7 18.6L368.7 18.6Q368.7 21.1 369.9 23.5Q371 25.9 372.6 27.9L372.6 27.9Q373.4 29 374.2 29.9ZM507 75.7L493.3 75.7L493.3 42.7L468.2 1.2L483.7 1.2L500.1 28.9L516.5 1.2L532 1.2L507 42.6L507 75.7ZM588 76.9L588 76.9Q579.8 76.9 572.7 74Q565.6 71.1 560.3 65.9Q555 60.7 552.1 53.7Q549.1 46.6 549.1 38.4L549.1 38.4Q549.1 30.1 552 23.1Q554.9 16.1 560.2 10.9Q565.5 5.7 572.6 2.8Q579.7 0 588 0L588 0Q596.3 0 603.4 2.9Q610.5 5.8 615.8 11Q621.1 16.1 624.1 23.1Q627 30.1 627 38.4L627 38.4Q627 46.6 624 53.7Q621 60.7 615.7 65.9Q610.4 71.1 603.4 74Q596.3 76.9 588 76.9ZM588 64.5L588 64.5Q593.5 64.5 598.1 62.6Q602.7 60.6 606.1 57.1Q609.6 53.6 611.5 48.8Q613.3 44 613.3 38.4L613.3 38.4Q613.3 32.8 611.5 28Q609.6 23.3 606.1 19.8Q602.7 16.2 598.1 14.3Q593.5 12.4 588 12.4L588 12.4Q582.6 12.4 578 14.3Q573.4 16.2 570 19.8Q566.5 23.3 564.6 28Q562.7 32.8 562.7 38.4L562.7 38.4Q562.7 44 564.6 48.8Q566.5 53.6 570 57.1Q573.4 60.6 578 62.6Q582.6 64.5 588 64.5ZM688.4 76.9L688.4 76.9Q680.4 76.9 673.6 74Q666.8 71.1 661.7 65.9Q656.6 60.7 653.8 53.7Q650.9 46.7 650.9 38.4Q650.9 30.1 653.6 23Q656.4 16 661.4 10.8Q666.5 5.7 673.3 2.8Q680.1 0 688.1 0Q696.1 0 702.4 2.7Q708.8 5.4 713.2 9.8Q717.6 14.3 719.5 19.6L719.5 19.6L707.4 25.4Q705.3 19.6 700.3 16Q695.3 12.4 688.1 12.4L688.1 12.4Q681.1 12.4 675.8 15.7Q670.4 19 667.4 24.8Q664.5 30.6 664.5 38.4Q664.5 46.2 667.5 52Q670.6 57.9 676 61.2Q681.4 64.5 688.4 64.5L688.4 64.5Q694.1 64.5 698.9 62.3Q703.7 60 706.6 55.9Q709.5 51.7 709.5 46L709.5 46L709.5 45.7L688.1 45.7L688.1 34.2L723.1 34.2L723.1 41.7Q723.1 50.3 720.2 56.9Q717.3 63.5 712.4 68Q707.4 72.4 701.2 74.7Q695 76.9 688.4 76.9ZM761.5 75.7L747.9 75.7L747.9 1.2L761.5 1.2L761.5 75.7Z";
+const FILES = {
+  colour: "/brand/skye-and-yogi-logo-colour.svg",
+  white: "/brand/skye-and-yogi-logo-white.svg",
+} as const;
 
 type LogoProps = {
+  /** Set the width; the height follows from the file's shape. */
   className?: string;
-  /** Accessible name when the logo stands alone. Ignored when `decorative`. */
-  title?: string;
-  /**
-   * Hide the SVG from assistive tech. Use inside a link or heading that already
-   * has its own accessible name (for example a "Skye & Yogi home" link).
-   */
-  decorative?: boolean;
+  /** `white` is for dark surfaces such as the footer. */
+  tone?: keyof typeof FILES;
 };
 
-/** The Skye & Yogi wordmark in `currentColor`, so it follows the surrounding text colour. */
-export function Wordmark({ className, title = "Skye & Yogi", decorative = false }: LogoProps) {
-  const a11y = decorative
-    ? ({ "aria-hidden": true, focusable: "false" } as const)
-    : ({ role: "img", "aria-label": title } as const);
-
+/**
+ * The logo as an image. Always decorative: every use sits inside a link or heading that already
+ * has its own accessible name (for example a "Skye & Yogi home" link).
+ */
+export function Wordmark({ className = "", tone = "colour" }: LogoProps) {
   return (
-    <svg viewBox={VIEW_BOX} className={className} xmlns="http://www.w3.org/2000/svg" {...a11y}>
-      <path fill="currentColor" d={PATH} />
-    </svg>
+    <picture className="contents">
+      {/* Forced colours replace the page's backgrounds but not an image's, so swap the file. */}
+      <source
+        media="(forced-colors: active) and (prefers-color-scheme: dark)"
+        srcSet={FILES.white}
+      />
+      <source
+        media="(forced-colors: active) and (prefers-color-scheme: light)"
+        srcSet={FILES.colour}
+      />
+      <img
+        src={FILES[tone]}
+        alt=""
+        width={589}
+        height={146}
+        className={`h-auto max-w-full ${className}`}
+      />
+    </picture>
   );
 }

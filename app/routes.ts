@@ -12,6 +12,7 @@ export default [
   route("policies/:handle", "routes/policy.tsx"),
   route("api/newsletter", "routes/api.newsletter.ts"),
   route("api/recently-viewed", "routes/api.recently-viewed.ts"),
+  route("api/quick-add/:handle", "routes/api.quick-add.ts"),
   route("api/products/*", "routes/api.products.ts"),
   route("robots.txt", "routes/robots.ts"),
   route("*", "routes/catchall.tsx"),
