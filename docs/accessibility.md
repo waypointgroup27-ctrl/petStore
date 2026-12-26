@@ -92,6 +92,8 @@ The failures are what happens without them:
 
 For fluid type, write `clamp(<rem min>, <rem + vw>, <rem max>)` and keep the max at most 2.5 times the min (see 5.2 for why).
 
+**Form fields: at least 1rem (16px).** iOS Safari zooms the whole page in when a field under 16px takes focus, and leaves it zoomed in afterwards. `--input-font-size` in `app/app.css` sets this; don't put `text-sm` on a field. `npm run a11y` checks it.
+
 **Minimum text size (house rule): 0.75rem, which is 12px at the default font size.** This applies to every piece of visible text, including badges, captions, prices, legal lines, labels and the text in form fields. WCAG sets no minimum font size. We do, because most shoppers read on phones, and small text is the first thing people with low vision lose. Tailwind's smallest step, `text-xs`, is exactly 0.75rem, so never go below it with an arbitrary value. `npm run a11y` measures every visible text node and field (see 6.1). Text that is visually hidden for screen readers (`.sr-only`) is exempt.
 
 ### 2.4 Robustness tests every UI change must pass
@@ -244,7 +246,7 @@ N/A means it doesn't apply to anything on the site today. Re-check when that cha
 ```tsx
 // Icon-only button: 48px box, 24px glyph, name on the button.
 <button type="button" aria-label="Close menu" className="inline-flex size-icon-target items-center justify-center">
-  <img src="/icons/icon-x.svg" alt="" aria-hidden="true" className="size-icon-glyph" />
+  <CloseIcon />
 </button>
 
 // Text links in a list: the row is the target, not the words.
@@ -350,7 +352,8 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
   - So the cart has `aria-describedby` pointing at a short visually hidden summary ("2 items, estimated total £78.00"). Its count badge is `aria-hidden`, because the summary says it.
   - The menu's Account link sits inside the menu's `<nav>`.
 - **Announce from inside it.** A modal dialog makes the rest of the page inert, and screen readers ignore live regions there. Use `announce()`, which writes to the dialog's own region (5.13).
-- **The close button** is a 48px icon button named "Close …".
+- **The close button** is a 48px icon button named "Close …". Keep it 0.5rem in from the dialog's edge: dialogs clip, and its focus ring needs 4px.
+- **Bottom sheets** (`BottomSheet.tsx`: filters, quick add) open with focus on the heading, so a tap doesn't draw a ring on the first control. Their bar can be dragged down to close or up for more height. It is also a button that changes the height, and Close closes, so nothing needs a drag (2.5.7). In windows under 30rem high the whole sheet scrolls, so its bar and footer can't squeeze out the content (1.4.10).
 
 ### 5.10 Navigation menus (WAI-ARIA APG: Disclosure)
 
@@ -379,7 +382,7 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
 
 - **Nothing auto-rotates without a pause control.** Rotation stops when anything inside receives focus.
 - **Previous and next are buttons** (48px). They don't move focus, so they can be pressed repeatedly.
-- **Swipe and drag always have a button alternative** (2.5.7).
+- **Swipe and drag always have a button alternative** (2.5.7). The exceptions on phones are the owner's choice: ENGINEERING.md §12.
 
 ### 5.12 Predictive search (APG: Combobox)
 
@@ -441,6 +444,8 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
 
 **`scripts/a11y-keyboard.mjs`** presses real keys through the flows a shopper uses. After every key it checks where focus is (element, accessible name, whether it's inside the open dialog). It also records every change to a live region, with where the region sits and where focus was. It checks:
 
+- **The filter and quick add sheets** (quick add's photo row is a tab stop when it has more than one photo): focus starts on the heading, the bar changes the height with Enter (also after a drag), Close's ring isn't cut off, the options work with the arrow keys, and Escape returns focus.
+- **The phone footer:** its link groups start closed and open and close from the keyboard.
 - **The phone menu:**
   - the skip link comes first, then Menu;
   - Enter opens the dialog with focus on Close;
@@ -590,7 +595,7 @@ The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` e
   - a summary reads "Dogs, button, collapsed", then "expanded";
   - typing reads "3 suggestions for <term>";
   - Escape returns focus to the opener.
-- **The desktop menu:** Escape from the panel reads "Dogs categories, button, collapsed".
+- **The desktop menu:** focus on the button opens the panel, so Enter reads "collapsed" and Enter again "expanded"; Tab reaches the panel's first link; Escape from the panel reads "Dogs categories, button, collapsed".
 - **The newsletter form:** an empty submit reads "Please enter your email address."; a failure and a success are each read once.
 
 **Quirks to look for:**

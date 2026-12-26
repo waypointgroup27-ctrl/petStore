@@ -7,8 +7,10 @@ import { cartLineName } from "~/lib/cart-line";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { compareMoney, formatPrice } from "~/lib/money";
+import { productDescriptor } from "~/lib/product-card-data";
 
 import { BagPlusIcon } from "./Icons";
+import { useQuickAdd } from "./QuickAddSheet";
 
 // Pure, so the browser bundle drops the query text: only loaders use it.
 export const PRODUCT_CARD_FRAGMENT = /* @__PURE__ */ gql(`
@@ -86,17 +88,9 @@ type ProductCardProps = {
   sizes?: string;
 };
 
-/** Plain-language line under the (often branded) product name, e.g. "Y-Front Dog Harness". */
-export function productDescriptor(product: {
-  productType?: string | null;
-  descriptor?: { value?: string | null } | null;
-}): string | null {
-  const value = product.descriptor?.value?.trim() || product.productType?.trim();
-  return value ? value : null;
-}
-
 function QuickAdd({ product }: { product: ProductCardData }) {
   const { formProps, register } = useCartForm();
+  const openQuickAdd = useQuickAdd();
   const pendingLines = useCart((state) => state.pending.lines);
   const variants = product.variants.nodes;
   const singleVariant = variants.length === 1 ? variants[0] : null;
@@ -105,14 +99,16 @@ function QuickAdd({ product }: { product: ProductCardData }) {
 
   if (!product.availableForSale) return null;
 
-  // Products with options go to the product page so the buyer picks size or colour.
+  // Products with options open a sheet to pick size or colour. The link still goes to the product
+  // page without JavaScript, or in a new tab.
   if (!singleVariant) {
     return (
       <Link
         to={`/products/${product.handle}`}
         className={buttonClass}
         aria-label={`Choose options for ${product.title}`}
-        tabIndex={-1}
+        aria-haspopup="dialog"
+        onClick={(event) => openQuickAdd?.(event, product)}
       >
         <BagPlusIcon />
       </Link>

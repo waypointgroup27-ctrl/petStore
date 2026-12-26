@@ -419,6 +419,137 @@ async function searchDrawer() {
   await page.close();
 }
 
+async function bottomSheets() {
+  startScreen("Filter and quick add sheets (390px)");
+  const page = await open("/collections/all", 390);
+  await page.evaluate(() => document.querySelector('main button[command="show-modal"]')?.focus());
+  await step(
+    page,
+    "Enter",
+    "Opens the filters; focus on the heading, not a control",
+    (f) => f.id === "collection-filter-drawer-title",
+  );
+  await step(page, "Tab", "Close button", (f) => f.dialog && f.name === "Close");
+  // Regression: the ring ran past the sheet's edge, which cut its right side off.
+  const room = await page.evaluate(() => {
+    const button = document.activeElement.getBoundingClientRect();
+    const style = getComputedStyle(document.activeElement);
+    const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const sheet = document.activeElement.closest("dialog").getBoundingClientRect();
+    return Math.min(sheet.right - button.right, button.top - sheet.top) - ring;
+  });
+  record("(focus)", "The Close button's focus ring fits inside the sheet", `${room}px`, room >= 0);
+  await press(page, "Shift+Tab");
+  await step(
+    page,
+    "Enter",
+    "Backwards to the bar: Enter makes the sheet taller, so dragging isn't needed (2.5.7)",
+    (f) => f.name === "Make panel shorter",
+  );
+  // Regression: after a drag, the bar ignored Enter until it was pressed with a pointer again.
+  // The sheet has to finish growing first, or this reads where the bar was on its way up.
+  await sleep(500);
+  const bar = await page.evaluate(() => {
+    const box = document.activeElement.getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: box.y + 12 };
+  });
+  await page.mouse.move(bar.x, bar.y);
+  await page.mouse.down();
+  await page.mouse.move(bar.x, bar.y + 100, { steps: 4 });
+  await page.mouse.up();
+  const dragged = await page.evaluate(() => document.activeElement.getAttribute("aria-label"));
+  record(
+    "(drag)",
+    "Dragging down makes the sheet shorter",
+    dragged,
+    dragged === "Make panel taller",
+  );
+  await step(
+    page,
+    "Enter",
+    "After dragging the sheet down a step, Enter on the bar still works",
+    (f) => f.name === "Make panel shorter",
+  );
+  await sleep(500);
+  await page.mouse.move(bar.x, bar.y);
+  await page.mouse.down();
+  await page.mouse.move(bar.x, bar.y + 60, { steps: 4 });
+  await step(page, "Escape", "Closes in the middle of a drag; focus returns to Filter", (f) =>
+    /^Filter/.test(f.name),
+  );
+  await page.mouse.up();
+  await press(page, "Enter");
+  await press(page, "Shift+Tab");
+  await step(
+    page,
+    "Enter",
+    "Reopened after that, Enter on the bar still works",
+    (f) => f.name === "Make panel shorter",
+  );
+  await step(page, "Escape", "Closes; focus returns to Filter", (f) => /^Filter/.test(f.name));
+
+  await page.evaluate(() => document.querySelector("main a.pw-quick-add")?.focus());
+  await step(
+    page,
+    "Enter",
+    "Opens quick add, not the product page; focus on the product's name",
+    (f) => f.id === "quick-add-sheet-title",
+  );
+  const ready = await page
+    .waitForSelector("#quick-add-sheet input[type=radio]:checked", { timeout: 15_000 })
+    .then(() => true)
+    .catch(() => false);
+  record("(load)", "The options load, with one chosen", String(ready), ready);
+  await checkAxeIn(page, "#quick-add-sheet", "quick add sheet");
+  // The first option with a choice to make: an option can have one value (one colour, many sizes).
+  await page.evaluate(() => {
+    const groups = [...document.querySelectorAll("#quick-add-sheet fieldset")];
+    const choice = groups.find((group) => group.querySelectorAll("input").length > 1);
+    choice?.querySelector("input:checked")?.focus();
+  });
+  const before = await page.evaluate(() => document.activeElement.value);
+  await press(page, "ArrowDown");
+  const after = await page.evaluate(() => [
+    document.activeElement.value,
+    document.activeElement.checked,
+  ]);
+  record(
+    "ArrowDown",
+    "Chooses the next option",
+    `${before} → ${after[0]}`,
+    after[0] !== before && after[1],
+  );
+  await step(
+    page,
+    "Escape",
+    "Closes; focus returns to the card's quick-add button",
+    (f) => /^Choose options for/.test(f.name) && !f.dialog,
+  );
+  await page.close();
+}
+
+async function footerMenus() {
+  startScreen("Footer link groups (390px)");
+  const page = await open("/", 390);
+  const groups = await page.$$eval("footer details", (all) => all.map((group) => group.open));
+  record(
+    "(load)",
+    "The link groups start closed",
+    JSON.stringify(groups),
+    groups.length > 0 && groups.every((isOpen) => !isOpen),
+  );
+  await page.evaluate(() => document.querySelector("footer details summary").focus());
+  await press(page, "Enter");
+  const opened = await page.$eval("footer details", (group) => group.open);
+  record("Enter", "Opens the first group", String(opened), opened);
+  await step(page, "Tab", "Onto its first link", (f) => f.tag === "a");
+  await press(page, "Shift+Tab");
+  await press(page, "Space");
+  const closed = await page.$eval("footer details", (group) => !group.open);
+  record("Space", "Closes it again", String(closed), closed);
+  await page.close();
+}
+
 async function productAndCart(productPath) {
   startScreen(`Product page and cart drawer (390px) ${productPath}`);
   let failCart = false;
@@ -914,6 +1045,21 @@ async function sortWithArrowKeys() {
     `${before} → ${after}; focus: ${describe(focus)}`,
     after !== before && focus.id === "sort-by",
   );
+  // Back changes only the query string here, and the sheet must not stay over the changed list.
+  await page.evaluate(() => document.querySelector("main a.pw-quick-add")?.focus());
+  await press(page, "Enter");
+  const isOpen = () =>
+    page.evaluate(() => document.querySelector("#quick-add-sheet")?.open ?? false);
+  const opened = await isOpen();
+  await page.evaluate(() => history.back());
+  await sleep(2_000);
+  const stillOpen = await isOpen();
+  record(
+    "(Back)",
+    "Closes the quick add sheet when only the sort order changes",
+    `opened: ${opened}; open after Back: ${stillOpen}`,
+    opened && !stillOpen,
+  );
   await page.close();
 }
 
@@ -1057,6 +1203,40 @@ async function forcedColours() {
     weak.length === 0,
   );
   await page.close();
+  await forcedColoursQuickAdd();
+}
+
+/** The chosen option opts out of forced colours, so its ring has to use a system colour itself. */
+async function forcedColoursQuickAdd() {
+  const page = await open("/collections/all", 390);
+  await page.emulateMediaFeatures([
+    { name: "forced-colors", value: "active" },
+    { name: "prefers-color-scheme", value: "dark" },
+  ]);
+  await page.evaluate(() => document.querySelector("main a.pw-quick-add")?.focus());
+  await press(page, "Enter");
+  await page
+    .waitForSelector("#quick-add-sheet input[type=radio]:checked", { timeout: 15_000 })
+    .catch(() => {});
+  await page.evaluate(() => document.querySelector("#quick-add-sheet input:checked")?.focus());
+  const ring = await page.evaluate(() => {
+    const pill = document.activeElement?.closest(".option-pill");
+    if (!pill) return null;
+    const probe = document.createElement("span");
+    probe.style.color = "CanvasText";
+    pill.parentElement.append(probe);
+    const text = getComputedStyle(probe).color;
+    probe.remove();
+    const style = getComputedStyle(pill);
+    return { style: style.outlineStyle, colour: style.outlineColor, text };
+  });
+  record(
+    "(focus)",
+    "The chosen quick add option's ring takes the theme's text colour",
+    JSON.stringify(ring),
+    ring !== null && ring.style !== "none" && ring.colour === ring.text,
+  );
+  await page.close();
 }
 
 async function reducedMotion() {
@@ -1091,6 +1271,8 @@ console.log(`Keyboard and announcement flows against ${BASE}`);
 const productPath = await findProduct();
 await mobileMenu();
 await searchDrawer();
+await bottomSheets();
+await footerMenus();
 if (productPath) await productAndCart(productPath);
 else {
   startScreen("Product page and cart drawer");

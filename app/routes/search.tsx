@@ -7,6 +7,7 @@ import { CollectionProvider } from "@shopify/hydrogen/react";
 import { useEffect } from "react";
 import { Link, useLocation, useNavigate, useNavigation, useSearchParams } from "react-router";
 
+import { CloseIcon, SearchIcon } from "~/components/Icons";
 import {
   ActiveFilterChips,
   FacetForm,
@@ -106,7 +107,7 @@ function SearchHeader({ term }: { term: string }) {
               className="text-on-surface-secondary pointer-events-none absolute start-3 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center"
               aria-hidden="true"
             >
-              <img src="/icons/icon-search.svg" alt="" className="size-5" />
+              <SearchIcon className="size-5" />
             </span>
             <input
               key={term}
@@ -121,7 +122,7 @@ function SearchHeader({ term }: { term: string }) {
                 aria-label="Clear search"
                 className="text-on-surface-secondary hover:text-on-surface absolute end-0 top-1/2 inline-flex size-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm motion-safe:transition-[color,background-color]"
               >
-                <img src="/icons/icon-x.svg" alt="" className="size-5" aria-hidden="true" />
+                <CloseIcon className="size-5" />
               </Link>
             ) : null}
           </div>

@@ -4,6 +4,7 @@ import type { LayoutMenus } from "~/lib/root-layout";
 import type { NavItem } from "~/lib/menu";
 import type { StorefrontShop } from "~/lib/storefront-shop";
 
+import { PlusIcon } from "./Icons";
 import { Wordmark } from "./Logo";
 import { ListPosition } from "./ListPosition";
 import { NewsletterForm } from "./NewsletterForm";
@@ -12,31 +13,56 @@ import { PaymentMethodIcon } from "./PaymentMethodIcon";
 const linkClass =
   "text-on-inverse/80 hover:text-on-inverse focus-visible:outline-on-inverse inline-flex min-h-11 items-center text-[0.9375rem] no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]";
 
+function FooterLinks({ items }: { items: NavItem[] }) {
+  return (
+    <ul role="list" className="flex flex-col">
+      {items.map((item, index) => (
+        <li key={item.id}>
+          {item.external ? (
+            <a href={item.to} className={linkClass} rel="noreferrer">
+              {item.title}
+              <ListPosition index={index} total={items.length} />
+            </a>
+          ) : (
+            <Link to={item.to} className={linkClass} prefetch="intent">
+              {item.title}
+              <ListPosition index={index} total={items.length} />
+            </Link>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * One column of links. On phones it's a row that opens, to keep the footer short. A `<details>`
+ * can't be held open by CSS on wider screens in every browser, so the list is there twice and only
+ * one shows; `display: none` hides the other from screen readers too. A group stays open after its
+ * link is followed: focus is still on that link, and closing would hide it.
+ */
 function FooterMenu({ id, heading, items }: { id: string; heading: string; items: NavItem[] }) {
   if (items.length === 0) return null;
 
   return (
     <nav aria-labelledby={id}>
-      <h2 id={id} className="text-on-inverse/85 mb-2 text-sm font-semibold">
-        {heading}
-      </h2>
-      <ul role="list" className="flex flex-col">
-        {items.map((item, index) => (
-          <li key={item.id}>
-            {item.external ? (
-              <a href={item.to} className={linkClass} rel="noreferrer">
-                {item.title}
-                <ListPosition index={index} total={items.length} />
-              </a>
-            ) : (
-              <Link to={item.to} className={linkClass} prefetch="intent">
-                {item.title}
-                <ListPosition index={index} total={items.length} />
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
+      <details className="pw-disclosure border-on-inverse/20 border-b sm:hidden">
+        <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-4 text-base font-semibold">
+          <h2>{heading}</h2>
+          <PlusIcon className="pw-disclosure-icon size-3" />
+        </summary>
+        <div>
+          <div className="pb-4">
+            <FooterLinks items={items} />
+          </div>
+        </div>
+      </details>
+      <div className="max-sm:hidden">
+        <h2 id={id} className="text-on-inverse/85 mb-2 text-sm font-semibold">
+          {heading}
+        </h2>
+        <FooterLinks items={items} />
+      </div>
     </nav>
   );
 }
@@ -80,15 +106,18 @@ export function Footer({
               aria-label={`${shopInfo.name} home`}
               className="text-on-inverse focus-visible:outline-on-inverse -mx-2 inline-flex min-h-12 items-center self-start rounded-sm px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              <Wordmark className="h-5 w-auto" decorative />
+              <Wordmark className="w-44" tone="white" />
             </Link>
             <p className="text-on-inverse/80 text-[0.9375rem] leading-relaxed">
               Thoughtful essentials for dogs, cats and the homes they share. A better everyday for
               pets.
             </p>
           </div>
-          <FooterMenu id="footer-shop-heading" heading="Shop" items={menus.footerShop} />
-          <FooterMenu id="footer-help-heading" heading="Help" items={menus.footerHelp} />
+          {/* One block on phones, so the rows sit together; two columns of the grid from 40rem. */}
+          <div className="border-on-inverse/20 empty:hidden max-sm:border-t sm:contents">
+            <FooterMenu id="footer-shop-heading" heading="Shop" items={menus.footerShop} />
+            <FooterMenu id="footer-help-heading" heading="Help" items={menus.footerHelp} />
+          </div>
           {shopInfo.paymentMethods.length > 0 ? (
             <div>
               <h2

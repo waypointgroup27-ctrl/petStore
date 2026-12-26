@@ -45,7 +45,7 @@ The site has one design, set in code rather than in admin:
 
 - **Colours:** the clay palette, in the "Skye & Yogi brand layer" in `app/app.css` (body text 7:1+, secondary text 4.5:1+, control borders and focus rings 3:1+). Radius is 2px.
 - **Type:** DM Sans for headings and Figtree for body text, self-hosted through `@fontsource-variable` (imported at the top of `app/app.css`).
-- **Logo:** the wordmark (`app/components/Logo.tsx`) is an SVG path in Plus Jakarta Sans, outlined by `brand/skye-and-yogi/build-wordmarks.mjs` in the WaypointGroup repo, so it never waits for a web font.
+- **Logo:** `app/components/Logo.tsx` shows the brand SVG files in `public/brand`, unchanged copies of `brand/skye-and-yogi/skye-and-yogi-logo-colour.svg` and `-white.svg` in the WaypointGroup repo: colour on cream, white in the footer.
 - **Homepage hero:** Full-bleed. One photo fills the first screen, with the headline, intro and two buttons over a dark wash at the bottom: the first panel's label ("Shop dogs") as the primary button and the second's ("Shop cats") as the secondary, outlined one. The photo is *Hero: image* from the homepage metaobject, else the first panel's photo. With no photo at all, the homepage shows the headline on a tinted panel.
 
 The *PAWVEN design settings* metaobject in admin is no longer read and can be deleted.
@@ -97,7 +97,7 @@ analytics, and a consent banner wired up.
   `/account/refresh`, and `/account/logout` handlers, backed by a signed cookie
   session (`app/lib/session.ts`). Needs a real store, `SHOP_ID`,
   `PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID`, `SESSION_SECRET`, and HTTPS.
-- The design tokens in `app/tokens.css` and SVG icons in `public/icons/`.
+- The design tokens in `app/tokens.css` and the icons in `app/components/Icons.tsx` (a few small ones are still files in `public/icons/`).
 
 ## Run it
 

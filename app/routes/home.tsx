@@ -1,9 +1,9 @@
 import { gql } from "@shopify/hydrogen";
-import { useRef } from "react";
 import { Link } from "react-router";
 
 import { ArrowIcon } from "~/components/Icons";
 import { PetTiles, type PetPanel } from "~/components/PetTiles";
+import { ProductCarousel } from "~/components/ProductCarousel";
 import { ProductCard, PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { storefrontClientContext } from "~/lib/storefront";
@@ -231,7 +231,7 @@ const HEADING_CLASS =
 const TEXT_CLASS =
   "max-w-[38ch] text-[clamp(1rem,0.281rem_+_0.938vw,1.1875rem)] leading-relaxed text-pretty";
 const BUTTON_CLASS =
-  "rounded-button focus-visible:outline-accent motion-safe:transition-[color,background-color] inline-flex min-h-12 items-center justify-center px-7 py-2 text-[0.9375rem] font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 max-sm:w-full";
+  "rounded-button focus-visible:outline-accent motion-safe:transition-[color,background-color] inline-flex min-h-12 items-center justify-center px-7 py-2 text-[0.9375rem] font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 
 /**
  * The headline on a tinted panel. Shown only when admin has no hero or panel photo, so
@@ -267,10 +267,7 @@ function HeroButtons({ panels, onPhoto = false }: { panels: Panel[]; onPhoto?: b
     : "button-outline";
 
   return (
-    <ul
-      role="list"
-      className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-4"
-    >
+    <ul role="list" className="flex flex-wrap items-center gap-3 sm:gap-4">
       {links.map((panel, index) => (
         <li key={panel.to + index}>
           <Link
@@ -385,7 +382,7 @@ function EditSection({ section }: { section: ProductSection }) {
       </div>
       <ul
         role="list"
-        className="-mx-margin px-margin scroll-px-margin -mt-2 grid snap-x snap-mandatory auto-cols-[68%] grid-flow-col gap-3 overflow-x-auto pt-2 pb-2 sm:auto-cols-[40%] lg:mx-0 lg:grid-flow-row lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0 scrollbar-none"
+        className="-mx-margin px-margin scroll-px-margin -mt-2 grid snap-x snap-mandatory auto-cols-[max(8.5rem,calc((100%+var(--spacing-margin)-1.5rem)/2.25))] grid-flow-col gap-3 overflow-x-auto pt-2 pb-2 sm:auto-cols-[40%] lg:mx-0 lg:grid-flow-row lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0 scrollbar-none"
       >
         {section.products.map((product) => (
           <li key={product.handle} className="snap-start">
@@ -401,8 +398,8 @@ function EditSection({ section }: { section: ProductSection }) {
 const NEED_ASPECT = 4 / 5;
 
 /**
- * "Shop by need": the explore tiles from admin, each a photo with its number, title and line
- * underneath, so the words never sit on a photo.
+ * "Shop by need": the explore tiles from admin, each one bordered card. The title is on a solid
+ * label over the photo, so its contrast never depends on the photo; the line of text is underneath.
  */
 function NeedTiles({ explore }: { explore: LoaderData["explore"] }) {
   if (explore.tiles.length === 0) return null;
@@ -421,16 +418,16 @@ function NeedTiles({ explore }: { explore: LoaderData["explore"] }) {
       <ul
         role="list"
         data-arrow-group
-        className="grid grid-cols-2 gap-x-3 gap-y-8 max-[22.5rem]:grid-cols-1 lg:grid-cols-4 lg:gap-x-6"
+        className="grid grid-cols-2 gap-3 max-[22.5rem]:grid-cols-1 lg:grid-cols-4 lg:gap-6"
       >
-        {explore.tiles.map((tile, index) => (
+        {explore.tiles.map((tile) => (
           <li key={tile.id} className="min-w-0">
             <Link
               to={tile.to}
               prefetch="intent"
-              className="pw-zoom group text-on-surface flex flex-col gap-3 no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+              className="pw-zoom group border-surface-oat bg-surface-secondary text-on-surface flex h-full flex-col gap-3 rounded-[2px] border p-2 no-underline lg:gap-4 lg:p-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
             >
-              <span className="bg-surface-secondary block aspect-[4/5] overflow-hidden">
+              <span className="bg-surface-oat relative block aspect-[4/5] overflow-hidden">
                 {tile.image ? (
                   <img
                     src={imageAtWidth(tile.image.url, 480, NEED_ASPECT, tile.image)}
@@ -440,31 +437,21 @@ function NeedTiles({ explore }: { explore: LoaderData["explore"] }) {
                       NEED_ASPECT,
                       tile.image,
                     )}
-                    sizes="(max-width: 22.5rem) 100vw, (min-width: 64rem) 25vw, 50vw"
+                    sizes="(max-width: 22.5rem) 90vw, (min-width: 64rem) 21vw, 42vw"
                     alt=""
                     loading="lazy"
                     className="size-full object-cover"
                   />
                 ) : null}
-              </span>
-              <span className="border-on-surface flex gap-3 border-t pt-3">
-                <span
-                  aria-hidden="true"
-                  className="text-primary text-[0.8125rem] font-semibold tabular-nums"
-                >
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="font-heading text-[clamp(1.125rem,0.9rem_+_0.6vw,1.375rem)] leading-tight font-semibold tracking-[-0.015em] group-hover:underline">
-                    {tile.title}
-                  </span>
-                  {tile.text ? (
-                    <span className="text-on-surface-secondary text-sm leading-snug md:text-[0.9375rem]">
-                      {tile.text}
-                    </span>
-                  ) : null}
+                <span className="bg-surface font-heading absolute inset-x-0 bottom-0 px-2 py-2 text-base sm:text-lg xl:text-[1.375rem] leading-tight font-semibold tracking-[-0.015em] group-hover:underline lg:inset-x-3 lg:bottom-3 lg:px-4 lg:py-3">
+                  {tile.title}
                 </span>
               </span>
+              {tile.text ? (
+                <span className="text-on-surface-secondary px-1 pb-1.5 text-sm leading-snug md:text-[0.9375rem]">
+                  {tile.text}
+                </span>
+              ) : null}
             </Link>
           </li>
         ))}
@@ -530,79 +517,20 @@ function BrandStatement({ statement }: { statement: LoaderData["statement"] }) {
 }
 
 function ProductRail({ section }: { section: ProductSection }) {
-  const trackRef = useRef<HTMLUListElement>(null);
   if (section.products.length === 0) return null;
 
-  const scroll = (direction: 1 | -1) => {
-    const track = trackRef.current;
-    if (!track) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    track.scrollBy({
-      left: direction * track.clientWidth * 0.8,
-      behavior: reduceMotion ? "auto" : "smooth",
-    });
-  };
-
-  const arrowButton =
-    "border-border text-on-surface hover:bg-surface-secondary focus-visible:outline-accent inline-flex size-12 cursor-pointer items-center justify-center rounded-[2px] border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
-
   return (
-    <section aria-labelledby="trending-heading" className="w-full py-20 md:py-28">
-      <div className="max-w-page px-margin mx-auto">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:mb-9">
-          <h2
-            id="trending-heading"
-            className="font-heading text-on-surface text-[clamp(1.75rem,0.585rem_+_1.95vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em]"
-          >
-            {section.heading}
-          </h2>
-          <div className="flex items-center gap-4">
-            <Link to={section.to} prefetch="intent" className="pw-link-arrow text-on-surface">
-              View all <ArrowIcon />
-            </Link>
-            <div className="hidden gap-2 md:flex">
-              <button
-                type="button"
-                className={arrowButton}
-                onClick={() => scroll(-1)}
-                aria-label="Scroll products left"
-              >
-                <img
-                  src="/icons/icon-chevron-left.svg"
-                  alt=""
-                  className="size-4"
-                  aria-hidden="true"
-                />
-              </button>
-              <button
-                type="button"
-                className={arrowButton}
-                onClick={() => scroll(1)}
-                aria-label="Scroll products right"
-              >
-                <img
-                  src="/icons/icon-chevron-right.svg"
-                  alt=""
-                  className="size-4"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-          </div>
-        </div>
-        <ul
-          ref={trackRef}
-          role="list"
-          className="-mx-margin px-margin scroll-px-margin -mt-2 grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col gap-3 overflow-x-auto pt-2 pb-2 sm:auto-cols-[40%] lg:auto-cols-[calc((100%-2.25rem)/4)]"
-          style={{ scrollbarWidth: "none" }}
-        >
-          {section.products.map((product) => (
-            <li key={product.handle} className="snap-start">
-              <ProductCard product={product} />
-            </li>
-          ))}
-        </ul>
-      </div>
+    <section
+      aria-labelledby="trending-heading"
+      className="max-w-page px-margin mx-auto w-full py-20 md:py-28"
+    >
+      <ProductCarousel
+        headingId="trending-heading"
+        heading={section.heading}
+        headingClassName="font-heading text-on-surface text-[clamp(1.75rem,0.585rem_+_1.95vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em]"
+        link={{ to: section.to, label: "View all" }}
+        products={section.products}
+      />
     </section>
   );
 }

@@ -14,11 +14,14 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import { Link, useLocation } from "react-router";
 
 import { loadedMoreMessage } from "~/lib/announcements";
+import { closeDialog } from "~/lib/cart-drawer";
 import { withListPosition } from "~/lib/list-position";
 import { loadMoreEndpoint, loadMoreFailureMessage, readLoadMorePage } from "~/lib/load-more";
 import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 
+import { CloseIcon, FilterIcon } from "./Icons";
+import { BottomSheet } from "./BottomSheet";
 import { ListPosition } from "./ListPosition";
 import type { ProductCardData } from "./ProductCard";
 
@@ -88,12 +91,6 @@ function openDialogFallback(id: string): void {
   if (supportsDialogCommands() || typeof document === "undefined") return;
   const dialog = document.getElementById(id);
   if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
-}
-
-function closeDialog(id: string): void {
-  if (typeof document === "undefined") return;
-  const dialog = document.getElementById(id);
-  if (dialog instanceof HTMLDialogElement) dialog.close();
 }
 
 function requestFormSubmit(event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
@@ -416,7 +413,7 @@ function PriceRangeFacet({
             step="any"
             placeholder="Min"
             defaultValue={min}
-            className="bg-surface text-on-surface w-full min-w-0 flex-1 rounded-none border-0 p-0 text-sm focus-visible:outline-none"
+            className="bg-surface text-on-surface w-full min-w-0 flex-1 rounded-none border-0 p-0 text-base focus-visible:outline-none"
             onChange={submitAfterTyping}
           />
         </label>
@@ -438,7 +435,7 @@ function PriceRangeFacet({
             step="any"
             placeholder="Max"
             defaultValue={max}
-            className="bg-surface text-on-surface w-full min-w-0 flex-1 rounded-none border-0 p-0 text-sm focus-visible:outline-none"
+            className="bg-surface text-on-surface w-full min-w-0 flex-1 rounded-none border-0 p-0 text-base focus-visible:outline-none"
             onChange={submitAfterTyping}
           />
         </label>
@@ -587,7 +584,7 @@ export function Toolbar({
             className="inline-flex size-5 shrink-0 items-center justify-center"
             aria-hidden="true"
           >
-            <img src="/icons/icon-filter.svg" alt="" className="size-5" />
+            <FilterIcon className="size-5" />
           </span>
           Filter
           {activeCount > 0 ? (
@@ -699,50 +696,31 @@ export function FilterDrawer({
   resultsLabel?: string;
 }) {
   return (
-    <dialog
+    <BottomSheet
       id={id}
-      className="drawer-bottom bg-surface text-on-surface"
-      aria-labelledby="filter-drawer-title"
-      closedby="any"
-    >
-      <div className="flex max-h-[inherit] flex-col">
-        <div className="flex shrink-0 items-center py-2 ps-4">
-          <h2 id="filter-drawer-title" className="text-on-surface flex-1 text-lg font-medium">
-            Filter
-          </h2>
-          <button
-            type="button"
-            commandfor={id}
-            command="close"
-            className="button-icon focus-visible:outline-accent inline-flex size-icon-target cursor-pointer items-center justify-center rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
-            aria-label="Close"
-            onClick={() => closeDialog(id)}
-          >
-            <img src="/icons/icon-x.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          <FacetForm
-            availableFilters={availableFilters}
-            currencyCode={currencyCode}
-            extraHiddenInputs={extraHiddenInputs}
-          />
-        </div>
-        {resultsLabel ? (
-          <div className="border-border shrink-0 border-t p-4">
+      title="Filter"
+      footer={
+        resultsLabel ? (
+          <div className="flex justify-center">
             <button
               type="button"
               commandfor={id}
               command="close"
-              className="button-primary rounded-button focus-visible:outline-accent min-h-12 w-full cursor-pointer px-4 text-[0.9375rem] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="button-primary rounded-button focus-visible:outline-accent min-h-12 cursor-pointer px-7 py-2 text-[0.9375rem] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
               onClick={() => closeDialog(id)}
             >
               {resultsLabel}
             </button>
           </div>
-        ) : null}
-      </div>
-    </dialog>
+        ) : undefined
+      }
+    >
+      <FacetForm
+        availableFilters={availableFilters}
+        currencyCode={currencyCode}
+        extraHiddenInputs={extraHiddenInputs}
+      />
+    </BottomSheet>
   );
 }
 
@@ -785,7 +763,7 @@ export function ActiveFilterChips({
               className="inline-flex size-4 shrink-0 items-center justify-center"
               aria-hidden="true"
             >
-              <img src="/icons/icon-x.svg" alt="" className="size-4" />
+              <CloseIcon className="size-4" />
             </span>
           </Link>
         );
@@ -888,7 +866,7 @@ export function useLoadMore(
     const focused = document.activeElement;
     if (focused && focused !== document.body && focused !== pending.from) return;
     const firstNew = document.getElementById("product-grid")?.children[pending.index];
-    firstNew?.querySelector<HTMLElement>("a[href]:not([tabindex='-1'])")?.focus();
+    firstNew?.querySelector<HTMLElement>("a.card-link")?.focus();
   }, [nodes]);
 
   return { nodes, pageInfo, announcement, failure, isLoading, loadMore };

@@ -303,7 +303,8 @@ const flows = {
     );
     if (option) option.pass = /grouping.*current/i.test(option.said.join(" "));
     const next = await step("Tab", "The next option value, a link", { expectSpeech: /link/i });
-    const optionName = next.focus.match(/"(.+)"/)?.[1] ?? "";
+    // The link's name ends with its place in the list ("Large, 4 of 5"); the cart message doesn't.
+    const optionName = (next.focus.match(/"(.+)"/)?.[1] ?? "").replace(/, \d+ of \d+$/, "");
     await step("Enter", "“<option> selected, <price>”; focus stays on the option", {
       expectSpeech: /selected, (£|sold out)/i,
       expectFocus: /<a>/,
@@ -313,7 +314,9 @@ const flows = {
     const title = await page.evaluate(
       () => document.querySelector("h1")?.textContent?.trim() ?? "",
     );
-    const quoted = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // NVDA reads "Lite™" as "Lite trademark".
+    const quoted = (text) =>
+      text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s*™/g, "(?:™| trademark)");
     await step(
       "Enter",
       "“Cart, dialog, 1 item, estimated total …”, then “<product>, <option> added to your cart.”",
@@ -421,8 +424,16 @@ const flows = {
     screen = "Desktop menu (1440px)";
     await goto("/");
     await focusOn("[data-desktop-nav] button[aria-expanded]", "menu disclosure button");
-    await step("Enter", "“expanded”", { expectSpeech: /expanded/i });
-    await step("Tab", "The first link in the panel", { expectSpeech: /link/i });
+    // Focus alone opens the panel, so the first Enter closes it and the second opens it again.
+    await step("Enter", "“collapsed”: focus had opened the panel", {
+      expectSpeech: /collapsed/i,
+      expectFocus: /categories/,
+    });
+    await step("Enter", "“expanded”", { expectSpeech: /expanded/i, expectFocus: /categories/ });
+    await step("Tab", "The first link in the panel, “Shop all …”", {
+      expectSpeech: /link/i,
+      expectFocus: /<a> "Shop all/,
+    });
     await step("Escape", "“<name> categories, button, collapsed”, never “expanded”", {
       expectSpeech: /button, collapsed/i,
       rejectSpeech: /button, expanded/i,

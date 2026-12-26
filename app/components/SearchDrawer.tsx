@@ -21,7 +21,7 @@ import { collectionHasProducts, describeSuggestions } from "~/lib/predictive-sea
 import { routeTemplates } from "~/lib/route-templates";
 import type { loader as rootLoader } from "~/root";
 
-import { ArrowIcon } from "./Icons";
+import { ArrowIcon, CloseIcon, SearchIcon } from "./Icons";
 
 const SEARCH_PAGE_PATH = "/search";
 const TITLE_ID = "search-drawer-title";
@@ -87,7 +87,7 @@ function SearchDialog() {
               className="text-on-surface-secondary pointer-events-none absolute start-3 top-1/2 inline-flex size-5 -translate-y-1/2"
               aria-hidden="true"
             >
-              <img src="/icons/icon-search.svg" alt="" className="size-5" />
+              <SearchIcon className="size-5" />
             </span>
             <input
               ref={inputRef}
@@ -114,7 +114,7 @@ function SearchDialog() {
             aria-label="Close"
             onClick={() => closeSearchDrawer()}
           >
-            <img src="/icons/icon-x.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
+            <CloseIcon />
           </button>
         </div>
         <SearchSuggestions />
@@ -201,7 +201,7 @@ function SearchSuggestions() {
         <div className="border-border shrink-0 border-t p-4">
           <Link
             to={getSearchResultUrl({ baseUrl: SEARCH_PAGE_PATH, term })}
-            className="rounded-button border-on-surface text-on-surface hover:bg-surface-secondary inline-flex min-h-12 w-full items-center xl:w-auto justify-center border px-6 text-[0.9375rem] font-semibold no-underline motion-safe:transition-[color,background-color]"
+            className="rounded-button border-on-surface text-on-surface hover:bg-surface-secondary inline-flex min-h-12 max-w-full items-center justify-center wrap-anywhere border px-6 text-[0.9375rem] font-semibold no-underline motion-safe:transition-[color,background-color]"
             onClick={() => closeSearchDrawer()}
           >
             View all results for “{term}”
@@ -281,12 +281,7 @@ function SuggestionGroups({ items, term, stale = false }: SuggestionGroupsProps)
                   className={ROW_LINK}
                   onClick={() => closeSearchDrawer()}
                 >
-                  <img
-                    src="/icons/icon-search.svg"
-                    alt=""
-                    aria-hidden="true"
-                    className="size-4 shrink-0 opacity-70"
-                  />
+                  <SearchIcon className="size-4 shrink-0 opacity-70" />
                   <span>{query.text}</span>
                 </Link>
               </li>
