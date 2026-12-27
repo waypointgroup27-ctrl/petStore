@@ -25,7 +25,8 @@ export function ProductCarousel({
 
   function updateEnds() {
     const track = trackRef.current;
-    if (!track) return;
+    // Inside a hidden panel (PopularProducts) the row measures 0, which would drop the arrows.
+    if (!track || track.clientWidth === 0) return;
     const start = track.scrollLeft <= 1;
     const end = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
     setEnds((last) => (last.start === start && last.end === end ? last : { start, end }));

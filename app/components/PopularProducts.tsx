@@ -52,7 +52,7 @@ export function PopularProducts({
           <div role="tablist" aria-labelledby={`${id}-heading`} className="pw-tabs">
             {stocked.map((group, index) => (
               <button
-                key={group.to}
+                key={`${group.to}-${index}`}
                 ref={(element) => {
                   tabRefs.current[index] = element;
                 }}
@@ -74,7 +74,7 @@ export function PopularProducts({
       </div>
       {stocked.map((group, index) => (
         <div
-          key={group.to}
+          key={`${group.to}-${index}`}
           id={`${id}-panel-${index}`}
           role={hasTabs ? "tabpanel" : undefined}
           aria-labelledby={hasTabs ? `${id}-tab-${index}` : undefined}

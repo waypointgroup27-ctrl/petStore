@@ -47,7 +47,7 @@ As of 2026-12-02, every collection matches ANY of its tags:
 | `dogs-toys`, `cats-toys` | also `play-enrichment` |
 | `dogs-grooming`, `cats-grooming` | also `grooming-care` |
 | `featured` | `the-edit` (no longer on the homepage) |
-| `new-trending` | `new-trending` |
+| `new-trending` | `new-trending` (homepage row, and New Arrivals in the main menu) |
 
 ## 3. Propose tags, then apply them
 
@@ -55,7 +55,7 @@ Base the tags on the title, description and product type, the way a shopper woul
 
 - Give each product every pet it genuinely suits. A grooming brush for dogs and cats gets `dogs-grooming` and `cats-grooming`.
   A dog or cat bed also gets `home-beds`.
-- Use `featured` and `new-trending` sparingly, because they curate the homepage. Keep each collection to roughly 4–8 products,
+- Use `new-trending` sparingly, because it curates the homepage and the New Arrivals link, and `featured` too. Keep each collection to roughly 4–8 products,
   and ask the owner if you're unsure which ones to feature.
 - If nothing fits, say so instead of forcing a category. It may need a new collection, which is the owner's call.
 
