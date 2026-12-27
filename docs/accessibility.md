@@ -446,6 +446,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
 **`scripts/a11y-keyboard.mjs`** presses real keys through the flows a shopper uses. After every key it checks where focus is (element, accessible name, whether it's inside the open dialog). It also records every change to a live region, with where the region sits and where focus was. It checks:
 
 - **The filter and quick add sheets** (quick add's photo row is a tab stop when it has more than one photo): focus starts on the heading, the bar changes the height with Enter (also after a drag), Close's ring isn't cut off, the options work with the arrow keys, and Escape returns focus.
+- **Quick add is on phones only:** product cards show the button at 390px, and none at 768px or 1440px.
 - **The phone footer:** its link groups start closed and open and close from the keyboard.
 - **The phone menu:**
   - the skip link comes first, then Menu;

@@ -88,6 +88,10 @@ type ProductCardProps = {
   sizes?: string;
 };
 
+/**
+ * The bag button on a card's photo. Phones only, by the owner's choice: from 48rem it's gone, for
+ * the keyboard and screen readers too, and the card's link leads to the product page.
+ */
 function QuickAdd({ product }: { product: ProductCardData }) {
   const { formProps, register } = useCartForm();
   const openQuickAdd = useQuickAdd();
@@ -95,7 +99,7 @@ function QuickAdd({ product }: { product: ProductCardData }) {
   const variants = product.variants.nodes;
   const singleVariant = variants.length === 1 ? variants[0] : null;
   const buttonClass =
-    "pw-quick-add bg-surface text-on-surface hover:bg-surface-secondary focus-visible:outline-accent absolute end-2 bottom-2 z-10 inline-flex size-12 cursor-pointer items-center justify-center rounded-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[opacity,background-color]";
+    "pw-quick-add bg-surface text-on-surface hover:bg-surface-secondary focus-visible:outline-accent absolute end-2 bottom-2 z-10 inline-flex size-12 cursor-pointer items-center justify-center rounded-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[background-color] md:hidden";
 
   if (!product.availableForSale) return null;
 

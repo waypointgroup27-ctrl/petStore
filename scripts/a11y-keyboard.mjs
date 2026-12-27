@@ -1029,6 +1029,30 @@ async function newsletter() {
   await page.close();
 }
 
+/** Product cards have quick add on phones only (components/ProductCard.tsx). */
+async function quickAddPhonesOnly() {
+  startScreen("Quick add on phones only (collection page)");
+  const page = await open("/collections/all", 390);
+  for (const [width, onPhones] of [
+    [390, true],
+    [768, false],
+    [1440, false],
+  ]) {
+    await page.setViewport({ width, height: 900 });
+    const shown = await page.$$eval(
+      ".pw-quick-add",
+      (buttons) => buttons.filter((button) => button.checkVisibility()).length,
+    );
+    record(
+      `(${width}px)`,
+      onPhones ? "Cards have a quick add button" : "No card has a quick add button",
+      `${shown} shown`,
+      shown > 0 === onPhones,
+    );
+  }
+  await page.close();
+}
+
 async function sortWithArrowKeys() {
   startScreen("Sort, with the arrow keys (collection page, 1440px)");
   const page = await open("/collections/all", 1440);
@@ -1046,6 +1070,8 @@ async function sortWithArrowKeys() {
     after !== before && focus.id === "sort-by",
   );
   // Back changes only the query string here, and the sheet must not stay over the changed list.
+  // Quick add is on phones only, so the window narrows first.
+  await page.setViewport({ width: 390, height: 844 });
   await page.evaluate(() => document.querySelector("main a.pw-quick-add")?.focus());
   await press(page, "Enter");
   const isOpen = () =>
@@ -1331,6 +1357,7 @@ else {
 }
 await desktopMenu();
 await newsletter();
+await quickAddPhonesOnly();
 await sortWithArrowKeys();
 await popularTabs();
 await arrowGroups(productPath);

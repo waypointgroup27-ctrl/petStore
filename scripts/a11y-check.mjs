@@ -381,8 +381,8 @@ function measureTargets(scopeSelector) {
 
 /**
  * In the page: visible text, and the text in visible form fields, smaller than `minPx`. Visually
- * hidden text (`.sr-only`) isn't seen, so it doesn't count; text hidden by opacity (a quick-add
- * button that appears on hover) does. Shopify's cookie banner is third-party and skipped.
+ * hidden text (`.sr-only`) isn't seen, so it doesn't count; text hidden by opacity does.
+ * Shopify's cookie banner is third-party and skipped.
  */
 function measureTextSizes(scopeSelector, minPx, minFieldPx = 16) {
   const scope = scopeSelector ? document.querySelector(scopeSelector) : document.body;
