@@ -532,8 +532,7 @@ and delete its line here in that PR.
 - **§6 / docs/accessibility.md §5.11:** the product card rows (`components/ProductCarousel.tsx`) have no previous or next
   buttons below 48rem, by the owner's choice (phones swipe). As above, a mouse user with a desktop zoomed in past 48rem
   can reach the off-screen cards only with Tab or Shift and the wheel (2.5.7). The same goes for the quick add photos
-  (`components/QuickAddPhotos.tsx`; the product page's thumbnails show them all by tapping) and, below 64rem, the
-  homepage's edit rows (`routes/home.tsx`).
+  (`components/QuickAddPhotos.tsx`; the product page's thumbnails show them all by tapping).
 - **§6 product page, desktop:** on tall products (a long title, two option groups, or long details), the sticky info
   column is taller than the window, so Add to cart sits below it while the gallery scrolls. A negative sticky `top`
   was tried in release #50 and dropped: it hid focused controls under the header (2.4.11). Likely fix: show the phone's

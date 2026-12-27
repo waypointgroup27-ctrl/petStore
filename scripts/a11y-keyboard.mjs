@@ -1029,6 +1029,30 @@ async function newsletter() {
   await page.close();
 }
 
+/** Product cards have quick add on phones only (components/ProductCard.tsx). */
+async function quickAddPhonesOnly() {
+  startScreen("Quick add on phones only (collection page)");
+  const page = await open("/collections/all", 390);
+  for (const [width, onPhones] of [
+    [390, true],
+    [768, false],
+    [1440, false],
+  ]) {
+    await page.setViewport({ width, height: 900 });
+    const shown = await page.$$eval(
+      ".pw-quick-add",
+      (buttons) => buttons.filter((button) => button.checkVisibility()).length,
+    );
+    record(
+      `(${width}px)`,
+      onPhones ? "Cards have a quick add button" : "No card has a quick add button",
+      `${shown} shown`,
+      shown > 0 === onPhones,
+    );
+  }
+  await page.close();
+}
+
 async function sortWithArrowKeys() {
   startScreen("Sort, with the arrow keys (collection page, 1440px)");
   const page = await open("/collections/all", 1440);
@@ -1046,6 +1070,8 @@ async function sortWithArrowKeys() {
     after !== before && focus.id === "sort-by",
   );
   // Back changes only the query string here, and the sheet must not stay over the changed list.
+  // Quick add is on phones only, so the window narrows first.
+  await page.setViewport({ width: 390, height: 844 });
   await page.evaluate(() => document.querySelector("main a.pw-quick-add")?.focus());
   await press(page, "Enter");
   const isOpen = () =>
@@ -1060,6 +1086,57 @@ async function sortWithArrowKeys() {
     `opened: ${opened}; open after Back: ${stillOpen}`,
     opened && !stillOpen,
   );
+  await page.close();
+}
+
+/** The homepage's Dogs / Cats switch (components/PopularProducts.tsx), as in the APG Tabs pattern. */
+async function popularTabs() {
+  startScreen("Popular products tabs (1440px)");
+  const page = await open("/", 1440);
+  const state = () =>
+    page.evaluate(() => {
+      const tabs = [...document.querySelectorAll("main [role=tab]")];
+      const active = document.activeElement;
+      return {
+        count: tabs.length,
+        focused: tabs.indexOf(active),
+        selected: tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true"),
+        tabStops: tabs.filter((tab) => tab.tabIndex === 0).length,
+        shown: tabs
+          .map((tab, i) => ({
+            i,
+            panel: document.getElementById(tab.getAttribute("aria-controls")),
+          }))
+          .filter(({ panel }) => panel?.checkVisibility())
+          .map(({ i }) => i),
+        inPanel: Boolean(active?.closest("[role=tabpanel]:not([hidden])")),
+      };
+    });
+  const { count } = await state();
+  if (count < 2) {
+    record("-", "The homepage has a tab for each pet", `${count}`, false);
+    await page.close();
+    return;
+  }
+  await page.focus("main [role=tab][aria-selected=true]");
+  const stepTo = async (key, expected, i) => {
+    await press(page, key);
+    const now = await state();
+    record(
+      key,
+      expected,
+      JSON.stringify(now),
+      now.focused === i && now.selected === i && now.tabStops === 1 && now.shown.join() === `${i}`,
+    );
+  };
+  await stepTo("ArrowRight", "Next tab, and its products", 1);
+  await stepTo("Home", "First tab", 0);
+  await stepTo("ArrowLeft", "Wraps to the last tab", count - 1);
+  await stepTo("ArrowRight", "Wraps to the first tab", 0);
+  await stepTo("End", "Last tab", count - 1);
+  await press(page, "Tab");
+  const after = await state();
+  record("Tab", "Into the panel that's showing", JSON.stringify(after), after.inPanel);
   await page.close();
 }
 
@@ -1280,7 +1357,9 @@ else {
 }
 await desktopMenu();
 await newsletter();
+await quickAddPhonesOnly();
 await sortWithArrowKeys();
+await popularTabs();
 await arrowGroups(productPath);
 await narrowDialogs();
 await forcedColours();

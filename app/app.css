@@ -121,7 +121,8 @@
     border-block-start: 1px solid CanvasText;
   }
 
-  .option-pill.is-selected {
+  .option-pill.is-selected,
+  .pw-tab[aria-selected="true"] {
     background: Highlight;
     border-color: Highlight;
     color: HighlightText;
@@ -343,6 +344,37 @@ body:has(.drawer-bottom[open]) {
     color: var(--color-surface);
   }
 
+  /* A switch between panels (role="tablist"): the selected tab is filled. Each tab is 48px tall. */
+  .pw-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--color-border-control);
+    border-radius: 2px;
+  }
+
+  .pw-tab {
+    min-block-size: 3rem;
+    min-inline-size: 7rem;
+    padding-inline: 1.5rem;
+    border-radius: 2px;
+    color: var(--color-on-surface);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .pw-tab:hover {
+    background: var(--color-surface-secondary);
+  }
+
+  .pw-tab[aria-selected="true"] {
+    background: var(--color-interactive);
+    color: var(--color-interactive-text);
+  }
+
   /* Solid cream label laid over photography, so text is always legible. */
   .pw-chip {
     display: inline-flex;
@@ -486,18 +518,6 @@ body:has(.drawer-bottom[open]) {
         visibility var(--disclosure-duration),
         overflow 0s var(--disclosure-duration) allow-discrete;
     }
-  }
-}
-
-/* Product card quick add: always visible on touch, revealed on hover/focus with a mouse. */
-@media (hover: hover) {
-  .group .pw-quick-add {
-    opacity: 0;
-  }
-
-  .group:hover .pw-quick-add,
-  .pw-quick-add:focus-visible {
-    opacity: 1;
   }
 }
 

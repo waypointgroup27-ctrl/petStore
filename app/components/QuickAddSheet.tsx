@@ -1,4 +1,4 @@
-// Quick add for products with options. A product card's bag button opens this sheet to choose a
+// Quick add for products with options, on phones. A product card's bag button opens this sheet to choose a
 // size or colour and add it, without leaving the page. There's one sheet, in the root layout.
 // Without JavaScript, or if the options can't load, the shopper gets the product page instead.
 import {
