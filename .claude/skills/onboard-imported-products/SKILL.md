@@ -46,7 +46,7 @@ As of 2026-12-02, every collection matches ANY of its tags:
 | `home-beds`, `home-protection`, `home-cleaning`, `home-feeding`, `home-accessories` | `home-living` + its matching sub-collection |
 | `dogs-toys`, `cats-toys` | also `play-enrichment` |
 | `dogs-grooming`, `cats-grooming` | also `grooming-care` |
-| `featured` | `the-edit` (homepage "The Edit") |
+| `featured` | `the-edit` (no longer on the homepage) |
 | `new-trending` | `new-trending` |
 
 ## 3. Propose tags, then apply them

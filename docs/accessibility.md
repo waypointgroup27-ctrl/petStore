@@ -382,6 +382,7 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
 
 - **Nothing auto-rotates without a pause control.** Rotation stops when anything inside receives focus.
 - **Previous and next are buttons** (48px). They don't move focus, so they can be pressed repeatedly.
+- **Switching between rows uses tabs** (APG: Tabs), as in `PopularProducts.tsx`: `role="tablist"`, a roving `tabIndex`, `lib/tabs.ts` for the keys, and `hidden` on the panels that aren't showing. Tabs don't take `data-arrow-group`.
 - **Swipe and drag always have a button alternative** (2.5.7). The exceptions on phones are the owner's choice: ENGINEERING.md §12.
 
 ### 5.12 Predictive search (APG: Combobox)
@@ -479,6 +480,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   Every request to `/api/newsletter` is answered in the browser, so no sign-up reaches the server.
 - **The sort menu:** ArrowDown picks the next order, which applies, with focus kept on the select.
 - **Arrow keys in groups:** on the Dogs page's category row, Right and Left (wrapping) move between categories without leaving the page, and Shift+Tab still steps back one. On a product page, Right moves to the next value of an option without choosing it.
+- **Popular products (homepage):** the tablist is one tab stop; Right, Left, Home and End move between Dogs and Cats, wrapping, and show the matching products straight away, with only the selected tab in the Tab order; Tab goes on into the panel that's showing.
 - **Dialogs at 320px:** the menu, search and cart dialogs fit, with nothing scrolling sideways or sticking out.
 - **axe inside each open dialog:** WCAG 2.2 A/AA, best practice and Label in Name. Serious WCAG violations fail.
 - **Local only:** it refuses any URL except localhost, because it changes a cart.

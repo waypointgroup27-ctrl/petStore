@@ -3,7 +3,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { findMenuBranch, normalizeMenu, toLinkTarget, type NavItem } from "../app/lib/menu.ts";
+import {
+  findMenuBranch,
+  NEW_ARRIVALS_PATH,
+  normalizeMenu,
+  toLinkTarget,
+  withNewArrivals,
+  type NavItem,
+} from "../app/lib/menu.ts";
 
 /** The shop's primary domain, lowercased as root-layout.ts passes it. */
 const SHOP_HOSTS = ["pawven.example"];
@@ -200,4 +207,32 @@ test("finds nothing for paths outside the top two levels or not in the menu", ()
     assert.equal(findMenuBranch(MAIN_MENU, path), null, path);
   }
   assert.equal(findMenuBranch([], "/collections/dogs"), null);
+});
+
+/** A top-level menu item with no sub-menu. */
+function topLevel(title: string, to: string): NavItem {
+  return { id: to, title, to, external: false, items: [] };
+}
+
+test("adds New Arrivals just before About", () => {
+  const menu = [topLevel("Dogs", "/collections/dogs"), topLevel("About", "/pages/about")];
+  assert.deepEqual(
+    withNewArrivals(menu).map((item) => [item.title, item.to]),
+    [
+      ["Dogs", "/collections/dogs"],
+      ["New Arrivals", NEW_ARRIVALS_PATH],
+      ["About", "/pages/about"],
+    ],
+  );
+});
+
+test("adds New Arrivals last when the menu has no About link", () => {
+  const titles = withNewArrivals([topLevel("Dogs", "/collections/dogs")]).map((item) => item.title);
+  assert.deepEqual(titles, ["Dogs", "New Arrivals"]);
+});
+
+test("leaves an empty menu, or one that already links to New Arrivals, alone", () => {
+  assert.deepEqual(withNewArrivals([]), []);
+  const menu = [topLevel("Just in", NEW_ARRIVALS_PATH), topLevel("About", "/pages/about")];
+  assert.deepEqual(withNewArrivals(menu), menu);
 });

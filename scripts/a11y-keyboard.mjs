@@ -1063,6 +1063,57 @@ async function sortWithArrowKeys() {
   await page.close();
 }
 
+/** The homepage's Dogs / Cats switch (components/PopularProducts.tsx), as in the APG Tabs pattern. */
+async function popularTabs() {
+  startScreen("Popular products tabs (1440px)");
+  const page = await open("/", 1440);
+  const state = () =>
+    page.evaluate(() => {
+      const tabs = [...document.querySelectorAll("main [role=tab]")];
+      const active = document.activeElement;
+      return {
+        count: tabs.length,
+        focused: tabs.indexOf(active),
+        selected: tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true"),
+        tabStops: tabs.filter((tab) => tab.tabIndex === 0).length,
+        shown: tabs
+          .map((tab, i) => ({
+            i,
+            panel: document.getElementById(tab.getAttribute("aria-controls")),
+          }))
+          .filter(({ panel }) => panel?.checkVisibility())
+          .map(({ i }) => i),
+        inPanel: Boolean(active?.closest("[role=tabpanel]:not([hidden])")),
+      };
+    });
+  const { count } = await state();
+  if (count < 2) {
+    record("-", "The homepage has a tab for each pet", `${count}`, false);
+    await page.close();
+    return;
+  }
+  await page.focus("main [role=tab][aria-selected=true]");
+  const stepTo = async (key, expected, i) => {
+    await press(page, key);
+    const now = await state();
+    record(
+      key,
+      expected,
+      JSON.stringify(now),
+      now.focused === i && now.selected === i && now.tabStops === 1 && now.shown.join() === `${i}`,
+    );
+  };
+  await stepTo("ArrowRight", "Next tab, and its products", 1);
+  await stepTo("Home", "First tab", 0);
+  await stepTo("ArrowLeft", "Wraps to the last tab", count - 1);
+  await stepTo("ArrowRight", "Wraps to the first tab", 0);
+  await stepTo("End", "Last tab", count - 1);
+  await press(page, "Tab");
+  const after = await state();
+  record("Tab", "Into the panel that's showing", JSON.stringify(after), after.inPanel);
+  await page.close();
+}
+
 /**
  * Groups of like controls (lib/arrow-groups.ts): the arrows move focus between them without
  * following a link, and Tab still reaches each one.
@@ -1281,6 +1332,7 @@ else {
 await desktopMenu();
 await newsletter();
 await sortWithArrowKeys();
+await popularTabs();
 await arrowGroups(productPath);
 await narrowDialogs();
 await forcedColours();

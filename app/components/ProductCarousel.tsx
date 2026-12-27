@@ -1,5 +1,5 @@
-// A heading and a row of product cards that scrolls sideways: the homepage's "New & trending" and
-// the product page's "You may also like". Phones swipe, with no arrows by the
+// A row of product cards that scrolls sideways, with an optional heading: the homepage's "Popular
+// products" and "New & trending", and the product page's "You may also like". Phones swipe, with no arrows by the
 // owner's choice; from 48rem the arrows do the same job (docs/accessibility.md §5.11). It never moves on its own.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -11,15 +11,12 @@ const ARROW_BUTTON =
   "border-border-control text-on-surface hover:bg-surface-secondary aria-disabled:hover:bg-transparent inline-flex size-icon-target cursor-pointer items-center justify-center rounded-[2px] border aria-disabled:cursor-not-allowed aria-disabled:*:opacity-40";
 
 export function ProductCarousel({
-  headingId,
   heading,
-  headingClassName,
   link,
   products,
 }: {
-  headingId: string;
-  heading: string;
-  headingClassName: string;
+  /** Left out when the section around it has its own heading. */
+  heading?: { id: string; text: string; className: string };
   link: { to: string; label: string };
   products: readonly ProductCardData[];
 }) {
@@ -59,10 +56,15 @@ export function ProductCarousel({
   return (
     <>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:mb-9">
-        <h2 id={headingId} className={headingClassName}>
-          {heading}
-        </h2>
-        <div className="flex flex-wrap items-center gap-4">
+        {heading ? (
+          <h2 id={heading.id} className={heading.className}>
+            {heading.text}
+          </h2>
+        ) : null}
+        {/* On its own, the row spreads out: the link at the start, the arrows at the end. */}
+        <div
+          className={`flex flex-wrap items-center gap-4 ${heading ? "" : "w-full justify-between"}`}
+        >
           <Link to={link.to} prefetch="intent" className="pw-link-arrow text-on-surface">
             {link.label} <ArrowIcon />
           </Link>
