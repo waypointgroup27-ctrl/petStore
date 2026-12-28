@@ -104,7 +104,7 @@ export default function CartRoute() {
             ) : cart.checkoutUrl ? (
               <div className="grid grid-cols-2 items-center gap-2 md:grid-cols-1 md:gap-3">
                 <a href={cart.checkoutUrl} className={buttonClass("primary", "w-full")}>
-                  Check out
+                  Checkout
                 </a>
                 <ShopPayButton width="100%" borderRadius="2px" />
               </div>
