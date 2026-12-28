@@ -39,6 +39,7 @@ import { useIsStaging } from "~/lib/staging";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { summariseText } from "~/lib/summary";
 
 import type { Route } from "./+types/product";
 
@@ -1131,9 +1132,7 @@ function ProductInfo({
   const [quantity, setQuantity] = useState(1);
   const variantAnnouncement = useVariantAnnouncement(product, selectedVariant);
   const descriptor = productDescriptor(product);
-  const summary =
-    product.summary?.value?.trim() ||
-    (product.description ? product.description.split(/\s+/).slice(0, 30).join(" ") + "…" : "");
+  const summary = product.summary?.value?.trim() || summariseText(product.description, 30);
 
   return (
     <div className="flex flex-col gap-6 md:sticky md:top-24 md:self-start">
