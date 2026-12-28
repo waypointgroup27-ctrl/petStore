@@ -1,27 +1,18 @@
-// Quick add for products with options, on phones. A product card's bag button opens this sheet to choose a
-// size or colour and add it, without leaving the page. There's one sheet, in the root layout.
-// Without JavaScript, or if the options can't load, the shopper gets the product page instead.
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
-import { flushSync } from "react-dom";
-import { Link, useLocation } from "react-router";
+// The sheet a product card's bag button opens on phones, to choose a size or colour and add it.
+// `QuickAdd.tsx` loads this code and opens the sheet.
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
 
 import type { ProductCardData } from "~/components/ProductCard";
 import { useCart, useCartForm } from "~/lib/cart";
 import { recordCartChange } from "~/lib/cart-announcements";
-import { closeDialog, openCartDrawer, openDialogFromLinkClick } from "~/lib/cart-drawer";
+import { closeDialog, openCartDrawer } from "~/lib/cart-drawer";
 import { cartLineName } from "~/lib/cart-line";
 import { formatPrice } from "~/lib/money";
 import {
   findVariant,
   initialChoices,
+  QUICK_ADD_SHEET_ID,
   quickAddEndpoint,
   readQuickAddOptions,
   type QuickAddChoices,
@@ -32,52 +23,15 @@ import {
 import { BottomSheet } from "./BottomSheet";
 import { QuickAddPhotos } from "./QuickAddPhotos";
 
-const SHEET_ID = "quick-add-sheet";
-
-type OpenQuickAdd = (event: MouseEvent<HTMLAnchorElement>, product: ProductCardData) => void;
-
-const QuickAddContext = createContext<OpenQuickAdd | null>(null);
-
-/** Opens the sheet from a link to the product page. `null` outside the layout: the link works. */
-export function useQuickAdd(): OpenQuickAdd | null {
-  return useContext(QuickAddContext);
-}
-
 /** `options` is null when the shopper has to choose on the product page instead. */
 type Loaded = { options: QuickAddOptions | null; failed: boolean };
 
-/** Wraps the layout, so any product card can open the sheet, and renders the sheet itself. */
-export function QuickAddProvider({ children }: { children: ReactNode }) {
-  const [product, setProduct] = useState<ProductCardData | null>(null);
-  // Counts openings, so opening the same product again loads fresh stock and prices.
-  const [opened, setOpened] = useState(0);
-  const { pathname, search } = useLocation();
-
-  // The sheet is in the layout, so the browser's Back button would leave it over another page, or
-  // over the same collection with other filters.
-  useEffect(() => closeDialog(SHEET_ID), [pathname, search]);
-
-  const open = useCallback<OpenQuickAdd>((event, chosen) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    // Safari doesn't focus a tapped link, and closing the sheet returns focus to what had it.
-    event.currentTarget.focus({ preventScroll: true });
-    // Rendered first, so the dialog already has its name when it opens.
-    flushSync(() => {
-      setProduct(chosen);
-      setOpened((count) => count + 1);
-    });
-    openDialogFromLinkClick(event, SHEET_ID);
-  }, []);
-
-  return (
-    <QuickAddContext value={open}>
-      {children}
-      {product ? <QuickAddSheet key={opened} product={product} /> : null}
-    </QuickAddContext>
-  );
+/** The sheet for the product last chosen, if any. `QuickAddProvider` gives each opening a new `key`. */
+export function QuickAddSheet({ product }: { product: ProductCardData | null }) {
+  return product ? <ProductSheet product={product} /> : null;
 }
 
-function QuickAddSheet({ product }: { product: ProductCardData }) {
+function ProductSheet({ product }: { product: ProductCardData }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [choices, setChoices] = useState<QuickAddChoices>({});
 
@@ -113,7 +67,7 @@ function QuickAddSheet({ product }: { product: ProductCardData }) {
 
   return (
     <BottomSheet
-      id={SHEET_ID}
+      id={QUICK_ADD_SHEET_ID}
       title={product.title}
       className="drawer-bottom-narrow"
       footer={
@@ -172,7 +126,7 @@ function QuickAddSheet({ product }: { product: ProductCardData }) {
         <Link
           to={`/products/${product.handle}`}
           className="pw-text-link text-on-surface justify-self-start"
-          onClick={() => closeDialog(SHEET_ID)}
+          onClick={() => closeDialog(QUICK_ADD_SHEET_ID)}
         >
           View full details
         </Link>
@@ -234,7 +188,7 @@ function AddChoice({
           });
           // Closed first, so focus is back on the card's button when the cart opens, and closing
           // the cart returns it there.
-          closeDialog(SHEET_ID);
+          closeDialog(QUICK_ADD_SHEET_ID);
           openCartDrawer();
         },
       })}

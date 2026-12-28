@@ -10,7 +10,7 @@ import { compareMoney, formatPrice } from "~/lib/money";
 import { productDescriptor } from "~/lib/product-card-data";
 
 import { BagPlusIcon } from "./Icons";
-import { useQuickAdd } from "./QuickAddSheet";
+import { useQuickAdd } from "./QuickAdd";
 
 // Pure, so the browser bundle drops the query text: only loaders use it.
 export const PRODUCT_CARD_FRAGMENT = /* @__PURE__ */ gql(`

@@ -30,6 +30,9 @@ export type QuickAddOptions = {
 /** The shopper's choice for each option, by option name. */
 export type QuickAddChoices = Readonly<Record<string, string>>;
 
+/** The sheet's element id. */
+export const QUICK_ADD_SHEET_ID = "quick-add-sheet";
+
 /** The resource route with one product's options (`routes/api.quick-add.ts`). */
 export function quickAddEndpoint(handle: string): string {
   return `/api/quick-add/${encodeURIComponent(handle)}`;

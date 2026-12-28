@@ -19,9 +19,9 @@ import { CartDrawer } from "~/components/CartDrawer";
 import { LiveAnnouncer } from "~/components/LiveAnnouncer";
 import { Footer } from "~/components/Footer";
 import { Header } from "~/components/Header";
-import { QuickAddProvider } from "~/components/QuickAddSheet";
-import { SearchDrawer } from "~/components/SearchDrawer";
+import { QuickAddProvider } from "~/components/QuickAdd";
 import { StagingBanner } from "~/components/StagingNotices";
+import { lazyPart, WhenIdle } from "~/components/WhenIdle";
 import { useArrowGroups } from "~/lib/arrow-groups";
 import { CartProvider } from "~/lib/cart";
 import { cartHandlers } from "~/lib/cart-handlers";
@@ -179,6 +179,11 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 }
 
+// Until it loads, the header's search button is a link to the search page.
+const SearchDrawer = lazyPart(() =>
+  import("~/components/SearchDrawer").then((module) => module.SearchDrawer),
+);
+
 export default function App({ loaderData }: Route.ComponentProps) {
   const location = useLocation();
   useArrowGroups();
@@ -204,7 +209,9 @@ export default function App({ loaderData }: Route.ComponentProps) {
           policies={loaderData.policies}
         />
         <CartDrawer />
-        <SearchDrawer />
+        <WhenIdle>
+          <SearchDrawer />
+        </WhenIdle>
       </QuickAddProvider>
       {/* The page's live region for `announce` (lib/live-announcer.ts), used when no dialog is open. */}
       <LiveAnnouncer />
