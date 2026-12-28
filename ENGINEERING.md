@@ -454,8 +454,8 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
     `--font-body` in the brand layer. Don't add a family without removing one.
   - No third-party font hosts.
 - **Budgets** (gzip; the build prints sizes, so compare before and after when you add a dependency):
-  - JS shared by all pages: 155 KB or less (now about 149).
-  - JS per storefront page: 170 KB or less (now up to 168).
+  - JS shared by all pages: 155 KB or less (now about 148).
+  - JS per storefront page: 170 KB or less (now up to 167).
   - Render-blocking CSS: 25 KB or less (now about 21).
   - Server bundle: 2 MB raw or less (now 1.5).
 - **Core Web Vitals (p75):** LCP 2.5 s or less, CLS 0.1 or less, INP 200 ms or less.

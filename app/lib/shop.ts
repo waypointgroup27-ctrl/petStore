@@ -25,8 +25,9 @@ export const storefrontConfig = {
 } as const;
 
 // Single-locale storefront: every request resolves to the default locale. Add
-// `routing` here to serve more locales by path prefix or hostname.
-export const i18n = defineShopifyI18n({
+// `routing` here to serve more locales by path prefix or hostname. Marked pure because only the
+// server uses it: without that, every page downloads Hydrogen's locale code for nothing.
+export const i18n = /* @__PURE__ */ defineShopifyI18n({
   defaultLocale: { country: "GB", language: "EN" },
 });
 
