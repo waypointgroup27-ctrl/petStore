@@ -162,17 +162,7 @@ function ProductGrid({ products }: { products: readonly ProductCardData[] }) {
   );
 }
 
-function NoResults({ term, clearFiltersTo }: { term: string; clearFiltersTo: string | null }) {
-  if (clearFiltersTo) {
-    return (
-      <EmptyPanel
-        heading="No products match these filters"
-        actions={[{ to: clearFiltersTo, label: "Clear all filters", preventScrollReset: true }]}
-      >
-        Try removing a filter to see more results for “{term}”.
-      </EmptyPanel>
-    );
-  }
+function NoResults({ term }: { term: string }) {
   return (
     <EmptyPanel heading={`No results for “${term}”`} actions={PET_ACTIONS}>
       Check the spelling, try a different word, or browse by pet.
@@ -197,9 +187,9 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
   const searchPath = `/search?q=${encodeURIComponent(loaderData.searchTerm)}`;
   const hiddenQuery = searchTermHiddenInput(loaderData.searchTerm);
 
-  if (nodes.length === 0) {
-    const filtered = hasActiveFilters(loaderData.dataSearch);
-    return <NoResults term={loaderData.searchTerm} clearFiltersTo={filtered ? searchPath : null} />;
+  // Filtered down to nothing, the filters stay: one of them is what the shopper is changing.
+  if (nodes.length === 0 && !hasActiveFilters(loaderData.dataSearch)) {
+    return <NoResults term={loaderData.searchTerm} />;
   }
 
   return (
@@ -232,7 +222,16 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
             aria-busy={isUpdating}
             className={`motion-safe:transition-opacity motion-safe:duration-150 ${isUpdating ? "opacity-60" : "opacity-100"}`}
           >
-            <ProductGrid products={nodes} />
+            {nodes.length > 0 ? (
+              <ProductGrid products={nodes} />
+            ) : (
+              <EmptyPanel
+                heading="No products match these filters"
+                actions={[{ to: searchPath, label: "Clear all filters", preventScrollReset: true }]}
+              >
+                Try removing a filter to see more results for “{loaderData.searchTerm}”.
+              </EmptyPanel>
+            )}
           </div>
           <LoadMore
             basePath="/search"

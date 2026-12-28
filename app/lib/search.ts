@@ -78,9 +78,6 @@ export const SEARCH_QUERY = gql(
         productFilters {
           type
           values {
-            id
-            label
-            count
             input
           }
         }
@@ -160,7 +157,7 @@ export async function loadSearchPage({
       browse.filters.length > 0 ? (browse.filters as StorefrontApiProductFilter[]) : undefined,
     sortKey,
     reverse: sortKey === "PRICE" ? browse.reverse || undefined : undefined,
-    ...unpricedVariables(browse.filters),
+    ...unpricedVariables(browse.filters, after),
   };
 
   const { data, errors } = await storefrontClient.graphql(SEARCH_QUERY, {

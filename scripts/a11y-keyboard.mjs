@@ -505,6 +505,24 @@ async function priceSlider() {
     .catch(() => {});
   const cleared = await priceNow();
   record("Home", "No minimum again", cleared, cleared === "box empty, URL empty");
+
+  // Regression: a search filtered down to nothing took the filters away, and focus with them.
+  await page.goto(`${BASE}/search?q=bed&filter.v.price.lte=2`, { waitUntil: "networkidle2" });
+  await page.evaluate(() => document.querySelectorAll('aside input[type="range"]')[1]?.focus());
+  const emptied = await now(page);
+  await press(page, "ArrowLeft");
+  await page
+    .waitForFunction(() => location.search.includes("price.lte=1"), { timeout: 10_000 })
+    .catch(() => {});
+  await sleep(ANNOUNCE_WAIT_MS);
+  const kept = await focusNow(page);
+  const heard = await announcements(page, emptied);
+  record(
+    "ArrowLeft",
+    "On a search with nothing in that price range, focus stays and the count is announced",
+    `${describe(kept)}; ${JSON.stringify(heard.map((a) => a.text))}`,
+    kept.name === "Maximum price" && heard.some((a) => /^0 results/.test(a.text)),
+  );
   await page.close();
 }
 

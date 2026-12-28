@@ -27,7 +27,7 @@ import { withListPosition } from "~/lib/list-position";
 import { loadMoreEndpoint, loadMoreFailureMessage, readLoadMorePage } from "~/lib/load-more";
 import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
-import { handlePositions, moveHandle, priceCeiling, type PriceDraft } from "~/lib/price-range";
+import { handlePositions, moveHandle, priceScale, type PriceDraft } from "~/lib/price-range";
 
 import { CloseIcon, FilterIcon } from "./Icons";
 import { BottomSheet } from "./BottomSheet";
@@ -369,7 +369,7 @@ function PriceRangeFacet({
   const applied = draftFromPrice(activePrice);
   const [draft, setDraft] = useState(applied);
   const [lastApplied, setLastApplied] = useState(applied);
-  const ceiling = priceCeiling(filter);
+  const scale = priceScale(filter);
   const currencySymbol = formatMoney(
     { amount: "0", currencyCode },
     { locale: DEFAULT_MONEY_LOCALE },
@@ -421,17 +421,17 @@ function PriceRangeFacet({
     return () => element?.removeEventListener("change", onSettled);
   }, [submitSoon]);
 
-  const handles = ceiling === null ? null : handlePositions(draft, ceiling);
+  const handles = scale && handlePositions(draft, scale.ceiling);
 
   return (
     <fieldset ref={group} className="m-0 min-w-0 border-0 p-0 pt-2" aria-labelledby={labelId}>
-      {ceiling !== null && handles ? (
+      {scale && handles ? (
         <div
           className="price-slider noscript:hidden"
           style={
             {
-              "--price-low": handles.low / ceiling,
-              "--price-high": handles.high / ceiling,
+              "--price-low": handles.low / scale.ceiling,
+              "--price-high": handles.high / scale.ceiling,
             } as CSSProperties
           }
         >
@@ -441,21 +441,21 @@ function PriceRangeFacet({
               <span
                 key={handle}
                 className="price-slider-handle"
-                style={{ "--at": value / ceiling } as CSSProperties}
+                style={{ "--at": value / scale.ceiling } as CSSProperties}
                 // Where the handles meet at the top of the track, only the lower one can move.
-                data-on-top={handle === "min" && handles.low > ceiling / 2 ? "" : undefined}
+                data-on-top={handle === "min" && handles.low > scale.ceiling / 2 ? "" : undefined}
               >
                 <input
                   type="range"
                   min={0}
-                  max={ceiling}
+                  max={scale.ceiling}
                   step={1}
                   value={Math.round(value)}
                   aria-label={handle === "min" ? "Minimum price" : "Maximum price"}
                   aria-valuetext={`${currencySymbol}${Math.round(value)}`}
                   onChange={(event) => {
                     cancelSubmit();
-                    setDraft(moveHandle(draft, handle, event.currentTarget.valueAsNumber, ceiling));
+                    setDraft(moveHandle(draft, handle, event.currentTarget.valueAsNumber, scale));
                   }}
                 />
               </span>
@@ -482,7 +482,7 @@ function PriceRangeFacet({
                   name={bound === "min" ? PRICE_MIN_PARAM : PRICE_MAX_PARAM}
                   min="0"
                   step="any"
-                  placeholder={bound === "min" ? "0" : (ceiling?.toString() ?? "")}
+                  placeholder={bound === "min" ? "0" : (scale?.ceiling.toString() ?? "")}
                   value={draft[bound]}
                   className="bg-surface text-on-surface min-h-11 w-full min-w-0 flex-1 rounded-none border-0 p-0 text-base focus-visible:outline-none"
                   onChange={(event) => {

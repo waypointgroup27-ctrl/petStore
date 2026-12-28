@@ -7,17 +7,21 @@ import type { ProductFilter as StorefrontApiProductFilter } from "@shopify/hydro
 
 import type { BrowseFilter } from "~/components/CollectionBrowse";
 
+/** One filter of the `unpriced` selection in the listing queries: only what the scale needs. */
+type UnpricedFilter = { type?: string | null; values: readonly { input: string }[] };
+
 /** What's in the Min and Max boxes. Empty means no limit. */
 export type PriceDraft = { min: string; max: string };
 
 /**
  * The query variables for the listing without its price limits. Asked for only when there are
- * some: otherwise the listing itself has the whole range.
+ * some, otherwise the listing itself has the whole range, and not for a later page (`after`):
+ * Load more keeps the filters already on screen.
  */
-export function unpricedVariables(filters: readonly ProductFilter[]) {
+export function unpricedVariables(filters: readonly ProductFilter[], after?: string) {
   const others = filters.filter((filter) => filter.price == null);
   return {
-    priced: others.length < filters.length,
+    priced: !after && others.length < filters.length,
     filtersButPrice: others.length > 0 ? (others as StorefrontApiProductFilter[]) : undefined,
   };
 }
@@ -29,7 +33,7 @@ export function unpricedVariables(filters: readonly ProductFilter[]) {
  */
 export function withFullPriceRange<Filter extends BrowseFilter>(
   filters: readonly Filter[],
-  unpriced: readonly Pick<BrowseFilter, "type" | "values">[] | null | undefined,
+  unpriced: readonly UnpricedFilter[] | null | undefined,
 ): Filter[] {
   const input = unpriced?.find((filter) => filter.type === "PRICE_RANGE")?.values[0]?.input;
   return filters.map((filter) =>
@@ -39,11 +43,16 @@ export function withFullPriceRange<Filter extends BrowseFilter>(
   );
 }
 
-/**
- * The slider's top end in whole pounds: the dearest price, rounded up so it's never cut off. Null
- * when there's no usable price, or too little range to slide along.
- */
-export function priceCeiling(filter: Pick<BrowseFilter, "values">): number | null {
+/** The slider's scale in whole pounds. */
+export type PriceScale = {
+  /** The top end: the dearest price, rounded up so it's never cut off. */
+  ceiling: number;
+  /** The highest useful minimum: the dearest price, rounded down. Above it nothing matches. */
+  topMin: number;
+};
+
+/** Null when there's no usable price, or too little range to slide along. */
+export function priceScale(filter: Pick<BrowseFilter, "values">): PriceScale | null {
   const input = filter.values[0]?.input;
   if (!input) return null;
   let parsed: unknown;
@@ -57,7 +66,7 @@ export function priceCeiling(filter: Pick<BrowseFilter, "values">): number | nul
   if (typeof price !== "object" || price === null || !("max" in price)) return null;
   if (typeof price.max !== "number" || !Number.isFinite(price.max)) return null;
   const ceiling = Math.ceil(price.max);
-  return ceiling >= 2 ? ceiling : null;
+  return ceiling >= 2 ? { ceiling, topMin: Math.floor(price.max) } : null;
 }
 
 /** Where the handles sit for what's in the boxes: on the track, and never crossed. */
@@ -78,11 +87,11 @@ export function moveHandle(
   draft: PriceDraft,
   handle: "min" | "max",
   value: number,
-  ceiling: number,
+  { ceiling, topMin }: PriceScale,
 ): PriceDraft {
   const { low, high } = handlePositions(draft, ceiling);
   if (handle === "min") {
-    const min = Math.min(value, high);
+    const min = Math.min(value, high, topMin);
     return { ...draft, min: min <= 0 ? "" : String(min) };
   }
   const max = Math.max(value, low);

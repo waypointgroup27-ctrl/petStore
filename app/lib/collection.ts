@@ -91,9 +91,6 @@ export const COLLECTION_QUERY = gql(
           filters {
             type
             values {
-              id
-              label
-              count
               input
             }
           }
@@ -225,7 +222,7 @@ export async function loadCollectionPage({
       browse.filters.length > 0 ? (browse.filters as StorefrontApiProductFilter[]) : undefined,
     sortKey: browse.sortKey,
     reverse: browse.reverse || undefined,
-    ...unpricedVariables(browse.filters),
+    ...unpricedVariables(browse.filters, after),
   };
 
   const [{ data, errors }, family] = await Promise.all([
@@ -235,12 +232,14 @@ export async function loadCollectionPage({
 
   if (!data?.collection) throw missingRecordResponse("Collection", errors, { after });
 
-  const listing = data.collection.products;
+  // The unpriced range stays on the server: only the slider's scale comes from it.
+  const { unpriced, ...collection } = data.collection;
+  const listing = collection.products;
 
   return {
-    collection: data.collection,
+    collection,
     products: listing.nodes,
-    availableFilters: withFullPriceRange(listing.filters, data.collection.unpriced?.filters),
+    availableFilters: withFullPriceRange(listing.filters, unpriced?.filters),
     pageInfo: listing.pageInfo,
     currencyCode: data.shop.paymentSettings.currencyCode,
     family,
