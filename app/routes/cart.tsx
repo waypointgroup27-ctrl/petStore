@@ -25,9 +25,7 @@ export function meta({ error, matches }: Route.MetaArgs) {
   return pageMeta({
     rootMatch: matches[0],
     title: "Cart",
-    description: {
-      fallback: `See what’s in your ${getShopNameFromRootMatch(matches[0])} cart, change it, or check out.`,
-    },
+    description: `See what’s in your ${getShopNameFromRootMatch(matches[0])} cart, change it, or check out.`,
   });
 }
 

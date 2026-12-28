@@ -245,10 +245,8 @@ export function meta({ matches }: Route.MetaArgs) {
     rootMatch: matches[0],
     path: "/pages/accessibility",
     title: TITLE,
-    description: {
-      fallback:
-        "What we’ve done to make our shop accessible, what still isn’t right, and how to get help.",
-    },
+    description:
+      "What we’ve done to make our shop accessible, what still isn’t right, and how to get help.",
   });
 }
 

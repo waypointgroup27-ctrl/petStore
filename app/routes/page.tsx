@@ -8,6 +8,7 @@ import type { PetPanel, PetTileImage } from "~/components/PetTiles";
 import { StoryPage, type StoryPhotos } from "~/components/StoryPage";
 import { addHeadingAnchors } from "~/lib/heading-anchors";
 import { tidyMerchantHtml } from "~/lib/merchant-html";
+import { metaDescription } from "~/lib/meta-description";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { pageMeta } from "~/lib/seo";
 import { storefrontClientContext, type CachedStorefrontClient } from "~/lib/storefront";
@@ -149,12 +150,11 @@ export function meta({ data, error, matches }: Route.MetaArgs) {
     path: `/pages/${page.handle}`,
     title: page.title,
     seoTitle: page.seo?.title,
-    description: {
-      seo: page.seo?.description,
-      html: page.body,
-      fallback: `The ${page.title} page at ${shopName}, a shop for dogs, cats and the homes they share.`,
-    },
-    image: story?.photos.hero,
+    description:
+      data.description ??
+      `The ${page.title} page at ${shopName}, a shop for dogs, cats and the homes they share.`,
+    // Without its alt text: the page shows this photo as decoration, so nobody has checked it.
+    image: story?.photos.hero && { ...story.photos.hero, altText: null },
   });
 }
 
@@ -176,6 +176,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const { html, headings } = addHeadingAnchors(tidied);
   return {
     page: { ...data.page, body: html, headings },
+    description: metaDescription({ seo: data.page.seo?.description, html }),
     story: story && photos ? { ...story, photos } : null,
   };
 }

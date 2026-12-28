@@ -3,11 +3,11 @@
 // rest is the parts of its structured data (components/JsonLd.tsx) that need testing.
 //
 // The words come from Shopify admin first: the "Search engine listing" on a product, collection or
-// page, then its own text. The fallbacks are in each route.
+// page, then its own text (`metaDescription` in lib/meta-description.ts). The fallbacks are in each
+// route.
 import type { MetaDescriptor } from "react-router";
 
 import { imageAtWidth, largestWidth, type SourceSize } from "~/lib/image";
-import { decodeEntities } from "~/lib/merchant-html";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 /** `matches[0]` in a `meta` function: the root loader's shop name and the origin it was asked on. */
@@ -15,18 +15,6 @@ type RootMatch =
   | { loaderData?: { origin?: string; shopInfo?: { name: string } | null } | null }
   | null
   | undefined;
-
-/** Where a description comes from. The first one with any words is used. */
-type DescriptionSources = {
-  /** The "Meta description" from admin's search engine listing, used as written. */
-  seo?: string | null;
-  /** Plain text from admin, cut to length. */
-  text?: string | null;
-  /** Merchant HTML from admin, turned into plain text and cut to length. */
-  html?: string | null;
-  /** For a record with no words in admin. Only facts: its title and the shop's name, say. */
-  fallback: string;
-};
 
 type ShareImage = SourceSize & { url: string; altText?: string | null };
 
@@ -36,7 +24,8 @@ type PageMetaInput = {
   title: string;
   /** A whole title, used as written: the one from admin's search engine listing, say. */
   seoTitle?: string | null;
-  description: DescriptionSources;
+  /** From `metaDescription` in the loader, else only facts: the page's name and the shop's, say. */
+  description: string;
   /**
    * The page's one clean path, from its record's handle, not the requested URL: variants,
    * filters, sorts and `?after=` pages all name it as their canonical page. Leave it out for a page
@@ -47,9 +36,6 @@ type PageMetaInput = {
   image?: ShareImage | null;
   type?: "website" | "product";
 };
-
-/** About as much as a search result shows. */
-const DESCRIPTION_LENGTH = 160;
 
 /** Wide enough for the large preview card on every network. */
 const SHARE_IMAGE_WIDTH = 1200;
@@ -71,10 +57,9 @@ export function pageMeta({
   const shopName = getShopNameFromRootMatch(rootMatch);
   const origin = rootMatch?.loaderData?.origin;
   const fullTitle = tidySpaces(seoTitle);
-  const descriptionText = describe(description);
   const tags: MetaDescriptor[] = [
     { title: fullTitle || formatPageTitle(title, shopName) },
-    { name: "description", content: descriptionText },
+    { name: "description", content: description },
   ];
   if (!path || !origin) return tags;
 
@@ -87,7 +72,7 @@ export function pageMeta({
     { property: "og:type", content: type },
     { property: "og:url", content: url },
     { property: "og:title", content: fullTitle || title },
-    { property: "og:description", content: descriptionText },
+    { property: "og:description", content: description },
     // Twitter (X) reads the title, description and image from the Open Graph tags.
     { name: "twitter:card", content: image ? "summary_large_image" : "summary" },
     ...(image ? imageTags(image) : []),
@@ -120,41 +105,26 @@ function imageTags(image: ShareImage): MetaDescriptor[] {
   return tags;
 }
 
-function describe({ seo, text, html, fallback }: DescriptionSources): string {
-  return tidySpaces(seo) || cutAtWord(tidySpaces(text) || textFromHtml(html ?? "")) || fallback;
-}
-
 function tidySpaces(text: string | null | undefined): string {
   return (text ?? "").replace(/\s+/g, " ").trim();
 }
 
-/** `text` if it fits in a description, else its first whole words and an ellipsis. */
-function cutAtWord(text: string): string {
-  if (text.length <= DESCRIPTION_LENGTH) return text;
-  const head = text.slice(0, DESCRIPTION_LENGTH);
-  const lastSpace = head.lastIndexOf(" ");
-  const words = head.slice(0, lastSpace > 0 ? lastSpace : -1);
-  return `${words.replace(/[\s.,:;–—-]+$/, "")}…`;
-}
+/**
+ * Dogs and Cats hold products for both pets, so their first product can show the wrong one: a puppy
+ * on Cats.
+ */
+const MIXED_COLLECTIONS = new Set(["dogs", "cats"]);
 
 /**
- * The words in merchant HTML. Headings, paragraphs and list items become sentences, so
- * "<h3>Details</h3><p>Made of oak" reads "Details. Made of oak", not "DetailsMade of oak". Every
- * pattern also matches at the end of the string, so an unclosed tag costs one pass, not many.
+ * The picture for sharing a collection: its own from admin, else its first product's. Dogs and Cats
+ * have none until they have their own.
  */
-function textFromHtml(html: string): string {
-  const text = html
-    .replace(/\s+/g, " ")
-    .replace(/<!--.*?(?:-->|$)|<(script|style)\b.*?(?:<\/\1\s*>|$)/gi, " ")
-    .replace(/<br\b[^>]*(?:>|$)/gi, " ")
-    .replace(/<\/?(?:a|abbr|b|em|i|mark|small|span|strong|sub|sup|u)\b[^>]*(?:>|$)/gi, "")
-    .replace(/<\/?[a-z][^>]*(?:>|$)/gi, "\n");
-  const lines = decodeEntities(text).split("\n").map(tidySpaces).filter(Boolean);
-  return lines
-    .map((line, index) =>
-      index < lines.length - 1 && !/[.!?:;,…]$/.test(line) ? `${line}.` : line,
-    )
-    .join(" ");
+export function collectionShareImage(
+  collection: { handle: string; image?: ShareImage | null },
+  firstProductImage: ShareImage | null | undefined,
+): ShareImage | null {
+  if (collection.image) return collection.image;
+  return MIXED_COLLECTIONS.has(collection.handle) ? null : (firstProductImage ?? null);
 }
 
 /** `path` on `origin`, with anything a URL can't hold as it is encoded ("™" in a handle, say). */

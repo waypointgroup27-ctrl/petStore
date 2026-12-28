@@ -133,9 +133,7 @@ export function meta({ data, error, matches }: Route.MetaArgs) {
     path: "/",
     title: shopName,
     seoTitle: `${shopName} | A better everyday for pets`,
-    description: {
-      fallback: `${shopName}: thoughtfully selected essentials for dogs, cats and the homes they share. Walking, play, grooming, feeding, beds and more.`,
-    },
+    description: `${shopName}: thoughtfully selected essentials for dogs, cats and the homes they share. Walking, play, grooming, feeding, beds and more.`,
     image: heroPhoto(data.hero),
   });
 }

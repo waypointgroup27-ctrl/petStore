@@ -37,7 +37,7 @@ export function meta({ error, matches }: Route.MetaArgs) {
   return pageMeta({
     rootMatch: matches[0],
     title: "Search",
-    description: { fallback: `Search products at ${getShopNameFromRootMatch(matches[0])}.` },
+    description: `Search products at ${getShopNameFromRootMatch(matches[0])}.`,
   });
 }
 

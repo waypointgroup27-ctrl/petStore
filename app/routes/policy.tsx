@@ -3,6 +3,7 @@ import { gql } from "@shopify/hydrogen";
 import { DocPage } from "~/components/DocPage";
 import { addHeadingAnchors } from "~/lib/heading-anchors";
 import { tidyMerchantHtml } from "~/lib/merchant-html";
+import { metaDescription } from "~/lib/meta-description";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { policyQueryFlags } from "~/lib/policy";
 import { pageMeta } from "~/lib/seo";
@@ -45,10 +46,8 @@ export function meta({ data, error, matches }: Route.MetaArgs) {
     rootMatch: matches[0],
     path: `/policies/${policy.handle}`,
     title: policy.title,
-    description: {
-      html: policy.body,
-      fallback: `The ${policy.title} of ${getShopNameFromRootMatch(matches[0])}.`,
-    },
+    description:
+      data.description ?? `The ${policy.title} of ${getShopNameFromRootMatch(matches[0])}.`,
   });
 }
 
@@ -73,7 +72,10 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   // A policy that hasn't been written in admin doesn't exist: 404. A failed query: 503.
   if (!policy) throw missingRecordResponse("Policy", errors);
   const { html, headings } = addHeadingAnchors(tidyMerchantHtml(policy.body));
-  return { policy: { handle: policy.handle, title: policy.title, body: html, headings } };
+  return {
+    policy: { handle: policy.handle, title: policy.title, body: html, headings },
+    description: metaDescription({ html }),
+  };
 }
 
 export default function PolicyRoute({ loaderData }: Route.ComponentProps) {

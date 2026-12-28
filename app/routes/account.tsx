@@ -60,9 +60,7 @@ export function meta({ error, matches }: Route.MetaArgs) {
   return pageMeta({
     rootMatch: matches[0],
     title: "Account",
-    description: {
-      fallback: `Sign in to your ${getShopNameFromRootMatch(matches[0])} account to see your orders.`,
-    },
+    description: `Sign in to your ${getShopNameFromRootMatch(matches[0])} account to see your orders.`,
   });
 }
 

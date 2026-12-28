@@ -29,6 +29,7 @@ import {
   cartWarningMessage,
   isUnavailableLine,
 } from "~/lib/cart-line";
+import { metaDescription } from "~/lib/meta-description";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
@@ -245,13 +246,8 @@ export function meta({ data, error, matches }: Route.MetaArgs) {
     type: "product",
     title: descriptor ? `${product.title} – ${descriptor}` : product.title,
     seoTitle: product.seo?.title,
-    description: {
-      seo: product.seo?.description,
-      text: product.summary?.value,
-      // Not `description`: Shopify's plain text runs a heading into the words after it.
-      html: product.descriptionHtml,
-      fallback: `Shop ${product.title} at ${getShopNameFromRootMatch(matches[0])}.`,
-    },
+    description:
+      data.description ?? `Shop ${product.title} at ${getShopNameFromRootMatch(matches[0])}.`,
     image: product.featuredImage,
   });
 }
@@ -278,6 +274,12 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
 
   return {
     product,
+    description: metaDescription({
+      seo: product.seo?.description,
+      text: product.summary?.value,
+      // Not `description`: Shopify's plain text runs a heading into the words after it.
+      html: product.descriptionHtml,
+    }),
     origin: new URL(request.url).origin,
     details: {
       benefits: parseList(product.benefits?.value),

@@ -1,7 +1,7 @@
 import { CollectionCard, collectionCardImage } from "~/components/CollectionCard";
 import { BreadcrumbJsonLd } from "~/components/JsonLd";
 import { loadCollectionsPage } from "~/lib/collections";
-import { pageMeta } from "~/lib/seo";
+import { collectionShareImage, pageMeta } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
 import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
@@ -14,12 +14,11 @@ export function meta({ data, error, matches }: Route.MetaArgs) {
     rootMatch: matches[0],
     path: "/collections",
     title: "Collections",
-    description: {
-      fallback: `Browse all ${getShopNameFromRootMatch(matches[0])} collections.`,
-    },
-    // The first picture on the page.
+    description: `Browse all ${getShopNameFromRootMatch(matches[0])} collections.`,
+    // The first collection that has one.
     image: data.collections.nodes.flatMap(
-      ({ image, products }) => image ?? products.nodes[0]?.featuredImage ?? [],
+      (collection) =>
+        collectionShareImage(collection, collection.products.nodes[0]?.featuredImage) ?? [],
     )[0],
   });
 }

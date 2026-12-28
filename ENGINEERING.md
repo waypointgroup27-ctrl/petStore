@@ -208,7 +208,8 @@ Never write "tested" for something you didn't run.
     It renders inside the layout and tells "not found", "offline" and "unavailable" apart
     (`lib/route-error.ts`), with a Try again link to the current URL.
   - `meta` returns `pageMeta({ rootMatch: matches[0], … })` (`lib/seo.ts`), with `path` built from the record's
-    handle, never from the requested URL. When the loader threw (`error` is set, or `data` is missing), `meta`
+    handle, never from the requested URL. A description from admin's words is made in the loader
+    (`metaDescription` in `lib/meta-description.ts`), so the browser never downloads that code. When the loader threw (`error` is set, or `data` is missing), `meta`
     returns `[]`: the error boundary renders its own `<title>`, and an error page has no canonical link.
   - The root loader doesn't re-run on navigation, only after an action (`shouldRevalidate` in `root.tsx`). Keep it
     that way: if the root's share of a failed request errors, the root boundary replaces the whole layout.

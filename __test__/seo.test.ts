@@ -14,7 +14,8 @@ registerHooks({
 });
 
 // Dynamic imports: static imports are linked before this module body registers the hook.
-const { breadcrumbList, pageMeta, productBrand } = await import("../app/lib/seo.ts");
+const { breadcrumbList, collectionShareImage, pageMeta, productBrand } =
+  await import("../app/lib/seo.ts");
 const { formatPageTitle } = await import("../app/lib/storefront-shop.ts");
 
 const SHOP = "Skye & Yogi";
@@ -28,7 +29,7 @@ function metaFor(input: Partial<PageMetaInput>) {
   return pageMeta({
     rootMatch,
     title: "Contact",
-    description: { fallback: FALLBACK },
+    description: FALLBACK,
     path: "/pages/contact",
     ...input,
   });
@@ -42,10 +43,6 @@ function content(tags: MetaDescriptor[], name: string): unknown {
   assert.ok(found.length <= 1, `${name} is there ${found.length} times`);
   const [tag] = found;
   return tag && "content" in tag ? tag.content : undefined;
-}
-
-function descriptionOf(description: Partial<PageMetaInput["description"]>): unknown {
-  return content(metaFor({ description: { fallback: FALLBACK, ...description } }), "description");
 }
 
 const title = (tags: MetaDescriptor[]) =>
@@ -101,49 +98,6 @@ test("the title written in admin's search engine listing is used as it is", () =
   assert.deepEqual(title(metaFor({ seoTitle: "" })), ["Contact · Skye & Yogi"]);
 });
 
-test("a description comes from the search engine listing, then the text, then the fallback", () => {
-  const seo = "From the listing";
-  const text = "From the text";
-  const html = "<p>From the HTML</p>";
-  assert.equal(descriptionOf({ seo, text, html }), seo);
-  assert.equal(descriptionOf({ seo: " ", text, html }), text);
-  assert.equal(descriptionOf({ seo: null, text: "", html }), "From the HTML");
-  assert.equal(descriptionOf({ seo: null, text: null, html: "" }), FALLBACK);
-  assert.equal(descriptionOf({ html: "<p><br></p>\n<p>&nbsp;</p>" }), FALLBACK);
-});
-
-test("a long description stops at a whole word", () => {
-  const text = `${"walkies ".repeat(19)}bed, blanket and bowl`;
-  assert.equal(descriptionOf({ text }), `${"walkies ".repeat(19)}bed…`);
-  assert.equal(descriptionOf({ text: "a".repeat(160) }), "a".repeat(160));
-  assert.equal(descriptionOf({ text: "a".repeat(200) }), `${"a".repeat(159)}…`);
-  // What's written for search engines in admin isn't cut: they show as much as they have room for.
-  assert.equal(descriptionOf({ seo: "a ".repeat(100) }), "a ".repeat(100).trim());
-});
-
-test("merchant HTML becomes plain sentences", () => {
-  const cases: [string, string][] = [
-    ["<h3>Details</h3><p>Made of oak</p>", "Details. Made of oak"],
-    ["<ul><li>Soft</li>\n<li>Washable</li></ul>", "Soft. Washable"],
-    ["<p>Is it soft?</p><p>Yes.</p>", "Is it soft? Yes."],
-    ["<p>One<br>two <strong>th</strong>ree</p>", "One two three"],
-    ["<p>Dogs &amp; cats&nbsp;&lt;3</p>", "Dogs & cats <3"],
-    ["<style>p { color: red }</style><script>alert(1)</script><p>Bed</p>", "Bed"],
-    ["<!-- <p>Draft</p> --><p>Bed</p>", "Bed"],
-    ["Bed<script>alert(1)", "Bed"],
-    ["Bed <a href='/x", "Bed"],
-  ];
-  for (const [html, expected] of cases) assert.equal(descriptionOf({ html }), expected, html);
-});
-
-test("merchant HTML full of unclosed tags is read quickly", () => {
-  const started = performance.now();
-  for (const piece of ["<script>", "<!--", "<a ", "<p", "<"]) {
-    descriptionOf({ html: piece.repeat(50_000) });
-  }
-  assert.ok(performance.now() - started < 2000);
-});
-
 test("the sharing image is the whole photo, with its real size and alt text", () => {
   const url = "https://cdn.shopify.com/s/files/1/bed.jpg?v=1";
   const tags = metaFor({ image: { url, width: 3000, height: 1500, altText: "A tweed bed" } });
@@ -174,6 +128,23 @@ test("a photo of unknown size gets no size tags", () => {
   assert.ok(content(tags, "og:image"));
   assert.equal(content(tags, "og:image:width"), undefined);
   assert.equal(content(tags, "og:image:height"), undefined);
+});
+
+test("a collection shares its own picture, else its first product's", () => {
+  const own = { url: "https://cdn.shopify.com/s/files/1/beds.jpg" };
+  const product = { url: "https://cdn.shopify.com/s/files/1/bed.jpg" };
+  assert.equal(collectionShareImage({ handle: "dog-beds", image: own }, product), own);
+  assert.equal(collectionShareImage({ handle: "dog-beds", image: null }, product), product);
+  assert.equal(collectionShareImage({ handle: "dog-beds", image: null }, undefined), null);
+});
+
+test("Dogs and Cats never share a product's photo, which can show the other pet", () => {
+  const own = { url: "https://cdn.shopify.com/s/files/1/cats.jpg" };
+  const puppy = { url: "https://cdn.shopify.com/s/files/1/puppy.jpg" };
+  for (const handle of ["dogs", "cats"]) {
+    assert.equal(collectionShareImage({ handle, image: null }, puppy), null);
+    assert.equal(collectionShareImage({ handle, image: own }, puppy), own);
+  }
 });
 
 test("a breadcrumb trail starts at Home and has full addresses", () => {

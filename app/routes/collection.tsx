@@ -28,8 +28,9 @@ import { formatProductCount } from "~/lib/collection-count";
 import { categoryLinks, hasActiveFilters, landerHeading } from "~/lib/collection-page";
 import { fixedWidthImage, imageAtWidth, imageSrcSet } from "~/lib/image";
 import { findMenuBranch, type NavItem } from "~/lib/menu";
+import { metaDescription } from "~/lib/meta-description";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
-import { pageMeta, type Breadcrumb } from "~/lib/seo";
+import { collectionShareImage, pageMeta, type Breadcrumb } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
 import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 import type { loader as rootLoader } from "~/root";
@@ -45,13 +46,9 @@ export function meta({ data, error, matches }: Route.MetaArgs) {
     path: `/collections/${collection.handle}`,
     title: collection.title,
     seoTitle: collection.seo?.title,
-    description: {
-      seo: collection.seo?.description,
-      text: collection.description,
-      fallback: `Shop ${collection.title} at ${getShopNameFromRootMatch(matches[0])}.`,
-    },
-    // Without a picture of its own in admin, its first product's, as on its /collections card.
-    image: collection.image ?? products[0]?.featuredImage,
+    description:
+      data.description ?? `Shop ${collection.title} at ${getShopNameFromRootMatch(matches[0])}.`,
+    image: collectionShareImage(collection, products[0]?.featuredImage),
   });
 }
 
@@ -67,7 +64,9 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   if (!handle) throw new Response("Not Found", { status: 404 });
 
   const storefrontClient = context.get(storefrontClientContext);
-  return loadCollectionPage({ storefrontClient, handle, request, withFamily: true });
+  const page = await loadCollectionPage({ storefrontClient, handle, request, withFamily: true });
+  const { seo, description } = page.collection;
+  return { ...page, description: metaDescription({ seo: seo?.description, text: description }) };
 }
 
 type CollectionData = Route.ComponentProps["loaderData"]["collection"];
