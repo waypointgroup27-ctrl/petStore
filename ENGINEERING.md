@@ -529,8 +529,7 @@ and delete its line here in that PR.
   - **Cart drawer:** a line's product link changes the page but leaves the modal drawer open (`CartDrawer.tsx`, 2.4.3).
   - **Filter drawer:** the results message is written outside the open modal, so it isn't announced (`CollectionBrowse.tsx`, 4.1.3).
   - **Removing a filter:** focus drops to `<body>`; "Clear all" is 20px tall, not 44px (`CollectionBrowse.tsx`).
-  - **Search page:** the heading counts only the loaded page ("9 results" of 12; `routes/search.tsx`). The sidebar
-    sticks at `top-8`, under the header.
+  - **Search page:** the heading counts only the loaded page ("9 results" of 12; `routes/search.tsx`).
   - **"On this page" list:** taller than a short window (13 links at 600px high), so focus can go off-screen (`DocPage.tsx`, 2.4.7).
   - **"Title: Default Title":** shown as an option on products with no options (`routes/product.tsx`, `CartDrawer.tsx`).
   - **Loading states:** faded text falls below 4.5:1 (`SearchDrawer.tsx`, `routes/account.tsx`).

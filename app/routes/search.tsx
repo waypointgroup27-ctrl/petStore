@@ -195,15 +195,17 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
   return (
     <>
       <div className="lg:grid lg:grid-cols-[15rem_1fr] lg:gap-10">
-        <aside className="hidden lg:block" aria-label="Filters">
-          <div className="sticky top-8">
-            <h2 className="type-heading-sm text-on-surface mb-2">Filters</h2>
-            <FacetForm
-              availableFilters={loaderData.availableFilters}
-              currencyCode={loaderData.currencyCode}
-              extraHiddenInputs={searchTermHiddenInput(loaderData.searchTerm)}
-            />
-          </div>
+        {/* Sticks below the header and scrolls on its own, as on collection pages (collection.tsx). */}
+        <aside
+          className="hidden lg:sticky lg:top-24 lg:-m-1 lg:block lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto lg:p-1"
+          aria-label="Filters"
+        >
+          <h2 className="type-heading-sm text-on-surface mb-2">Filters</h2>
+          <FacetForm
+            availableFilters={loaderData.availableFilters}
+            currencyCode={loaderData.currencyCode}
+            extraHiddenInputs={searchTermHiddenInput(loaderData.searchTerm)}
+          />
         </aside>
         <div>
           <Toolbar
