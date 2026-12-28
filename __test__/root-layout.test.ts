@@ -63,7 +63,14 @@ test("root layout exposes the Storefront API localization currency", async () =>
   const layout = await loadRootLayout(client);
 
   assert.equal(layout.currency, "CAD");
-  assert.deepEqual(options.get(ROOT_LAYOUT_QUERY), { cache: SHOP_CACHE });
+  assert.deepEqual(options.get(ROOT_LAYOUT_QUERY), {
+    variables: {
+      mainMenu: "pawven-main-menu",
+      footerShopMenu: "pawven-footer-shop",
+      footerHelpMenu: "pawven-footer-help",
+    },
+    cache: SHOP_CACHE,
+  });
 });
 
 test("a failed layout query still fails the request", async (t) => {

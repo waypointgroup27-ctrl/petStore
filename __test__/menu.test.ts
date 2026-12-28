@@ -9,6 +9,7 @@ import {
   normalizeMenu,
   toLinkTarget,
   withNewArrivals,
+  withoutEmptyCollections,
   type NavItem,
 } from "../app/lib/menu.ts";
 
@@ -235,4 +236,48 @@ test("leaves an empty menu, or one that already links to New Arrivals, alone", (
   assert.deepEqual(withNewArrivals([]), []);
   const menu = [topLevel("Just in", NEW_ARRIVALS_PATH), topLevel("About", "/pages/about")];
   assert.deepEqual(withNewArrivals(menu), menu);
+});
+
+test("hides links to collections with no products, and keeps everything else", () => {
+  const collection = (count: number) => ({ products: { nodes: Array(count).fill({ id: "1" }) } });
+  const url = (handle: string) => `https://shop.myshopify.com/collections/${handle}`;
+  const menu = normalizeMenu(
+    [
+      { id: "all", title: "Shop All", url: url("all"), resource: null },
+      {
+        id: "cats",
+        title: "Cats",
+        url: url("cats"),
+        resource: collection(1),
+        items: [
+          { id: "toys", title: "Toys", url: url("toys"), resource: collection(1) },
+          { id: "litter", title: "Litter", url: url("litter"), resource: collection(0) },
+        ],
+      },
+      // Empty itself, but its sub-menu still leads somewhere.
+      {
+        id: "home",
+        title: "Home",
+        url: url("home"),
+        resource: collection(0),
+        items: [{ id: "beds", title: "Beds", url: url("beds"), resource: collection(1) }],
+      },
+      { id: "sale", title: "Sale", url: url("sale"), resource: collection(0) },
+      { id: "about", title: "About", url: "https://shop.myshopify.com/pages/about", resource: {} },
+    ],
+    [],
+  );
+
+  const shown = withoutEmptyCollections(menu);
+  assert.deepEqual(
+    shown.map(({ title, items }) => [title, items.map((item) => item.title)]),
+    [
+      ["Shop All", []],
+      ["Cats", ["Toys"]],
+      ["Home", ["Beds"]],
+      ["About", []],
+    ],
+  );
+  // The full menu is untouched, so an empty collection's page still knows it belongs to Cats.
+  assert.equal(findMenuBranch(menu, "/collections/litter")?.parent.title, "Cats");
 });

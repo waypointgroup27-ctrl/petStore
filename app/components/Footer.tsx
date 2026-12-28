@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 
 import type { LayoutMenus } from "~/lib/root-layout";
-import type { NavItem } from "~/lib/menu";
+import { withoutEmptyCollections, type NavItem } from "~/lib/menu";
 import type { StorefrontShop } from "~/lib/storefront-shop";
 
 import { PlusIcon } from "./Icons";
@@ -128,7 +128,11 @@ export function Footer({
           </div>
           {/* One block on phones, so the rows sit together; two columns of the grid from 40rem. */}
           <div className="border-on-inverse/20 empty:hidden max-sm:border-t sm:contents">
-            <FooterMenu id="footer-shop-heading" heading="Shop" items={menus.footerShop} />
+            <FooterMenu
+              id="footer-shop-heading"
+              heading="Shop"
+              items={withoutEmptyCollections(menus.footerShop)}
+            />
             <FooterMenu id="footer-help-heading" heading="Help" items={helpItems} />
           </div>
           {shopInfo.paymentMethods.length > 0 ? (

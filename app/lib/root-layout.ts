@@ -1,13 +1,25 @@
 import { gql, type StorefrontApi } from "@shopify/hydrogen";
 
-import { normalizeMenu, withNewArrivals, type NavItem } from "~/lib/menu";
+import {
+  FOOTER_HELP_MENU_HANDLE,
+  FOOTER_SHOP_MENU_HANDLE,
+  MAIN_MENU_HANDLE,
+  normalizeMenu,
+  withNewArrivals,
+  type NavItem,
+} from "~/lib/menu";
 import type { CachedStorefrontClient } from "~/lib/storefront";
 import { SHOP_CACHE } from "~/lib/storefront-cache";
 import { normalizeStorefrontShop, type StorefrontShop } from "~/lib/storefront-shop";
 
 export const ROOT_LAYOUT_QUERY = gql(`
-  query RootLayout($country: CountryCode, $language: LanguageCode)
-  @inContext(country: $country, language: $language) {
+  query RootLayout(
+    $country: CountryCode
+    $language: LanguageCode
+    $mainMenu: String!
+    $footerShopMenu: String!
+    $footerHelpMenu: String!
+  ) @inContext(country: $country, language: $language) {
     shop {
       id
       name
@@ -53,7 +65,7 @@ export const ROOT_LAYOUT_QUERY = gql(`
         }
       }
     }
-    mainMenu: menu(handle: "pawven-main-menu") {
+    mainMenu: menu(handle: $mainMenu) {
       items {
         ...NavMenuItem
         items {
@@ -64,12 +76,12 @@ export const ROOT_LAYOUT_QUERY = gql(`
         }
       }
     }
-    footerShopMenu: menu(handle: "pawven-footer-shop") {
+    footerShopMenu: menu(handle: $footerShopMenu) {
       items {
         ...NavMenuItem
       }
     }
-    footerHelpMenu: menu(handle: "pawven-footer-help") {
+    footerHelpMenu: menu(handle: $footerHelpMenu) {
       items {
         ...NavMenuItem
       }
@@ -80,6 +92,16 @@ export const ROOT_LAYOUT_QUERY = gql(`
     id
     title
     url
+    # Only to tell whether a linked collection has any products.
+    resource {
+      ... on Collection {
+        products(first: 1) {
+          nodes {
+            id
+          }
+        }
+      }
+    }
   }
 `);
 
@@ -107,7 +129,14 @@ type RootLayoutLoaderData = {
 export async function loadRootLayout(
   storefrontClient: CachedStorefrontClient,
 ): Promise<RootLayoutLoaderData> {
-  const layoutResult = await storefrontClient.graphql(ROOT_LAYOUT_QUERY, { cache: SHOP_CACHE });
+  const layoutResult = await storefrontClient.graphql(ROOT_LAYOUT_QUERY, {
+    variables: {
+      mainMenu: MAIN_MENU_HANDLE,
+      footerShopMenu: FOOTER_SHOP_MENU_HANDLE,
+      footerHelpMenu: FOOTER_HELP_MENU_HANDLE,
+    },
+    cache: SHOP_CACHE,
+  });
 
   if (layoutResult.errors) {
     console.error(
