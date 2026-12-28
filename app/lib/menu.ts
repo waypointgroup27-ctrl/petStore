@@ -103,6 +103,14 @@ export function withNewArrivals(menu: readonly NavItem[]): NavItem[] {
   return [...menu.slice(0, at), newArrivals, ...menu.slice(at)];
 }
 
+/** The main menu's collections, without Shop All: the shortcuts the search panel offers. */
+export function menuShortcuts(menu: readonly NavItem[]): NavItem[] {
+  return menu.filter(
+    (item) =>
+      !item.external && item.to.startsWith("/collections/") && item.to !== "/collections/all",
+  );
+}
+
 /**
  * Finds where a path sits in the main menu: the top-level item that owns it (itself
  * or as a child), and whether the path is that top-level item. Used for collection

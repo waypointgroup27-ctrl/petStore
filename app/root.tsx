@@ -31,6 +31,7 @@ import { envContext, isStaging } from "~/lib/env";
 import { listenForLightDismiss } from "~/lib/light-dismiss";
 import { predictiveSearchHandlers } from "~/lib/predictive-search-handlers";
 import { loadRootLayout } from "~/lib/root-layout";
+import { buildSearchTiles, loadSearchTiles } from "~/lib/search-tiles";
 import { ROUTE_ERROR_COPY, routeErrorKind, takeRetryFocus, useOnline } from "~/lib/route-error";
 import { routeTemplates } from "~/lib/route-templates";
 import { createEphemeralSessionManager } from "~/lib/session";
@@ -102,9 +103,10 @@ export const middleware: Route.MiddlewareFunction[] = [
 export async function loader({ context, request }: Route.LoaderArgs) {
   const env = context.get(envContext);
   const storefrontClient = context.get(storefrontClientContext);
-  const [cartResult, layout] = await Promise.all([
+  const [cartResult, layout, searchTiles] = await Promise.all([
     cartHandlers.get({ storefrontClient, request }),
     loadRootLayout(storefrontClient),
+    loadSearchTiles(storefrontClient),
   ]);
 
   return {
@@ -113,6 +115,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     shopIdentity: resolveShopIdentity(env, layout.shopId),
     currency: layout.currency,
     menus: layout.menus,
+    searchTiles: buildSearchTiles(layout.menus.main, searchTiles),
     policies: layout.policies,
     locale: storefrontClient.locale,
     staging: isStaging(env),

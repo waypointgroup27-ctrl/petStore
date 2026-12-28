@@ -406,7 +406,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   | --- | --- | --- | --- |
   | `CATALOGUE_CACHE` (`Cache.short()`) | 1 s, then 9 s | product page (`routes/product.tsx`), collection page (`lib/collection.ts`), `/collections` (`lib/collections.ts`), search (`lib/search.ts`), recently viewed (`routes/api.recently-viewed.ts`), quick add (`routes/api.quick-add.ts`), homepage (`routes/home.tsx`) | Price and stock must stay fresh. The homepage query returns product cards as well as the homepage metaobject, so it takes this stricter strategy, not `CONTENT_CACHE` |
   | `CONTENT_CACHE` (`Cache({ maxAge: 60, staleWhileRevalidate: 600 })`) | 60 s, then 10 min | pages (`routes/page.tsx`) | Content merchants edit in admin. An edit reaches shoppers within about a minute |
-  | `SHOP_CACHE` (`Cache.long()`) | 1 h, then 23 h | shop settings, menus and the policy list (`ROOT_LAYOUT_QUERY` in `lib/root-layout.ts`), policy page (`routes/policy.tsx`) | Rarely changes. A menu or policy edit can take up to an hour to show |
+  | `SHOP_CACHE` (`Cache.long()`) | 1 h, then 23 h | shop settings, menus and the policy list (`ROOT_LAYOUT_QUERY` in `lib/root-layout.ts`), the search panel's photo tiles (`lib/search-tiles.ts`), policy page (`routes/policy.tsx`) | Rarely changes. A menu or policy edit can take up to an hour to show |
   | none | | cart and predictive search (Hydrogen's handlers), customer account (`routes/account.tsx`, Customer Account API), the redirect lookup on a 404 (Hydrogen) | Buyer-specific, or managed by Hydrogen |
 
   Never cache a query whose answer depends on who asks (a customer access token,
@@ -518,8 +518,7 @@ and delete its line here in that PR.
 - **§5:** inputs without a visible label:
   - the search input (`SearchDrawer.tsx`) and the product page's quantity field (`routes/product.tsx`): visually
     hidden labels;
-  - each cart line's quantity field (`CartDrawer.tsx`) and the price filter's Min and Max (`CollectionBrowse.tsx`):
-    `aria-label` only, plus a placeholder on the price fields;
+  - each cart line's quantity field (`CartDrawer.tsx`): `aria-label` only;
   - the colour swatch checkboxes (`CollectionBrowse.tsx`): the colour is shown, but its name only in a hover `title`.
 - **§6:** product photos get alt text in admin (all of them were done on 4 and 5 December 2026). A photo without it (a
   new import, or one a supplier sync replaced) falls back to the product title (`routes/product.tsx`); each slide is
@@ -547,13 +546,21 @@ and delete its line here in that PR.
   only when it's first opened would win back most of the difference.
 - **§1 content in code:** the homepage's "Shop by pet" photos are CC0 stand-ins in `app/assets` (`lib/placeholder-photos.ts`),
   at the owner's request. When the shop has its own dog and cat photos, set them as the homepage entry's panel 1 and panel 2
-  images, pass those panels to `PetTiles` and delete the stand-ins.
+  images, pass those panels to `PetTiles`, use them in the search panel (`SearchDrawer.tsx`) and delete the stand-ins.
 - **§9 images:**
   - The full-bleed photos (the homepage and About heroes) and the dog and cat tiles (`components/PetTiles.tsx`) sit in
     boxes whose shape follows the screen, so they need a `<picture>` with one cropped source per shape.
 - **Product stock:** the storefront's token lacks the `unauthenticated_read_product_inventory` scope, so `routes/product.tsx`
   skips `quantityAvailable` (`@include(if: false)`) and the "Only N left" message never shows. Asking for it anyway
   fails every product query and stops the page being cached. Grant the scope in admin, then remove the directive.
+- **Price slider:**
+  - Opened as a page of its own (Load more in a new tab, `?after=`), a price-filtered list scales the slider to the
+    filtered prices, because `unpricedVariables` (`lib/price-range.ts`) skips the full range for any later page. Skip it
+    only for the JSON route. No unit test covers `withFullPriceRange` where the loaders call it (`lib/collection.ts`,
+    `lib/search.ts`).
+  - The full range is asked for in the listing's own query, so an error in that part alone would answer 503 for the list.
+- **Search panel tiles:** the root loader waits for them (`loadSearchTiles` in `root.tsx`) with no time limit, so a slow
+  answer on a cold cache holds up the page for content in a closed dialog. A failure is handled: the menu's tiles show.
 - **§8 security:**
   - The newsletter's rate limit (5 attempts per IP, or per IPv6 /64, in 10 minutes; `lib/newsletter.server.ts`) is
     best effort. The workers have no shared storage, so each isolate counts on its own and starts empty when Oxygen

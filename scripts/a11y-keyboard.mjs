@@ -67,6 +67,31 @@ function startScreen(name) {
   console.log(`\n${name}`);
 }
 
+let lastAnswer = Promise.resolve();
+
+/**
+ * Fetches a GET here, one at a time, and hands the browser the answer. In dev, React's StrictMode
+ * runs an effect twice, so quick add asks for its options twice at the same moment, and the local
+ * Workers runtime sometimes answers one of two simultaneous requests with a 500 (Oxygen doesn't).
+ * The server's real status is passed on, so a genuine failure still fails the check.
+ */
+function answerInTurn(request) {
+  lastAnswer = lastAnswer.then(async () => {
+    try {
+      const response = await fetch(request.url(), { headers: request.headers() });
+      await request.respond({
+        status: response.status,
+        contentType: response.headers.get("content-type") ?? undefined,
+        body: Buffer.from(await response.arrayBuffer()),
+      });
+    } catch {
+      // The server is unreachable, or the browser cancelled this request while it was answered.
+      await request.abort("failed").catch(() => {});
+    }
+  });
+  return lastAnswer;
+}
+
 /**
  * Opens a page with a recorder for live regions: every text change inside an element with
  * aria-live, role=status or role=alert, with the time, the region's dialog (if any), whether that
@@ -80,7 +105,9 @@ async function open(path, width, { setup } = {}) {
   page.on("request", (request) => {
     if (setup?.intercept?.(request)) return;
     // Never let a newsletter sign-up leave the browser.
-    if (new URL(request.url()).pathname === "/api/newsletter") return request.abort("failed");
+    const { pathname } = new URL(request.url());
+    if (pathname === "/api/newsletter") return request.abort("failed");
+    if (pathname.startsWith("/api/quick-add/")) return answerInTurn(request);
     return request.continue();
   });
   await page.evaluateOnNewDocument(() => {
@@ -467,6 +494,96 @@ async function pressOutside() {
       );
     }
   }
+  await page.close();
+}
+
+/** The price filter's slider: arrow keys fill the Min box, then the products update and focus stays. */
+async function priceSlider() {
+  startScreen("Price slider (1440px)");
+  const page = await open("/collections/all", 1440);
+  const priceNow = () =>
+    page.evaluate(() => {
+      const box = document.querySelector('aside input[name="filter.v.price.gte"]');
+      const url = new URLSearchParams(location.search).get("filter.v.price.gte");
+      return `box ${box.value || "empty"}, URL ${url || "empty"}`;
+    });
+  await page.evaluate(() => document.querySelector('aside input[type="range"]')?.focus());
+  const since = await now(page);
+  await press(page, "ArrowRight");
+  await press(page, "ArrowRight");
+  await page
+    .waitForFunction(() => location.search.includes("filter.v.price.gte=2"), { timeout: 10_000 })
+    .catch(() => {});
+  await sleep(ANNOUNCE_WAIT_MS);
+  const picked = await priceNow();
+  record("ArrowRight ×2", "The minimum becomes 2", picked, picked === "box 2, URL 2");
+  const focus = await focusNow(page);
+  record("(focus)", "Stays on the handle", describe(focus), focus.name === "Minimum price");
+  const said = await announcements(page, since);
+  record(
+    "(status)",
+    "The new number of products is announced",
+    JSON.stringify(said.map((a) => a.text)),
+    said.some((a) => /product|Showing/.test(a.text)),
+  );
+  await press(page, "Home");
+  await page
+    .waitForFunction(() => !/price\.gte=\d/.test(location.search), { timeout: 10_000 })
+    .catch(() => {});
+  const cleared = await priceNow();
+  record("Home", "No minimum again", cleared, cleared === "box empty, URL empty");
+
+  // Regression: with the handles close together, pressing one could take hold of the other, and a
+  // price typed in pence was spoken rounded to the pound.
+  for (const [min, max] of [
+    ["20.50", "30"],
+    ["30", "30"],
+  ]) {
+    await page.goto(`${BASE}/collections/all?filter.v.price.gte=${min}&filter.v.price.lte=${max}`, {
+      waitUntil: "networkidle2",
+    });
+    const close = await page.evaluate(() => {
+      const handles = [...document.querySelectorAll("aside .price-slider-handle")];
+      handles[0]?.scrollIntoView({ block: "center" });
+      return handles.map((handle, index) => {
+        const box = handle.getBoundingClientRect();
+        const target = parseFloat(getComputedStyle(handle, "::after").width) * (2.75 / 1.5);
+        const at = Number(handle.style.getPropertyValue("--at"));
+        const centre = box.left + target / 2 + (box.width - target) * at;
+        // A pixel to its own side: with both at one price, each keeps its own half.
+        const hit = document.elementFromPoint(centre + (index ? 1 : -1), box.top + box.height / 2);
+        const input = handle.querySelector("input");
+        return { own: hit === input, says: input.getAttribute("aria-valuetext") };
+      });
+    });
+    record(
+      "(press)",
+      `Handles at £${min} and £${max}: pressing each one takes hold of it, and it says its exact price`,
+      JSON.stringify(close),
+      close.length === 2 &&
+        close.every((handle) => handle.own) &&
+        close[0].says === `£${min}` &&
+        close[1].says === `£${max}`,
+    );
+  }
+
+  // Regression: a search filtered down to nothing took the filters away, and focus with them.
+  await page.goto(`${BASE}/search?q=bed&filter.v.price.lte=2`, { waitUntil: "networkidle2" });
+  await page.evaluate(() => document.querySelectorAll('aside input[type="range"]')[1]?.focus());
+  const emptied = await now(page);
+  await press(page, "ArrowLeft");
+  await page
+    .waitForFunction(() => location.search.includes("price.lte=1"), { timeout: 10_000 })
+    .catch(() => {});
+  await sleep(ANNOUNCE_WAIT_MS);
+  const kept = await focusNow(page);
+  const heard = await announcements(page, emptied);
+  record(
+    "ArrowLeft",
+    "On a search with nothing in that price range, focus stays and the count is announced",
+    `${describe(kept)}; ${JSON.stringify(heard.map((a) => a.text))}`,
+    kept.name === "Maximum price" && heard.some((a) => /^0 results/.test(a.text)),
+  );
   await page.close();
 }
 
@@ -1350,6 +1467,7 @@ await mobileMenu();
 await searchDrawer();
 await pressOutside();
 await bottomSheets();
+await priceSlider();
 await footerMenus();
 if (productPath) await productAndCart(productPath);
 else {

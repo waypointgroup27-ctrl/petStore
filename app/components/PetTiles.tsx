@@ -4,7 +4,6 @@
 // homepage's are placeholders in the code for now (lib/placeholder-photos.ts).
 import { Link } from "react-router";
 
-import { ArrowIcon } from "~/components/Icons";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 
 /** A photo from admin, with the sizes the image helpers need. */
@@ -23,6 +22,7 @@ export type PetPanel = { image: PetTileImage | null; label: string; to: string }
 /**
  * Side by side from 48rem, stacked on phones. The label sits on a solid box over the photo
  * (cream on the first, dark brown on the second), so its text never depends on the photo.
+ * Hovering a tile, or reaching it with the keyboard, flips its box to the other's colours.
  * Panels without both a photo and a label are skipped.
  */
 export function PetTiles({
@@ -53,7 +53,7 @@ export function PetTiles({
               <Link
                 to={panel.to}
                 prefetch="intent"
-                className="pw-zoom bg-surface-secondary focus-visible:outline-on-surface relative block min-h-[22.5rem] overflow-hidden no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 md:min-h-[32.5rem]"
+                className="group pw-zoom bg-surface-secondary focus-visible:outline-on-surface relative block min-h-[22.5rem] overflow-hidden no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 md:min-h-[32.5rem]"
               >
                 {panel.image ? (
                   <img
@@ -78,12 +78,15 @@ export function PetTiles({
                   />
                 ) : null}
                 <span
-                  className={`absolute start-3 end-3 bottom-3 flex items-center justify-between gap-4 px-5 py-4 md:start-6 md:end-6 md:bottom-6 md:px-7 md:py-6 ${dark ? "bg-surface-inverse text-on-inverse" : "bg-surface text-on-surface"}`}
+                  className={`absolute start-3 end-3 bottom-3 px-5 py-4 md:start-6 md:end-6 md:bottom-6 md:px-7 md:py-6 motion-safe:transition-[color,background-color] motion-safe:duration-500 ${
+                    dark
+                      ? "bg-surface-inverse text-on-inverse group-hover:bg-surface group-hover:text-on-surface group-focus-visible:bg-surface group-focus-visible:text-on-surface"
+                      : "bg-surface text-on-surface group-hover:bg-surface-inverse group-hover:text-on-inverse group-focus-visible:bg-surface-inverse group-focus-visible:text-on-inverse"
+                  }`}
                 >
                   <span className="font-heading text-[clamp(1.5rem,1.1rem_+_1.2vw,2.125rem)] leading-tight font-semibold tracking-[-0.02em]">
                     {panel.label}
                   </span>
-                  <ArrowIcon className="size-6 shrink-0" />
                 </span>
               </Link>
             </li>
