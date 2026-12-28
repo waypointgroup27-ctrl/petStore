@@ -344,6 +344,7 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
 - **Use `<dialog>` with `showModal()`.** It gives the focus trap and `inert` background for free.
 - **On open,** focus moves into the dialog: the heading (with `tabIndex={-1}`) or the first control.
 - **Tab and Shift+Tab** wrap inside the dialog. **Escape** closes it.
+- **A press outside** closes it too. Spread `lightDismiss` (`lib/light-dismiss.ts`) onto the `<dialog>`. Don't use `closedby="any"`: Safari's engine closes the dialog, then sends the same tap to the page underneath, which can open the cart or follow a link. Don't put a click handler on the `<dialog>` either: NVDA says "clickable" when it opens. The Close button stays, for everyone who can't press outside.
 - **On close,** focus returns to the trigger.
 - **Name** the dialog with `aria-labelledby` pointing at its visible heading.
 - **Describe it, or keep its loose text in landmarks.**
@@ -445,6 +446,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
 **`scripts/a11y-keyboard.mjs`** presses real keys through the flows a shopper uses. After every key it checks where focus is (element, accessible name, whether it's inside the open dialog). It also records every change to a live region, with where the region sits and where focus was. It checks:
 
 - **The filter and quick add sheets** (quick add's photo row is a tab stop when it has more than one photo): focus starts on the heading, the bar changes the height with Enter (also after a drag), Close's ring isn't cut off, the options work with the arrow keys, and Escape returns focus.
+- **Quick add is on phones only:** product cards show the button at 390px, and none at 768px or 1440px.
 - **The phone footer:** its link groups start closed and open and close from the keyboard.
 - **The phone menu:**
   - the skip link comes first, then Menu;
@@ -479,6 +481,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   Every request to `/api/newsletter` is answered in the browser, so no sign-up reaches the server.
 - **The sort menu:** ArrowDown picks the next order, which applies, with focus kept on the select.
 - **Arrow keys in groups:** on the Dogs page's category row, Right and Left (wrapping) move between categories without leaving the page, and Shift+Tab still steps back one. On a product page, Right moves to the next value of an option without choosing it.
+- **Pressing outside:** the phone menu, search and cart close with a tap on the page beside them, level with the header's buttons and halfway down. The tap opens nothing else, stays on the page and returns focus to the opener. A tap inside leaves them open.
 - **Dialogs at 320px:** the menu, search and cart dialogs fit, with nothing scrolling sideways or sticking out.
 - **axe inside each open dialog:** WCAG 2.2 A/AA, best practice and Label in Name. Serious WCAG violations fail.
 - **Local only:** it refuses any URL except localhost, because it changes a cart.

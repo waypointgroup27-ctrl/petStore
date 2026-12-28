@@ -1,6 +1,7 @@
-// The two big "shop by pet" tiles (dogs, cats) on the homepage and the About page. Their
-// photos, labels and links are the homepage hero's two panels in Shopify admin: Content ›
-// Metaobjects › "PAWVEN homepage" › panel 1 and panel 2.
+// The two big dog and cat tiles: "Shop by pet" on the homepage, and the end of the About
+// page. Their labels and links are the homepage hero's two panels in Shopify admin: Content ›
+// Metaobjects › "PAWVEN homepage" › panel 1 and panel 2. So are the About page's photos; the
+// homepage's are placeholders in the code for now (lib/placeholder-photos.ts).
 import { Link } from "react-router";
 
 import { ArrowIcon } from "~/components/Icons";
@@ -12,6 +13,8 @@ export type PetTileImage = {
   altText: string | null;
   width: number | null;
   height: number | null;
+  /** Only for a photo bundled with the site, which Shopify's CDN can't resize. */
+  srcSet?: string;
 };
 
 /** One hero panel: "Shop dogs", its photo and its collection. */
@@ -26,13 +29,10 @@ export function PetTiles({
   panels,
   heading,
   headingId,
-  visuallyHiddenHeading = false,
 }: {
   panels: readonly PetPanel[];
   heading: string;
   headingId: string;
-  /** The tiles explain themselves on the homepage, so its heading is for screen readers only. */
-  visuallyHiddenHeading?: boolean;
 }) {
   const tiles = panels.filter((panel) => panel.image && panel.label);
   if (tiles.length === 0) return null;
@@ -41,11 +41,7 @@ export function PetTiles({
     <section aria-labelledby={headingId} className="max-w-page px-margin mx-auto w-full">
       <h2
         id={headingId}
-        className={
-          visuallyHiddenHeading
-            ? "sr-only"
-            : "font-heading text-on-surface mb-6 text-[clamp(1.75rem,0.585rem_+_1.95vw,2.75rem)] leading-none font-semibold tracking-[-0.025em] md:mb-9"
-        }
+        className="font-heading text-on-surface mb-6 text-[clamp(1.75rem,0.585rem_+_1.95vw,2.75rem)] leading-none font-semibold tracking-[-0.025em] md:mb-9"
       >
         {heading}
       </h2>
@@ -61,13 +57,20 @@ export function PetTiles({
               >
                 {panel.image ? (
                   <img
-                    src={imageAtWidth(panel.image.url, 960, undefined, panel.image)}
-                    srcSet={imageSrcSet(
-                      panel.image.url,
-                      [390, 600, 800, 1000, 1400],
-                      undefined,
-                      panel.image,
-                    )}
+                    src={
+                      panel.image.srcSet
+                        ? panel.image.url
+                        : imageAtWidth(panel.image.url, 960, undefined, panel.image)
+                    }
+                    srcSet={
+                      panel.image.srcSet ??
+                      imageSrcSet(
+                        panel.image.url,
+                        [390, 600, 800, 1000, 1400],
+                        undefined,
+                        panel.image,
+                      )
+                    }
                     sizes="(min-width: 48rem) 50vw, 100vw"
                     alt=""
                     loading="lazy"

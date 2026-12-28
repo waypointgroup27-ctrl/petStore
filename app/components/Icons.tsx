@@ -102,6 +102,37 @@ export function CloseIcon({ className = "size-icon-glyph" }: IconProps) {
   );
 }
 
+/** The trust bar's "Thoughtfully selected" (components/TrustBar.tsx). */
+export function HeartIcon({ className = "size-icon-glyph shrink-0" }: IconProps) {
+  return (
+    <LineIcon className={className}>
+      <path d="M12 20S4 15.2 4 9.4A4.4 4.4 0 0 1 12 6.8a4.4 4.4 0 0 1 8 2.6C20 15.2 12 20 12 20Z" />
+    </LineIcon>
+  );
+}
+
+/** The trust bar's "For dogs, cats and their homes". */
+export function PawIcon({ className = "size-icon-glyph shrink-0" }: IconProps) {
+  return (
+    <LineIcon className={className}>
+      <path d="M12 12c-2.6 0-5 2.6-5 5 0 1.7 1.2 2.5 2.5 2.5 1 0 1.6-.5 2.5-.5s1.5.5 2.5.5c1.3 0 2.5-.8 2.5-2.5 0-2.4-2.4-5-5-5Z" />
+      <ellipse cx="5" cy="11" rx="1.5" ry="2" />
+      <ellipse cx="9.25" cy="6.5" rx="1.5" ry="2.25" />
+      <ellipse cx="14.75" cy="6.5" rx="1.5" ry="2.25" />
+      <ellipse cx="19" cy="11" rx="1.5" ry="2" />
+    </LineIcon>
+  );
+}
+
+/** The trust bar's "Secure checkout". */
+export function LockIcon({ className = "size-icon-glyph shrink-0" }: IconProps) {
+  return (
+    <LineIcon className={className}>
+      <path d="M5.5 10.5h13V20h-13zM8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" />
+    </LineIcon>
+  );
+}
+
 export function ChevronIcon({
   direction,
   className = "size-4",

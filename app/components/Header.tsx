@@ -30,9 +30,9 @@ function NavLinkItem({
   position: Position;
   hasMenu?: boolean;
 }) {
-  // Items with a sub-menu sit next to their disclosure button, so they get less end padding
-  // and the hover underline is inset to match the text.
-  const spacing = hasMenu ? "ps-3 pe-2 after:start-3 after:end-2" : "px-3 after:inset-x-3";
+  // Items with a sub-menu sit next to their disclosure button, so they get just enough end
+  // padding for the focus ring, and the hover underline is inset to match the text.
+  const spacing = hasMenu ? "ps-4 pe-1.5 after:start-4 after:end-1.5" : "px-5 after:inset-x-5";
   const className = `${spacing} focus-visible:outline-accent relative inline-flex h-full min-w-11 items-center justify-center text-sm font-medium whitespace-nowrap text-on-surface no-underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 after:absolute after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-current motion-safe:after:transition-transform hover:after:scale-x-100 aria-[current=page]:after:scale-x-100`;
 
   if (item.external) {
@@ -294,7 +294,8 @@ function DesktopNavDisclosure({ item, position }: { item: NavItem; position: Pos
         aria-controls={panelId}
         aria-label={`${item.title} categories`}
         onClick={onToggle}
-        className="text-on-surface focus-visible:outline-accent me-1 inline-flex size-12 cursor-pointer items-center justify-center self-center rounded-[2px] hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0"
+        // The chevron sits at the start of its 48px target, right beside the word it belongs to.
+        className="text-on-surface focus-visible:outline-accent inline-flex size-12 cursor-pointer items-center justify-start self-center rounded-[2px] hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0"
       >
         <img
           src="/icons/icon-chevron-down.svg"
@@ -392,7 +393,7 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
             aria-label={`${shopInfo.name} home`}
             className="text-on-surface focus-visible:outline-accent -mx-2 hidden min-h-12 items-center rounded-sm px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:inline-flex"
           >
-            <Wordmark className="w-40 2xl:w-44" />
+            <Wordmark className="w-36 2xl:w-40" />
           </Link>
         </div>
 
@@ -401,7 +402,7 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
           aria-label={`${shopInfo.name} home`}
           className="text-on-surface focus-visible:outline-accent inline-flex min-h-12 max-w-full min-w-0 items-center justify-self-center rounded-sm px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:hidden"
         >
-          <Wordmark className="w-36" />
+          <Wordmark className="w-32" />
         </Link>
 
         <div className="hidden h-full xl:block">

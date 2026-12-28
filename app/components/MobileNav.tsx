@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { closeMobileNavDrawer, MOBILE_NAV_DRAWER_ID, openDialogFallback } from "~/lib/cart-drawer";
+import { lightDismiss } from "~/lib/light-dismiss";
 import type { NavItem } from "~/lib/menu";
 
 import { ArrowIcon, CloseIcon, MenuIcon, PlusIcon, UserIcon } from "./Icons";
@@ -49,13 +50,13 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
       className="drawer-left bg-surface text-on-surface"
       aria-labelledby="mobile-nav-title"
       data-testid="mobile-nav"
-      closedby="any"
+      {...lightDismiss}
     >
       <div className="flex h-full flex-col">
         <div className="border-border flex min-h-16 shrink-0 items-center justify-between border-b px-4">
           <h2 id="mobile-nav-title" className="text-on-surface">
             <span className="sr-only">Menu</span>
-            <Wordmark className="w-32" />
+            <Wordmark className="w-28" />
           </h2>
           <button
             type="button"

@@ -489,18 +489,6 @@ body:has(.drawer-bottom[open]) {
   }
 }
 
-/* Product card quick add: always visible on touch, revealed on hover/focus with a mouse. */
-@media (hover: hover) {
-  .group .pw-quick-add {
-    opacity: 0;
-  }
-
-  .group:hover .pw-quick-add,
-  .pw-quick-add:focus-visible {
-    opacity: 1;
-  }
-}
-
 /* Long-form copy (About page, policies, product descriptions). */
 .pw-prose {
   font-size: 1.0625rem;

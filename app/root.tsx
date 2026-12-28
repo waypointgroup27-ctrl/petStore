@@ -28,6 +28,7 @@ import { cartHandlers } from "~/lib/cart-handlers";
 import { useNonce } from "~/lib/csp";
 import { createRequestCustomerAccount, customerAccountContext } from "~/lib/customer-account";
 import { envContext, isStaging } from "~/lib/env";
+import { listenForLightDismiss } from "~/lib/light-dismiss";
 import { predictiveSearchHandlers } from "~/lib/predictive-search-handlers";
 import { loadRootLayout } from "~/lib/root-layout";
 import { ROUTE_ERROR_COPY, routeErrorKind, takeRetryFocus, useOnline } from "~/lib/route-error";
@@ -178,6 +179,7 @@ export function Layout({ children }: { children: ReactNode }) {
 export default function App({ loaderData }: Route.ComponentProps) {
   const location = useLocation();
   useArrowGroups();
+  useEffect(() => listenForLightDismiss(document), []);
   // A Try again that worked replaces the error page, and its focused link, with the page.
   useEffect(() => {
     if (takeRetryFocus() && document.activeElement === document.body) {

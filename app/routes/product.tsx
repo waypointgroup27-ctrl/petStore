@@ -1371,9 +1371,12 @@ function RelatedProducts({ products }: { products: RelatedProduct[] }) {
     >
       <div className="border-border border-t pt-14">
         <ProductCarousel
-          headingId="related-products-heading"
-          heading="You may also like"
-          headingClassName="font-heading text-on-surface text-[clamp(1.5rem,0.495rem_+_1.65vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]"
+          heading={{
+            id: "related-products-heading",
+            text: "You may also like",
+            className:
+              "font-heading text-on-surface text-[clamp(1.5rem,0.495rem_+_1.65vw,2rem)] leading-[1.05] font-semibold tracking-[-0.02em]",
+          }}
           link={{ to: "/collections/all", label: "Shop all" }}
           products={products}
         />

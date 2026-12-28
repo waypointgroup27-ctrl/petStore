@@ -16,6 +16,7 @@ import { Link, useNavigate, useRouteLoaderData } from "react-router";
 
 import { SEARCH_DRAWER_ID, closeSearchDrawer } from "~/lib/cart-drawer";
 import { fixedWidthImage } from "~/lib/image";
+import { lightDismiss } from "~/lib/light-dismiss";
 import { formatPrice } from "~/lib/money";
 import { collectionHasProducts, describeSuggestions } from "~/lib/predictive-search";
 import { routeTemplates } from "~/lib/route-templates";
@@ -48,7 +49,7 @@ function SearchDialog() {
       className="drawer-right drawer-search bg-surface text-on-surface"
       aria-labelledby={TITLE_ID}
       data-testid="search-drawer"
-      closedby="any"
+      {...lightDismiss}
       onToggle={(event) => {
         // Chrome focuses the first field when a dialog opens. WebKit sometimes focuses the dialog
         // itself (seen with VoiceOver), and typing then goes nowhere. So put focus in the field.
@@ -201,7 +202,7 @@ function SearchSuggestions() {
         <div className="border-border shrink-0 border-t p-4">
           <Link
             to={getSearchResultUrl({ baseUrl: SEARCH_PAGE_PATH, term })}
-            className="rounded-button border-on-surface text-on-surface hover:bg-surface-secondary inline-flex min-h-12 max-w-full items-center justify-center wrap-anywhere border px-6 text-[0.9375rem] font-semibold no-underline motion-safe:transition-[color,background-color]"
+            className="rounded-button border-on-surface text-on-surface hover:bg-surface-secondary flex min-h-12 w-full items-center justify-center wrap-anywhere border px-6 py-2 text-center xl:w-fit xl:max-w-full text-[0.9375rem] font-semibold no-underline motion-safe:transition-[color,background-color]"
             onClick={() => closeSearchDrawer()}
           >
             View all results for “{term}”

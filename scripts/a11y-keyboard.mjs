@@ -419,6 +419,57 @@ async function searchDrawer() {
   await page.close();
 }
 
+/**
+ * A tap on the page beside the menu, search or cart closes it and does nothing else: the page's
+ * own buttons and links are right under the tap (app/lib/light-dismiss.ts).
+ */
+async function pressOutside() {
+  startScreen("Tapping outside the menu, search and cart (390px)");
+  const page = await open("/", 390);
+  const openDialogs = () =>
+    page.$$eval("dialog[open]", (dialogs) => dialogs.map((dialog) => dialog.id).join(", "));
+  for (const [id, opener] of [
+    ["mobile-nav-drawer", '[data-testid="nav-trigger"]'],
+    ["search-drawer", 'header a[aria-label="Search"]'],
+    ["cart-drawer", '[data-testid="cart-trigger"]'],
+  ]) {
+    // Level with the header's buttons, and halfway down the page.
+    for (const y of [60, 400]) {
+      await page.evaluate((opener) => {
+        const control = [...document.querySelectorAll(opener)].find((el) => el.offsetParent);
+        control?.focus();
+        control?.click();
+      }, opener);
+      await sleep(500);
+      const box = await page.evaluate((id) => {
+        const { left, right } = document.getElementById(id).getBoundingClientRect();
+        return { left, right };
+      }, id);
+      // The strip of page is on the right of the menu and on the left of the other two.
+      const outside = box.left > 0 ? box.left / 2 : (box.right + 390) / 2;
+      // Inside, on the bar at the top: further down are links, which close it to navigate.
+      await page.touchscreen.tap((box.left + box.right) / 2, 30);
+      await sleep(300);
+      const afterInside = await openDialogs();
+      const url = page.url();
+      await page.touchscreen.tap(outside, y);
+      await sleep(500);
+      const afterOutside = await openDialogs();
+      const focusReturned = await page.evaluate(
+        (opener) => document.activeElement?.matches(opener) ?? false,
+        opener,
+      );
+      record(
+        `tap at ${y}px`,
+        `#${id}: a tap inside leaves it open; one outside closes it, opens nothing else and returns focus`,
+        `open after inside: ${afterInside || "none"}; after outside: ${afterOutside || "none"}; focus returned: ${focusReturned}`,
+        afterInside === id && afterOutside === "" && page.url() === url && focusReturned,
+      );
+    }
+  }
+  await page.close();
+}
+
 async function bottomSheets() {
   startScreen("Filter and quick add sheets (390px)");
   const page = await open("/collections/all", 390);
@@ -1029,6 +1080,30 @@ async function newsletter() {
   await page.close();
 }
 
+/** Product cards have quick add on phones only (components/ProductCard.tsx). */
+async function quickAddPhonesOnly() {
+  startScreen("Quick add on phones only (collection page)");
+  const page = await open("/collections/all", 390);
+  for (const [width, onPhones] of [
+    [390, true],
+    [768, false],
+    [1440, false],
+  ]) {
+    await page.setViewport({ width, height: 900 });
+    const shown = await page.$$eval(
+      ".pw-quick-add",
+      (buttons) => buttons.filter((button) => button.checkVisibility()).length,
+    );
+    record(
+      `(${width}px)`,
+      onPhones ? "Cards have a quick add button" : "No card has a quick add button",
+      `${shown} shown`,
+      shown > 0 === onPhones,
+    );
+  }
+  await page.close();
+}
+
 async function sortWithArrowKeys() {
   startScreen("Sort, with the arrow keys (collection page, 1440px)");
   const page = await open("/collections/all", 1440);
@@ -1046,6 +1121,8 @@ async function sortWithArrowKeys() {
     after !== before && focus.id === "sort-by",
   );
   // Back changes only the query string here, and the sheet must not stay over the changed list.
+  // Quick add is on phones only, so the window narrows first.
+  await page.setViewport({ width: 390, height: 844 });
   await page.evaluate(() => document.querySelector("main a.pw-quick-add")?.focus());
   await press(page, "Enter");
   const isOpen = () =>
@@ -1271,6 +1348,7 @@ console.log(`Keyboard and announcement flows against ${BASE}`);
 const productPath = await findProduct();
 await mobileMenu();
 await searchDrawer();
+await pressOutside();
 await bottomSheets();
 await footerMenus();
 if (productPath) await productAndCart(productPath);
@@ -1280,6 +1358,7 @@ else {
 }
 await desktopMenu();
 await newsletter();
+await quickAddPhonesOnly();
 await sortWithArrowKeys();
 await arrowGroups(productPath);
 await narrowDialogs();

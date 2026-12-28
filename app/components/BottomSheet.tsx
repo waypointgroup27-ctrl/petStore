@@ -13,6 +13,7 @@ import { flushSync } from "react-dom";
 
 import { sheetRelease } from "~/lib/bottom-sheet";
 import { closeDialog } from "~/lib/cart-drawer";
+import { lightDismiss } from "~/lib/light-dismiss";
 
 import { CloseIcon } from "./Icons";
 
@@ -189,7 +190,7 @@ export function BottomSheet({
       className={`drawer-bottom bg-surface text-on-surface ${className}`}
       aria-labelledby={titleId}
       data-expanded={expanded || undefined}
-      closedby="any"
+      {...lightDismiss}
       onClose={(event) => {
         if (event.target !== event.currentTarget) return;
         // Escape can close the sheet in the middle of a drag.

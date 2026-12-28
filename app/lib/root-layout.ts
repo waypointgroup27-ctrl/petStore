@@ -1,6 +1,6 @@
 import { gql, type StorefrontApi } from "@shopify/hydrogen";
 
-import { normalizeMenu, type NavItem } from "~/lib/menu";
+import { normalizeMenu, withNewArrivals, type NavItem } from "~/lib/menu";
 import type { CachedStorefrontClient } from "~/lib/storefront";
 import { SHOP_CACHE } from "~/lib/storefront-cache";
 import { normalizeStorefrontShop, type StorefrontShop } from "~/lib/storefront-shop";
@@ -131,7 +131,7 @@ export async function loadRootLayout(
       shop.shippingPolicy,
     ].flatMap((policy) => (policy ? [{ handle: policy.handle, title: policy.title }] : [])),
     menus: {
-      main: normalizeMenu(mainMenu?.items, shopHosts),
+      main: withNewArrivals(normalizeMenu(mainMenu?.items, shopHosts)),
       footerShop: normalizeMenu(footerShopMenu?.items, shopHosts),
       footerHelp: normalizeMenu(footerHelpMenu?.items, shopHosts),
     },

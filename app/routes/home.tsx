@@ -4,8 +4,10 @@ import { Link } from "react-router";
 import { ArrowIcon } from "~/components/Icons";
 import { PetTiles, type PetPanel } from "~/components/PetTiles";
 import { ProductCarousel } from "~/components/ProductCarousel";
-import { ProductCard, PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
+import { PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
+import { TrustBar } from "~/components/TrustBar";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
+import { CAT_PHOTO, DOG_PHOTO } from "~/lib/placeholder-photos";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -28,19 +30,6 @@ const HOME_QUERY = gql(
         panel2Image: field(key: "panel_2_image") { reference { ...HomeImage } }
         panel2Label: field(key: "panel_2_label") { value }
         panel2Collection: field(key: "panel_2_collection") { reference { ...HomeCollectionLink } }
-        editHeading: field(key: "edit_heading") { value }
-        editCollection: field(key: "edit_collection") {
-          reference {
-            ... on Collection {
-              handle
-              products(first: 3) {
-                nodes {
-                  ...ProductCard
-                }
-              }
-            }
-          }
-        }
         exploreHeading: field(key: "explore_heading") { value }
         exploreTiles: field(key: "explore_tiles") {
           references(first: 4) {
@@ -155,20 +144,18 @@ export async function loader({ context }: Route.LoaderArgs) {
   const { data } = await storefrontClient.graphql(HOME_QUERY, { cache: CATALOGUE_CACHE });
   const home = data?.home;
 
-  const panels: Panel[] = [
-    {
-      image: mediaImage(home?.panel1Image),
-      label: text(home?.panel1Label) ?? "",
-      to: collectionPath(home?.panel1Collection, "/collections/all"),
-    },
-    {
-      image: mediaImage(home?.panel2Image),
-      label: text(home?.panel2Label) ?? "",
-      to: collectionPath(home?.panel2Collection, "/collections/all"),
-    },
-  ].filter((panel) => panel.image || panel.label);
+  const dogs: Panel = {
+    image: mediaImage(home?.panel1Image),
+    label: text(home?.panel1Label) ?? "",
+    to: collectionPath(home?.panel1Collection, "/collections/all"),
+  };
+  const cats: Panel = {
+    image: mediaImage(home?.panel2Image),
+    label: text(home?.panel2Label) ?? "",
+    to: collectionPath(home?.panel2Collection, "/collections/all"),
+  };
+  const panels = [dogs, cats].filter((panel) => panel.image || panel.label);
 
-  const edit = home?.editCollection?.reference;
   const trending = home?.trendingCollection?.reference;
 
   const tiles: Tile[] = (home?.exploreTiles?.references?.nodes ?? []).flatMap((node) =>
@@ -193,14 +180,11 @@ export async function loader({ context }: Route.LoaderArgs) {
       image: mediaImage(home?.heroImage),
       panels,
     },
-    edit:
-      edit && "products" in edit
-        ? ({
-            heading: text(home?.editHeading) ?? "Featured",
-            to: `/collections/${edit.handle}`,
-            products: edit.products.nodes,
-          } satisfies ProductSection)
-        : null,
+    // The same two links as the hero's, with a photo of each pet.
+    pets: [
+      { ...dogs, image: DOG_PHOTO },
+      { ...cats, image: CAT_PHOTO },
+    ],
     explore: { heading: text(home?.exploreHeading), tiles },
     statement: {
       line1: text(home?.statementLine1),
@@ -360,40 +344,6 @@ function SectionHeader({
 const SECTION_HEADING =
   "font-heading text-on-surface text-[clamp(1.75rem,0.585rem_+_1.95vw,2.75rem)] leading-[1.04] font-semibold tracking-[-0.025em] text-balance";
 
-/**
- * "The Skye & Yogi edit": the heading and its link in a narrow column beside three products
- * from 64rem; above it on smaller screens, where the products scroll sideways.
- */
-function EditSection({ section }: { section: ProductSection }) {
-  if (section.products.length === 0) return null;
-
-  return (
-    <section
-      aria-labelledby="edit-heading"
-      className="max-w-page px-margin mx-auto w-full pt-16 md:pt-28 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] lg:gap-12"
-    >
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:mb-0 lg:flex-col lg:items-start lg:justify-start lg:gap-4">
-        <h2 id="edit-heading" className={SECTION_HEADING}>
-          {section.heading}
-        </h2>
-        <Link to={section.to} prefetch="intent" className="pw-link-arrow text-on-surface shrink-0">
-          Shop the edit <ArrowIcon />
-        </Link>
-      </div>
-      <ul
-        role="list"
-        className="-mx-margin px-margin scroll-px-margin -mt-2 grid snap-x snap-mandatory auto-cols-[max(8.5rem,calc((100%+var(--spacing-margin)-1.5rem)/2.25))] grid-flow-col gap-3 overflow-x-auto pt-2 pb-2 sm:auto-cols-[40%] lg:mx-0 lg:grid-flow-row lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0 scrollbar-none"
-      >
-        {section.products.map((product) => (
-          <li key={product.handle} className="snap-start">
-            <ProductCard product={product} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 // The tiles' photos are cropped to 4:5 at every width: four across from 64rem, two below.
 const NEED_ASPECT = 4 / 5;
 
@@ -525,9 +475,12 @@ function ProductRail({ section }: { section: ProductSection }) {
       className="max-w-page px-margin mx-auto w-full py-20 md:py-28"
     >
       <ProductCarousel
-        headingId="trending-heading"
-        heading={section.heading}
-        headingClassName="font-heading text-on-surface text-[clamp(1.75rem,0.585rem_+_1.95vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em]"
+        heading={{
+          id: "trending-heading",
+          text: section.heading,
+          className:
+            "font-heading text-on-surface text-[clamp(1.75rem,0.585rem_+_1.95vw,2.5rem)] leading-[1.04] font-semibold tracking-[-0.025em]",
+        }}
         link={{ to: section.to, label: "View all" }}
         products={section.products}
       />
@@ -539,16 +492,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <main className="flex-1" id="main-content" tabIndex={-1}>
       <FullBleedHero hero={loaderData.hero} />
-      <NeedTiles explore={loaderData.explore} />
-      {loaderData.edit ? <EditSection section={loaderData.edit} /> : null}
-      <div className="pt-16 md:pt-28">
-        <PetTiles
-          panels={loaderData.hero.panels}
-          heading="Shop by pet"
-          headingId="pets-heading"
-          visuallyHiddenHeading
-        />
+      <TrustBar />
+      <div className="pt-12 md:pt-20">
+        <PetTiles panels={loaderData.pets} heading="Shop by pet" headingId="pets-heading" />
       </div>
+      <NeedTiles explore={loaderData.explore} />
       <BrandStatement statement={loaderData.statement} />
       {loaderData.trending ? <ProductRail section={loaderData.trending} /> : null}
     </main>

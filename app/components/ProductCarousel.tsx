@@ -11,15 +11,11 @@ const ARROW_BUTTON =
   "border-border-control text-on-surface hover:bg-surface-secondary aria-disabled:hover:bg-transparent inline-flex size-icon-target cursor-pointer items-center justify-center rounded-[2px] border aria-disabled:cursor-not-allowed aria-disabled:*:opacity-40";
 
 export function ProductCarousel({
-  headingId,
   heading,
-  headingClassName,
   link,
   products,
 }: {
-  headingId: string;
-  heading: string;
-  headingClassName: string;
+  heading: { id: string; text: string; className: string };
   link: { to: string; label: string };
   products: readonly ProductCardData[];
 }) {
@@ -59,8 +55,8 @@ export function ProductCarousel({
   return (
     <>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:mb-9">
-        <h2 id={headingId} className={headingClassName}>
-          {heading}
+        <h2 id={heading.id} className={heading.className}>
+          {heading.text}
         </h2>
         <div className="flex flex-wrap items-center gap-4">
           <Link to={link.to} prefetch="intent" className="pw-link-arrow text-on-surface">
