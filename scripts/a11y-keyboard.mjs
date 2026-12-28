@@ -470,6 +470,62 @@ async function pressOutside() {
   await page.close();
 }
 
+/** The price filter's slider: arrow keys fill the Min box, then the products update and focus stays. */
+async function priceSlider() {
+  startScreen("Price slider (1440px)");
+  const page = await open("/collections/all", 1440);
+  const priceNow = () =>
+    page.evaluate(() => {
+      const box = document.querySelector('aside input[name="filter.v.price.gte"]');
+      const url = new URLSearchParams(location.search).get("filter.v.price.gte");
+      return `box ${box.value || "empty"}, URL ${url || "empty"}`;
+    });
+  await page.evaluate(() => document.querySelector('aside input[type="range"]')?.focus());
+  const since = await now(page);
+  await press(page, "ArrowRight");
+  await press(page, "ArrowRight");
+  await page
+    .waitForFunction(() => location.search.includes("filter.v.price.gte=2"), { timeout: 10_000 })
+    .catch(() => {});
+  await sleep(ANNOUNCE_WAIT_MS);
+  const picked = await priceNow();
+  record("ArrowRight ×2", "The minimum becomes 2", picked, picked === "box 2, URL 2");
+  const focus = await focusNow(page);
+  record("(focus)", "Stays on the handle", describe(focus), focus.name === "Minimum price");
+  const said = await announcements(page, since);
+  record(
+    "(status)",
+    "The new number of products is announced",
+    JSON.stringify(said.map((a) => a.text)),
+    said.some((a) => /product|Showing/.test(a.text)),
+  );
+  await press(page, "Home");
+  await page
+    .waitForFunction(() => !/price\.gte=\d/.test(location.search), { timeout: 10_000 })
+    .catch(() => {});
+  const cleared = await priceNow();
+  record("Home", "No minimum again", cleared, cleared === "box empty, URL empty");
+
+  // Regression: a search filtered down to nothing took the filters away, and focus with them.
+  await page.goto(`${BASE}/search?q=bed&filter.v.price.lte=2`, { waitUntil: "networkidle2" });
+  await page.evaluate(() => document.querySelectorAll('aside input[type="range"]')[1]?.focus());
+  const emptied = await now(page);
+  await press(page, "ArrowLeft");
+  await page
+    .waitForFunction(() => location.search.includes("price.lte=1"), { timeout: 10_000 })
+    .catch(() => {});
+  await sleep(ANNOUNCE_WAIT_MS);
+  const kept = await focusNow(page);
+  const heard = await announcements(page, emptied);
+  record(
+    "ArrowLeft",
+    "On a search with nothing in that price range, focus stays and the count is announced",
+    `${describe(kept)}; ${JSON.stringify(heard.map((a) => a.text))}`,
+    kept.name === "Maximum price" && heard.some((a) => /^0 results/.test(a.text)),
+  );
+  await page.close();
+}
+
 async function bottomSheets() {
   startScreen("Filter and quick add sheets (390px)");
   const page = await open("/collections/all", 390);
@@ -1350,6 +1406,7 @@ await mobileMenu();
 await searchDrawer();
 await pressOutside();
 await bottomSheets();
+await priceSlider();
 await footerMenus();
 if (productPath) await productAndCart(productPath);
 else {
