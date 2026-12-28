@@ -267,6 +267,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 - Never `disabled` a button while it has focus (e.g. during a pending fetch). Focus drops to `<body>`.
   Use `aria-disabled="true"` and guard the handler.
 - After content changes (Load more, removing a cart line), move focus somewhere sensible, as `CartDrawer.tsx` does.
+  After a link changes the page, `usePageFocus` (`lib/page-focus.ts`) moves it to the new page's `<h1>`.
 
 **Screen readers**
 - Every control has an accessible name, and it starts with the visible text.
@@ -307,7 +308,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
    - large text and text spacing: no sideways scroll with the browser font at 24px (390px) and 32px (768px and 1440px), or with the 1.4.12 overrides
    - text size: no visible text or form field under 12px
    - every page linked from the header, footer, `/collections` and `/collections/all` (each collection and product), at 390px and 1440px, for target size and text size
-   - keyboard and announcement flows (`a11y-keyboard.mjs`): real key presses through the menus, search, filter and quick add sheets, footer link groups, product page, cart drawer
+   - keyboard and announcement flows (`a11y-keyboard.mjs`): real key presses through the menus, search, filter and quick add sheets, footer link groups, moving between pages, product page, cart drawer
      and newsletter, checking focus after every key, that announcements come from inside the open dialog, that failures show in
      words, forced colours and reduced motion. See docs/accessibility.md §6.1.
 
@@ -525,7 +526,6 @@ and delete its line here in that PR.
   - **Alt text:** on 14 of the 34 live products linked from `/collections/all` (28 December 2026), gallery photos have no alt text in admin
     and fall back to the product title. `npm run a11y` warns about each; write it as the `onboard-imported-products`
     skill says.
-  - **Page changes:** following a link neither moves focus nor announces the new page; focus drops to `<body>` (2.4.3).
   - **Cart drawer:** a line's product link changes the page but leaves the modal drawer open (`CartDrawer.tsx`, 2.4.3).
   - **Filter drawer:** the results message is written outside the open modal, so it isn't announced (`CollectionBrowse.tsx`, 4.1.3).
   - **Removing a filter:** focus drops to `<body>`; "Clear all" is 20px tall, not 44px (`CollectionBrowse.tsx`).

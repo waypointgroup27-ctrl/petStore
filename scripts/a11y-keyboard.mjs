@@ -9,6 +9,7 @@
 //   variant options, the newsletter form), Escape returns it to the opener, and focus never
 //   leaves an open modal dialog
 // - busy buttons use aria-disabled, never disabled, so focus stays on them
+// - moving between pages: the new page's heading takes focus, or its title is announced, once
 // - announcements: cart changes are spoken from the live region inside the open cart dialog,
 //   after focus has moved there; nothing is written to a region the dialog has made inert
 // - failures are shown in words on screen and announced (forced in the browser: the cart and
@@ -957,6 +958,215 @@ async function productAndCart(productPath) {
   await page.close();
 }
 
+/**
+ * Following a link swaps the page without a page load, so the app has to say so and give focus a
+ * place (lib/page-focus.ts): on the new page's heading, or left alone with the title announced.
+ */
+async function pageChanges() {
+  startScreen("Moving between pages (1440px)");
+  let failProduct = false;
+  let holdProduct = null;
+  const page = await open("/collections/all", 1440, {
+    setup: {
+      intercept: (request) => {
+        // React Router's request for a product page's data.
+        if (!/^\/products\/.*\.data$/.test(new URL(request.url()).pathname)) return false;
+        if (failProduct) {
+          request.respond({ status: 503, contentType: "text/plain", body: "Service Unavailable" });
+          return true;
+        }
+        if (!holdProduct) return false;
+        void holdProduct.then(() => request.continue());
+        return true;
+      },
+    },
+  });
+  const CARD = "#product-grid a.card-link";
+  const facts = () =>
+    page.evaluate(() => {
+      const heading = document.querySelector("main h1");
+      return {
+        path: location.pathname,
+        y: Math.round(scrollY),
+        title: document.title,
+        heading: heading?.textContent.trim(),
+        onHeading: document.activeElement === heading,
+        onMain: document.activeElement?.id === "main-content",
+        onBody: document.activeElement === document.body,
+        ring: getComputedStyle(document.activeElement).outlineStyle !== "none",
+        dialog: document.querySelector("dialog[open]")?.id ?? null,
+      };
+    });
+  /** Does `act`, waits for the page to change, and returns where things are and what was said. */
+  const follow = async (act) => {
+    const from = await page.evaluate(() => location.pathname);
+    const since = await now(page);
+    await act();
+    await page
+      .waitForFunction((path) => location.pathname !== path, { timeout: 20_000 }, from)
+      .catch(() => {});
+    await sleep(ANNOUNCE_WAIT_MS);
+    const said = (await announcements(page, since)).map((a) => a.text);
+    return { ...(await facts()), said };
+  };
+  const focusCard = (index) =>
+    page.evaluate((s, i) => document.querySelectorAll(s)[i]?.focus(), CARD, index);
+  const show = (f) =>
+    `${f.path} at ${f.y}px; focus: ${f.onHeading ? "h1" : f.onMain ? "main" : f.onBody ? "<body>" : "elsewhere"}; ring: ${f.ring}; said: ${JSON.stringify(f.said)}`;
+
+  const first = await facts();
+  record("(load)", "The first load leaves focus at the top", show(first), first.onBody);
+
+  await focusCard(0);
+  const product = await follow(() => press(page, "Enter"));
+  record(
+    "Enter",
+    "A product link: focus goes to the new page's heading, with a ring, and nothing else is said",
+    show(product),
+    product.path.startsWith("/products/") &&
+      product.onHeading &&
+      product.ring &&
+      product.y === 0 &&
+      product.said.length === 0,
+  );
+  await step(
+    page,
+    "Tab",
+    "Goes on from the heading, not from the top of the page",
+    (f) => f.tag !== "body" && f.name !== "Skip to content",
+  );
+
+  await page.focus('header a[href="/collections/all"]');
+  const list = await follow(() => press(page, "Enter"));
+  record(
+    "Enter",
+    "A header link, which stays on the page: focus still goes to the new heading",
+    show(list),
+    list.path === "/collections/all" && list.onHeading && list.said.length === 0,
+  );
+
+  // Far enough down that the heading is out of view.
+  await focusCard(12);
+  const left = await page.evaluate(() => Math.round(scrollY));
+  await follow(() => press(page, "Enter"));
+  const back = await follow(() => page.evaluate(() => history.back()));
+  record(
+    "(Back)",
+    "Goes back to the same place in the list, and says the page's title once",
+    `left at ${left}px; ${show(back)}`,
+    left > 600 &&
+      Math.abs(back.y - left) <= 2 &&
+      back.said.length === 1 &&
+      back.said[0] === back.title,
+  );
+
+  // Back with the cart open: it's in the layout, so it would stay open over the other page.
+  await focusCard(0);
+  await follow(() => press(page, "Enter"));
+  await page.focus('[data-testid="cart-trigger"]');
+  await press(page, "Enter");
+  const opened = (await facts()).dialog;
+  const behind = await follow(() => page.evaluate(() => history.back()));
+  record(
+    "(Back)",
+    "Closes the cart, which would cover the other page",
+    `opened: ${opened}; open after Back: ${behind.dialog ?? "none"}`,
+    opened === "cart-drawer" && behind.dialog === null,
+  );
+
+  const clicked = await follow(() =>
+    page
+      .evaluate((s) => document.querySelector(s).scrollIntoView({ block: "center" }), CARD)
+      .then(() => page.click(CARD)),
+  );
+  record(
+    "(mouse)",
+    "A clicked link: focus goes to the heading, with no ring",
+    show(clicked),
+    clicked.onHeading && !clicked.ring,
+  );
+
+  // The shopper opens the cart while the next page is still loading.
+  await page.goto(`${BASE}/collections/all`, { waitUntil: "networkidle2" });
+  let release = () => {};
+  holdProduct = new Promise((resolve) => (release = resolve));
+  await focusCard(0);
+  await press(page, "Enter");
+  await page.focus('[data-testid="cart-trigger"]');
+  await press(page, "Enter");
+  const during = await follow(() => release());
+  const inside = await page.evaluate(() => Boolean(document.activeElement.closest("#cart-drawer")));
+  holdProduct = null;
+  record(
+    "(open dialog)",
+    "The page changes behind an open cart: focus stays in the cart, and the title is said once",
+    `${show(during)}; focus in the cart: ${inside}`,
+    during.dialog === "cart-drawer" &&
+      inside &&
+      during.said.length === 1 &&
+      during.said[0] === during.title,
+  );
+
+  // A page that can't load, then Try again.
+  await page.goto(`${BASE}/collections/all`, { waitUntil: "networkidle2" });
+  failProduct = true;
+  await focusCard(0);
+  const failed = await follow(() => press(page, "Enter"));
+  record(
+    "Enter",
+    "Forced failure (503): the error page takes focus",
+    `${show(failed)}; ${failed.heading}`,
+    failed.onMain,
+  );
+  failProduct = false;
+  await page.evaluate(() =>
+    [...document.querySelectorAll("main a")].find((a) => a.textContent === "Try again")?.focus(),
+  );
+  await press(page, "Enter");
+  await page
+    .waitForFunction(() => document.querySelector("[data-product-form]"), { timeout: 20_000 })
+    .catch(() => {});
+  await sleep(500);
+  const retried = { ...(await facts()), said: [] };
+  record(
+    "Enter",
+    "Try again works: focus goes to the page's heading",
+    show(retried),
+    retried.onHeading,
+  );
+  await page.close();
+
+  const dogs = await open("/collections/dogs", 1440);
+  const TILE = 'nav[aria-label$=" categories"] a:not([aria-current])';
+  const tile = await dogs.evaluate((s) => {
+    const link = document.querySelector(s);
+    link?.focus();
+    return link?.getAttribute("href") ?? null;
+  }, TILE);
+  if (!tile) {
+    record("-", "The Dogs page has a category row", "none", false);
+  } else {
+    const since = await now(dogs);
+    await press(dogs, "Enter");
+    await dogs
+      .waitForFunction((path) => location.pathname === path, { timeout: 20_000 }, tile)
+      .catch(() => {});
+    await sleep(ANNOUNCE_WAIT_MS);
+    const after = await dogs.evaluate(() => ({
+      href: document.activeElement?.getAttribute("href"),
+      title: document.title,
+    }));
+    const said = (await announcements(dogs, since)).map((a) => a.text);
+    record(
+      "Enter",
+      "A category tile stays on the page: focus stays on it, and the new page is announced once",
+      `focus: ${after.href}; said: ${JSON.stringify(said)}`,
+      after.href === tile && said.length === 1 && said[0] === after.title,
+    );
+  }
+  await dogs.close();
+}
+
 async function desktopMenu() {
   startScreen("Desktop menu (1440px)");
   const page = await open("/", 1440);
@@ -1474,6 +1684,7 @@ else {
   startScreen("Product page and cart drawer");
   record("-", "A product with two or more option values on /collections/all", "none found", false);
 }
+await pageChanges();
 await desktopMenu();
 await newsletter();
 await quickAddPhonesOnly();

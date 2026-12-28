@@ -51,9 +51,9 @@ export function noteRetry(): void {
 }
 
 /**
- * True once after Try again was pressed. The root layout calls it after each navigation: if the
- * retry worked, the error page and its focused link are gone, focus has fallen to <body>, and
- * the new page's main content should take it.
+ * True once after Try again was pressed. `usePageFocus` (`lib/page-focus.ts`) calls it after each
+ * navigation: if the retry worked, the error page and its focused link are gone, focus has fallen
+ * to <body>, and the new page's heading should take it.
  */
 export function takeRetryFocus(): boolean {
   const pressed = retryPressed;

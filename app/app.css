@@ -583,7 +583,8 @@ html {
 
 @layer base {
   /* Every focusable element gets a visible ring by default (2.4.7). Component utilities
-     can restyle it, but nothing removes it. Zero specificity so utilities win. */
+     can restyle it, but nothing removes it. Zero specificity so utilities win. The page's <h1>
+     takes focus after a link changes the page (lib/page-focus.ts); mouse and touch don't draw it. */
   :where(
     a[href],
     button,
@@ -591,6 +592,7 @@ html {
     select,
     textarea,
     summary,
+    h1,
     [tabindex]:not([tabindex="-1"])
   ):focus-visible {
     outline: 2px solid var(--color-accent);

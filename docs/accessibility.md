@@ -193,7 +193,7 @@ N/A means it doesn't apply to anything on the site today. Re-check when that cha
 | [2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html) | Animation from Interactions | AAA | Motion triggered by interaction can be turned off. | **House rule**. All motion uses `motion-safe:`; app.css has a reduced-motion safety net. |
 | [2.4.1](https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html) | Bypass Blocks | A | A way to skip repeated blocks. | "Skip to content" link before the header. |
 | [2.4.2](https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html) | Page Titled | A | Pages have descriptive titles. | Each route's `meta` sets a title ending in the shop name. |
-| [2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) | Focus Order | A | Focus order keeps meaning. | Focus goes into drawers when they open and back to the trigger when they close. |
+| [2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) | Focus Order | A | Focus order keeps meaning. | Focus goes into drawers when they open and back to the trigger when they close. A new page's heading takes it (5.15). |
 | [2.4.4](https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html) | Link Purpose (In Context) | A | Link text (with its context) says where it goes. | No "click here". Card links include the product name. |
 | [2.4.5](https://www.w3.org/WAI/WCAG22/Understanding/multiple-ways.html) | Multiple Ways | AA | More than one way to find a page. | Menu, search and collection pages. |
 | [2.4.6](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html) | Headings and Labels | AA | Headings and labels describe their topic or purpose. | One h1 per page; labelled form fields. |
@@ -420,6 +420,16 @@ If suggestions are a plain list of links below the field, keep them in the Tab o
 - `app/app.css` has a `prefers-reduced-motion` safety net that shortens any remaining animation, except on `::details-content`, which its selectors don't reach. The accordions (`.pw-disclosure`) gate their own.
 - Nothing essential depends on motion.
 
+### 5.15 Moving between pages (2.4.3, 4.1.3)
+
+Following a link swaps the page without a page load, so nothing tells a screen reader, and focus falls to `<body>` with the content that held it. `usePageFocus` (`lib/page-focus.ts`, called once in `root.tsx`) does one of these after each navigation:
+
+- **The new page's `<h1>` takes focus,** without scrolling. That says where the shopper is, and Tab goes on from there. Keyboard users see the usual ring; mouse and touch users don't.
+- **Focus stays put and `announce()` says the page's title** when moving it would get in the way: a dialog is open, Back returned to a place further down the page, or the link that was followed is still there (a category tile).
+- **Nothing,** on the first load, on the same page (filters, sort, a variant, Load more, a `#` link), on a product option that's another product (its own message says so), and on an error page (it takes focus itself). For search, other words are another page.
+
+Never do two of them: the page would be announced twice. Back also closes the cart, search or menu if one is open, because they would cover the page it goes to. Every page needs an `<h1>` inside `<main id="main-content">`.
+
 ## 6. How to test
 
 ### 6.1 Automated: `npm run a11y`
@@ -469,6 +479,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - a quantity change and a removal are announced from inside the dialog, and focus lands sensibly;
   - Escape returns focus to Add to cart;
   - a forced failure (the cart request answered with a 503 in the browser) keeps the drawer shut and focus on the button. It's shown in words under the button and announced from a region a screen reader can reach, and nothing says "added".
+- **Moving between pages:** after a product link, a header link, Back, a click, Try again on an error page and a category tile, focus is where 5.15 says and the page is announced once. Back keeps its place in the list and closes an open cart. If the cart was opened while the page loaded, focus stays in it.
 - **The desktop menu:**
   - tabbing onto a top-level link with a panel shows the panel;
   - ArrowDown enters the panel, Down and Up move within a column, Right moves across, and ArrowLeft and ArrowRight move between top-level links;

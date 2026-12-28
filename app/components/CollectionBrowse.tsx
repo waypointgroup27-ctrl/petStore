@@ -27,6 +27,7 @@ import { withListPosition } from "~/lib/list-position";
 import { loadMoreEndpoint, loadMoreFailureMessage, readLoadMorePage } from "~/lib/load-more";
 import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
+import { pageKey } from "~/lib/page-focus";
 import { handlePositions, moveHandle, priceScale, type PriceDraft } from "~/lib/price-range";
 
 import { CloseIcon, FilterIcon } from "./Icons";
@@ -832,7 +833,8 @@ export function ActiveFilterChips({
  * puts a message next to the button.
  *
  * One polite status says what changed, once: `resultsMessage` (the toolbar's count for the
- * loader's products) after a filter, sort or page change, or "N more products loaded".
+ * loader's products) after a filter or sort, or "N more products loaded". A new page is announced
+ * by `usePageFocus` instead.
  */
 export function useLoadMore(
   initialNodes: readonly ProductCardData[],
@@ -847,6 +849,8 @@ export function useLoadMore(
   const request = useRef<AbortController | null>(null);
   // The loader's products on screen. A new array means new results (a filter, sort or page change).
   const shownNodes = useRef(initialNodes);
+  const page = pageKey(useLocation());
+  const shownPage = useRef(page);
   // Set by loadMore: the index the next page starts at, and what had focus when it was asked for.
   const pendingFocus = useRef<{ index: number; from: Element | null } | null>(null);
 
@@ -859,15 +863,21 @@ export function useLoadMore(
     setNodes(initialNodes);
     setPageInfo(initialPageInfo);
     pendingFocus.current = null;
+    const samePage = shownPage.current === page;
+    shownPage.current = page;
     if (shownNodes.current !== initialNodes) {
       shownNodes.current = initialNodes;
+      if (!samePage) {
+        setAnnouncement("");
+        return;
+      }
       // Empty first, then say it on the next frame: a re-sort leaves the same "Showing N", and a
       // status region only speaks when its text changes.
       setAnnouncement("");
       const frame = requestAnimationFrame(() => setAnnouncement(resultsMessage));
       return () => cancelAnimationFrame(frame);
     }
-  }, [initialNodes, initialPageInfo, resultsMessage]);
+  }, [initialNodes, initialPageInfo, resultsMessage, page]);
 
   useEffect(() => () => request.current?.abort(), []);
 

@@ -105,10 +105,6 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
         <h3>Keyboards and screen readers</h3>
         <ul>
           <li>
-            <strong>Moving between pages.</strong> When you follow a link, screen readers may not
-            say that the page has changed, and your place on the page can be lost.
-          </li>
-          <li>
             <strong>Product links in the cart panel.</strong> The page changes, but the panel stays
             open on top of it. Press Escape to close it.
           </li>
