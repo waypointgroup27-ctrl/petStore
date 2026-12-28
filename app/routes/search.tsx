@@ -19,6 +19,7 @@ import {
 } from "~/components/CollectionBrowse";
 import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
 import { ProductCard, type ProductCardData } from "~/components/ProductCard";
+import { hasActiveFilters } from "~/lib/collection-page";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { loadSearchPage, type SearchPageData } from "~/lib/search";
 import { storefrontClientContext } from "~/lib/storefront";
@@ -161,7 +162,17 @@ function ProductGrid({ products }: { products: readonly ProductCardData[] }) {
   );
 }
 
-function NoResults({ term }: { term: string }) {
+function NoResults({ term, clearFiltersTo }: { term: string; clearFiltersTo: string | null }) {
+  if (clearFiltersTo) {
+    return (
+      <EmptyPanel
+        heading="No products match these filters"
+        actions={[{ to: clearFiltersTo, label: "Clear all filters", preventScrollReset: true }]}
+      >
+        Try removing a filter to see more results for “{term}”.
+      </EmptyPanel>
+    );
+  }
   return (
     <EmptyPanel heading={`No results for “${term}”`} actions={PET_ACTIONS}>
       Check the spelling, try a different word, or browse by pet.
@@ -186,7 +197,10 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
   const searchPath = `/search?q=${encodeURIComponent(loaderData.searchTerm)}`;
   const hiddenQuery = searchTermHiddenInput(loaderData.searchTerm);
 
-  if (nodes.length === 0) return <NoResults term={loaderData.searchTerm} />;
+  if (nodes.length === 0) {
+    const filtered = hasActiveFilters(loaderData.dataSearch);
+    return <NoResults term={loaderData.searchTerm} clearFiltersTo={filtered ? searchPath : null} />;
+  }
 
   return (
     <>

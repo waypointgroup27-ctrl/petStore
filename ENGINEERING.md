@@ -518,8 +518,7 @@ and delete its line here in that PR.
 - **§5:** inputs without a visible label:
   - the search input (`SearchDrawer.tsx`) and the product page's quantity field (`routes/product.tsx`): visually
     hidden labels;
-  - each cart line's quantity field (`CartDrawer.tsx`) and the price filter's Min and Max (`CollectionBrowse.tsx`):
-    `aria-label` only, plus a placeholder on the price fields;
+  - each cart line's quantity field (`CartDrawer.tsx`): `aria-label` only;
   - the colour swatch checkboxes (`CollectionBrowse.tsx`): the colour is shown, but its name only in a hover `title`.
 - **§6:** product photos get alt text in admin (all of them were done on 4 and 5 December 2026). A photo without it (a
   new import, or one a supplier sync replaced) falls back to the product title (`routes/product.tsx`); each slide is

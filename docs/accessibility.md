@@ -210,7 +210,7 @@ N/A means it doesn't apply to anything on the site today. Re-check when that cha
 | [2.5.4](https://www.w3.org/WAI/WCAG22/Understanding/motion-actuation.html) | Motion Actuation | A | Shake or tilt actions have alternatives and can be off. | N/A: none. |
 | [2.5.5](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html) | Target Size (Enhanced) | AAA | Pointer targets at least 44 × 44 CSS px (with exceptions). | **House rule**: every target, every breakpoint. See the target-size deep dive. |
 | [2.5.6](https://www.w3.org/WAI/WCAG22/Understanding/concurrent-input-mechanisms.html) | Concurrent Input Mechanisms | AAA | Don't block mouse, touch, keyboard or pen. | AAA. Never disable an input type. |
-| [2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) | Dragging Movements | AA | Anything done by dragging can also be done without dragging. | Carousels and scroll rows have buttons; the price filter uses number fields. |
+| [2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) | Dragging Movements | AA | Anything done by dragging can also be done without dragging. | Carousels and scroll rows have buttons; the price filter's slider has a Min and a Max field under it, and arrow keys move its handles. |
 | [2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) | Target Size (Minimum) | AA | Pointer targets at least 24 × 24 CSS px, or spaced so 24px circles don't overlap. | The legal floor. Our 44px house rule is stricter. |
 | [3.1.1](https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html) | Language of Page | A | The page language is set. | `<html lang>` from the storefront locale. |
 | [3.1.2](https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html) | Language of Parts | AA | Passages in another language are marked. | Mark any non-English copy with `lang`. |
@@ -456,6 +456,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - Escape returns focus to Menu;
   - every link is inside the nav.
 - **Search:** focus goes into the field; the suggestion count is announced from inside the dialog; Escape returns focus to the Search link.
+- **The price slider:** arrow keys move a handle and fill its box; the products update, focus stays on the handle and the new count is announced; Home clears the minimum.
 - **The product page and cart drawer:**
   - the selected option is `aria-current`;
   - choosing an option keeps focus on it and announces it;

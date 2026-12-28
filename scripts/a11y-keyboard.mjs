@@ -470,6 +470,44 @@ async function pressOutside() {
   await page.close();
 }
 
+/** The price filter's slider: arrow keys fill the Min box, then the products update and focus stays. */
+async function priceSlider() {
+  startScreen("Price slider (1440px)");
+  const page = await open("/collections/all", 1440);
+  const priceNow = () =>
+    page.evaluate(() => {
+      const box = document.querySelector('aside input[name="filter.v.price.gte"]');
+      const url = new URLSearchParams(location.search).get("filter.v.price.gte");
+      return `box ${box.value || "empty"}, URL ${url || "empty"}`;
+    });
+  await page.evaluate(() => document.querySelector('aside input[type="range"]')?.focus());
+  const since = await now(page);
+  await press(page, "ArrowRight");
+  await press(page, "ArrowRight");
+  await page
+    .waitForFunction(() => location.search.includes("filter.v.price.gte=2"), { timeout: 10_000 })
+    .catch(() => {});
+  await sleep(ANNOUNCE_WAIT_MS);
+  const picked = await priceNow();
+  record("ArrowRight ×2", "The minimum becomes 2", picked, picked === "box 2, URL 2");
+  const focus = await focusNow(page);
+  record("(focus)", "Stays on the handle", describe(focus), focus.name === "Minimum price");
+  const said = await announcements(page, since);
+  record(
+    "(status)",
+    "The new number of products is announced",
+    JSON.stringify(said.map((a) => a.text)),
+    said.some((a) => /product|Showing/.test(a.text)),
+  );
+  await press(page, "Home");
+  await page
+    .waitForFunction(() => !/price\.gte=\d/.test(location.search), { timeout: 10_000 })
+    .catch(() => {});
+  const cleared = await priceNow();
+  record("Home", "No minimum again", cleared, cleared === "box empty, URL empty");
+  await page.close();
+}
+
 async function bottomSheets() {
   startScreen("Filter and quick add sheets (390px)");
   const page = await open("/collections/all", 390);
@@ -1350,6 +1388,7 @@ await mobileMenu();
 await searchDrawer();
 await pressOutside();
 await bottomSheets();
+await priceSlider();
 await footerMenus();
 if (productPath) await productAndCart(productPath);
 else {

@@ -590,6 +590,104 @@ html {
   }
 }
 
+/* The price filter's slider: two range inputs on one track (`PriceRangeFacet`). Each input's thumb
+   is an invisible 2.75rem square, the target (2.5.5), and its wrapper paints the 1.5rem dot and the
+   focus ring under it. Only the thumbs take the pointer, so neither input blocks the other. */
+.price-slider {
+  --target: 2.75rem;
+  --dot: 1.5rem;
+  --run: calc(100% - var(--target));
+  --rail: var(--color-border-control);
+  --fill: var(--color-primary);
+  position: relative;
+  height: var(--target);
+  margin-block-end: 0.5rem;
+}
+
+.price-slider::before,
+.price-slider::after,
+.price-slider-handle::after {
+  position: absolute;
+  content: "";
+  forced-color-adjust: none;
+}
+
+.price-slider::before {
+  inset-block: calc(50% - 0.5px);
+  inset-inline: calc((var(--target) - var(--dot)) / 2);
+  background: var(--rail);
+}
+
+.price-slider::after {
+  inset-block: calc(50% - 0.125rem);
+  inset-inline-start: calc(var(--target) / 2 + var(--run) * var(--price-low));
+  width: calc(var(--run) * (var(--price-high) - var(--price-low)));
+  background: var(--fill);
+}
+
+.price-slider-handle {
+  position: absolute;
+  inset: 0;
+  z-index: 1; /* above the fill, which is painted after it */
+  pointer-events: none;
+}
+
+.price-slider-handle[data-on-top] {
+  z-index: 2;
+}
+
+.price-slider-handle::after {
+  inset-block-start: calc(50% - var(--dot) / 2);
+  inset-inline-start: calc((var(--target) - var(--dot)) / 2 + var(--run) * var(--at));
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+/* Round the handle in use, not the whole track, which both inputs share. */
+.price-slider-handle:has(input:focus-visible)::after {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.price-slider-handle input {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  outline: none;
+  appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+
+/* One rule per engine: a selector list with an unknown pseudo-element is dropped whole. */
+.price-slider-handle input::-webkit-slider-thumb {
+  width: var(--target);
+  height: var(--target);
+  appearance: none;
+  background: transparent;
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.price-slider-handle input::-moz-range-thumb {
+  width: var(--target);
+  height: var(--target);
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  pointer-events: auto;
+}
+
+@media (forced-colors: active) {
+  .price-slider {
+    --rail: CanvasText;
+    --fill: Highlight;
+    --color-accent: CanvasText;
+  }
+}
+
 /* Shopify's cookie banner swaps focus outlines for a pale blue shadow (about 1.5:1 on its white
    surface) and gives "Manage preferences" none at all, so give its controls the site ring.
    The ID outranks the stylesheet Shopify injects after ours. */

@@ -3,6 +3,7 @@ import type { ProductFilter as StorefrontApiProductFilter } from "@shopify/hydro
 
 import { PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
 import { missingRecordResponse } from "~/lib/missing-record";
+import { unpricedVariables, withFullPriceRange } from "~/lib/price-range";
 import type { CachedStorefrontClient } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 
@@ -17,6 +18,8 @@ export const SEARCH_QUERY = gql(
       $sortKey: SearchSortKeys
       $reverse: Boolean
       $productFilters: [ProductFilter!]
+      $priced: Boolean!
+      $filtersButPrice: [ProductFilter!]
     ) {
       shop {
         paymentSettings {
@@ -62,6 +65,23 @@ export const SEARCH_QUERY = gql(
           __typename
           ... on Product {
             ...ProductCard
+          }
+        }
+      }
+      # The price range before a price was picked, for the slider (lib/price-range.ts).
+      unpriced: search(
+        query: $term
+        types: [PRODUCT]
+        first: 1
+        productFilters: $filtersButPrice
+      ) @include(if: $priced) {
+        productFilters {
+          type
+          values {
+            id
+            label
+            count
+            input
           }
         }
       }
@@ -140,6 +160,7 @@ export async function loadSearchPage({
       browse.filters.length > 0 ? (browse.filters as StorefrontApiProductFilter[]) : undefined,
     sortKey,
     reverse: sortKey === "PRICE" ? browse.reverse || undefined : undefined,
+    ...unpricedVariables(browse.filters),
   };
 
   const { data, errors } = await storefrontClient.graphql(SEARCH_QUERY, {
@@ -158,7 +179,7 @@ export async function loadSearchPage({
     performed: true,
     searchTerm,
     products,
-    availableFilters: data.search.productFilters,
+    availableFilters: withFullPriceRange(data.search.productFilters, data.unpriced?.productFilters),
     pageInfo: data.search.pageInfo,
     currencyCode: data.shop.paymentSettings.currencyCode,
     totalCount: data.search.totalCount,

@@ -7,6 +7,7 @@ import { COLLECTION_PRODUCT_COUNT_LIMIT, countProbedProducts } from "~/lib/colle
 import { findCollectionFamily } from "~/lib/collection-family";
 import { MAIN_MENU_HANDLE } from "~/lib/menu";
 import { missingRecordResponse } from "~/lib/missing-record";
+import { unpricedVariables, withFullPriceRange } from "~/lib/price-range";
 import type { CachedStorefrontClient } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 
@@ -26,6 +27,8 @@ export const COLLECTION_QUERY = gql(
       $sortKey: ProductCollectionSortKeys
       $reverse: Boolean
       $filters: [ProductFilter!]
+      $priced: Boolean!
+      $filtersButPrice: [ProductFilter!]
     ) {
       shop {
         paymentSettings {
@@ -81,6 +84,18 @@ export const COLLECTION_QUERY = gql(
           }
           nodes {
             ...ProductCard
+          }
+        }
+        # The price range before a price was picked, for the slider (lib/price-range.ts).
+        unpriced: products(first: 1, filters: $filtersButPrice) @include(if: $priced) {
+          filters {
+            type
+            values {
+              id
+              label
+              count
+              input
+            }
           }
         }
       }
@@ -210,6 +225,7 @@ export async function loadCollectionPage({
       browse.filters.length > 0 ? (browse.filters as StorefrontApiProductFilter[]) : undefined,
     sortKey: browse.sortKey,
     reverse: browse.reverse || undefined,
+    ...unpricedVariables(browse.filters),
   };
 
   const [{ data, errors }, family] = await Promise.all([
@@ -224,7 +240,7 @@ export async function loadCollectionPage({
   return {
     collection: data.collection,
     products: listing.nodes,
-    availableFilters: listing.filters,
+    availableFilters: withFullPriceRange(listing.filters, data.collection.unpriced?.filters),
     pageInfo: listing.pageInfo,
     currencyCode: data.shop.paymentSettings.currencyCode,
     family,
