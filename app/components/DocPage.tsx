@@ -1,20 +1,31 @@
 // The layout for long-form pages: policies (Shopify admin › Settings › Policies) and pages
-// (Online Store › Pages), such as Accessibility. The title, then the body with an "On this
+// (Online Store › Pages), and the accessibility statement (routes/accessibility.tsx). The title, then the body with an "On this
 // page" list beside it when the body has enough <h2> headings.
+import type { ReactNode } from "react";
+
 import type { HeadingAnchor } from "~/lib/heading-anchors";
 
-/** A policy or page body, tidied and given heading ids by its loader. */
-export function DocPage({
-  title,
-  body,
-  headings,
-}: {
+type DocPageProps = {
   title: string;
-  /** Merchant HTML from Shopify admin, already through tidyMerchantHtml and addHeadingAnchors. */
-  body: string;
+  /** The body's <h2> headings, whose ids are in the body. */
   headings: readonly HeadingAnchor[];
-}) {
+} & (
+  | {
+      /** Merchant HTML from Shopify admin, already through tidyMerchantHtml and addHeadingAnchors. */
+      body: string;
+      children?: never;
+    }
+  | {
+      /** A body written in code. */
+      children: ReactNode;
+      body?: never;
+    }
+);
+
+/** A policy, page or statement: its title, its contents list and its body. */
+export function DocPage({ title, body, headings, children }: DocPageProps) {
   const hasContents = headings.length > 0;
+  const bodyClass = `richtext pw-prose text-on-surface max-w-[42rem] ${hasContents ? "" : "mx-auto"}`;
   return (
     <main className="flex-1" id="main-content" tabIndex={-1}>
       <article className="max-w-page px-margin mx-auto w-full pt-10 pb-20 md:pt-14 md:pb-28">
@@ -51,10 +62,11 @@ export function DocPage({
               </ul>
             </nav>
           ) : null}
-          <div
-            className={`richtext pw-prose text-on-surface max-w-[42rem] ${hasContents ? "" : "mx-auto"}`}
-            dangerouslySetInnerHTML={{ __html: body }}
-          />
+          {body === undefined ? (
+            <div className={bodyClass}>{children}</div>
+          ) : (
+            <div className={bodyClass} dangerouslySetInnerHTML={{ __html: body }} />
+          )}
         </div>
       </article>
     </main>
