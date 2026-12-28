@@ -92,6 +92,8 @@ The failures are what happens without them:
 
 For fluid type, write `clamp(<rem min>, <rem + vw>, <rem max>)` and keep the max at most 2.5 times the min (see 5.2 for why).
 
+**Form fields: at least 1rem (16px).** iOS Safari zooms the whole page in when a field under 16px takes focus, and leaves it zoomed in afterwards. `--input-font-size` in `app/app.css` sets this; don't put `text-sm` on a field. `npm run a11y` checks it.
+
 **Minimum text size (house rule): 0.75rem, which is 12px at the default font size.** This applies to every piece of visible text, including badges, captions, prices, legal lines, labels and the text in form fields. WCAG sets no minimum font size. We do, because most shoppers read on phones, and small text is the first thing people with low vision lose. Tailwind's smallest step, `text-xs`, is exactly 0.75rem, so never go below it with an arbitrary value. `npm run a11y` measures every visible text node and field (see 6.1). Text that is visually hidden for screen readers (`.sr-only`) is exempt.
 
 ### 2.4 Robustness tests every UI change must pass
@@ -208,7 +210,7 @@ N/A means it doesn't apply to anything on the site today. Re-check when that cha
 | [2.5.4](https://www.w3.org/WAI/WCAG22/Understanding/motion-actuation.html) | Motion Actuation | A | Shake or tilt actions have alternatives and can be off. | N/A: none. |
 | [2.5.5](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html) | Target Size (Enhanced) | AAA | Pointer targets at least 44 × 44 CSS px (with exceptions). | **House rule**: every target, every breakpoint. See the target-size deep dive. |
 | [2.5.6](https://www.w3.org/WAI/WCAG22/Understanding/concurrent-input-mechanisms.html) | Concurrent Input Mechanisms | AAA | Don't block mouse, touch, keyboard or pen. | AAA. Never disable an input type. |
-| [2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) | Dragging Movements | AA | Anything done by dragging can also be done without dragging. | Carousels and scroll rows have buttons; the price filter uses number fields. |
+| [2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) | Dragging Movements | AA | Anything done by dragging can also be done without dragging. | Carousels and scroll rows have buttons; the price filter's slider has a Min and a Max field under it, and arrow keys move its handles. |
 | [2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) | Target Size (Minimum) | AA | Pointer targets at least 24 × 24 CSS px, or spaced so 24px circles don't overlap. | The legal floor. Our 44px house rule is stricter. |
 | [3.1.1](https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html) | Language of Page | A | The page language is set. | `<html lang>` from the storefront locale. |
 | [3.1.2](https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html) | Language of Parts | AA | Passages in another language are marked. | Mark any non-English copy with `lang`. |
@@ -244,7 +246,7 @@ N/A means it doesn't apply to anything on the site today. Re-check when that cha
 ```tsx
 // Icon-only button: 48px box, 24px glyph, name on the button.
 <button type="button" aria-label="Close menu" className="inline-flex size-icon-target items-center justify-center">
-  <img src="/icons/icon-x.svg" alt="" aria-hidden="true" className="size-icon-glyph" />
+  <CloseIcon />
 </button>
 
 // Text links in a list: the row is the target, not the words.
@@ -264,7 +266,7 @@ N/A means it doesn't apply to anything on the site today. Re-check when that cha
 
 **The desktop menu needs room.** Each top-level item with a sub-menu has its own 48px disclosure button, so the full desktop menu starts at `xl` (80rem, 1280px at the default font size). Below that the header uses the menu button. At a larger default font size, `xl` moves up too, so the menu button takes over instead of the menu overflowing.
 
-**Text links with an underline** (`.pw-link-arrow` in `app/app.css`) are 44px boxes themselves, with the underline painted just under the text (a 1px background gradient), so it still hugs the words. An invisible `::after` that reaches outside the box was tried first and dropped: when links wrap onto two rows, the hit areas overlapped their neighbours.
+**Text links with an underline** (`.pw-text-link` in `app/app.css`) are 44px boxes themselves, with the underline painted just under the text (a 1px background gradient), so it still hugs the words. An invisible `::after` that reaches outside the box was tried first and dropped: when links wrap onto two rows, the hit areas overlapped their neighbours.
 
 **Don't:**
 
@@ -342,6 +344,7 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
 - **Use `<dialog>` with `showModal()`.** It gives the focus trap and `inert` background for free.
 - **On open,** focus moves into the dialog: the heading (with `tabIndex={-1}`) or the first control.
 - **Tab and Shift+Tab** wrap inside the dialog. **Escape** closes it.
+- **A press outside** closes it too. Spread `lightDismiss` (`lib/light-dismiss.ts`) onto the `<dialog>`. Don't use `closedby="any"`: Safari's engine closes the dialog, then sends the same tap to the page underneath, which can open the cart or follow a link. Don't put a click handler on the `<dialog>` either: NVDA says "clickable" when it opens. The Close button stays, for everyone who can't press outside.
 - **On close,** focus returns to the trigger.
 - **Name** the dialog with `aria-labelledby` pointing at its visible heading.
 - **Describe it, or keep its loose text in landmarks.**
@@ -350,7 +353,8 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
   - So the cart has `aria-describedby` pointing at a short visually hidden summary ("2 items, estimated total £78.00"). Its count badge is `aria-hidden`, because the summary says it.
   - The menu's Account link sits inside the menu's `<nav>`.
 - **Announce from inside it.** A modal dialog makes the rest of the page inert, and screen readers ignore live regions there. Use `announce()`, which writes to the dialog's own region (5.13).
-- **The close button** is a 48px icon button named "Close …".
+- **The close button** is a 48px icon button named "Close …". Keep it 0.5rem in from the dialog's edge: dialogs clip, and its focus ring needs 4px.
+- **Bottom sheets** (`BottomSheet.tsx`: filters, quick add) open with focus on the heading, so a tap doesn't draw a ring on the first control. Their bar can be dragged down to close or up for more height. It is also a button that changes the height, and Close closes, so nothing needs a drag (2.5.7). In windows under 30rem high the whole sheet scrolls, so its bar and footer can't squeeze out the content (1.4.10).
 
 ### 5.10 Navigation menus (WAI-ARIA APG: Disclosure)
 
@@ -379,7 +383,7 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
 
 - **Nothing auto-rotates without a pause control.** Rotation stops when anything inside receives focus.
 - **Previous and next are buttons** (48px). They don't move focus, so they can be pressed repeatedly.
-- **Swipe and drag always have a button alternative** (2.5.7).
+- **Swipe and drag always have a button alternative** (2.5.7). The exceptions on phones are the owner's choice: ENGINEERING.md §12.
 
 ### 5.12 Predictive search (APG: Combobox)
 
@@ -413,7 +417,7 @@ If suggestions are a plain list of links below the field, keep them in the Tab o
 ### 5.14 Motion (2.3.3, house rule)
 
 - Animate with Tailwind's `motion-safe:` variants.
-- `app/app.css` has a `prefers-reduced-motion` safety net that shortens any remaining animation.
+- `app/app.css` has a `prefers-reduced-motion` safety net that shortens any remaining animation, except on `::details-content`, which its selectors don't reach. The accordions (`.pw-disclosure`) gate their own.
 - Nothing essential depends on motion.
 
 ## 6. How to test
@@ -441,6 +445,9 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
 
 **`scripts/a11y-keyboard.mjs`** presses real keys through the flows a shopper uses. After every key it checks where focus is (element, accessible name, whether it's inside the open dialog). It also records every change to a live region, with where the region sits and where focus was. It checks:
 
+- **The filter and quick add sheets** (quick add's photo row is a tab stop when it has more than one photo): focus starts on the heading, the bar changes the height with Enter (also after a drag), Close's ring isn't cut off, the options work with the arrow keys, and Escape returns focus.
+- **Quick add is on phones only:** product cards show the button at 390px, and none at 768px or 1440px.
+- **The phone footer:** its link groups start closed and open and close from the keyboard.
 - **The phone menu:**
   - the skip link comes first, then Menu;
   - Enter opens the dialog with focus on Close;
@@ -449,6 +456,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - Escape returns focus to Menu;
   - every link is inside the nav.
 - **Search:** focus goes into the field; the suggestion count is announced from inside the dialog; Escape returns focus to the Search link.
+- **The price slider:** arrow keys move a handle and fill its box; the products update, focus stays on the handle and the new count is announced; Home clears the minimum. With the handles close together or at the same price, pressing each one takes hold of it, and it says its exact price.
 - **The product page and cart drawer:**
   - the selected option is `aria-current`;
   - choosing an option keeps focus on it and announces it;
@@ -474,6 +482,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   Every request to `/api/newsletter` is answered in the browser, so no sign-up reaches the server.
 - **The sort menu:** ArrowDown picks the next order, which applies, with focus kept on the select.
 - **Arrow keys in groups:** on the Dogs page's category row, Right and Left (wrapping) move between categories without leaving the page, and Shift+Tab still steps back one. On a product page, Right moves to the next value of an option without choosing it.
+- **Pressing outside:** the phone menu, search and cart close with a tap on the page beside them, level with the header's buttons and halfway down. The tap opens nothing else, stays on the page and returns focus to the opener. A tap inside leaves them open.
 - **Dialogs at 320px:** the menu, search and cart dialogs fit, with nothing scrolling sideways or sticking out.
 - **axe inside each open dialog:** WCAG 2.2 A/AA, best practice and Label in Name. Serious WCAG violations fail.
 - **Local only:** it refuses any URL except localhost, because it changes a cart.
@@ -590,7 +599,7 @@ The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` e
   - a summary reads "Dogs, button, collapsed", then "expanded";
   - typing reads "3 suggestions for <term>";
   - Escape returns focus to the opener.
-- **The desktop menu:** Escape from the panel reads "Dogs categories, button, collapsed".
+- **The desktop menu:** focus on the button opens the panel, so Enter reads "collapsed" and Enter again "expanded"; Tab reaches the panel's first link; Escape from the panel reads "Dogs categories, button, collapsed".
 - **The newsletter form:** an empty submit reads "Please enter your email address."; a failure and a success are each read once.
 
 **Quirks to look for:**

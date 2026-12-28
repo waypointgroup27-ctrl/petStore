@@ -19,6 +19,7 @@ import { CartDrawer } from "~/components/CartDrawer";
 import { LiveAnnouncer } from "~/components/LiveAnnouncer";
 import { Footer } from "~/components/Footer";
 import { Header } from "~/components/Header";
+import { QuickAddProvider } from "~/components/QuickAddSheet";
 import { SearchDrawer } from "~/components/SearchDrawer";
 import { StagingBanner } from "~/components/StagingNotices";
 import { useArrowGroups } from "~/lib/arrow-groups";
@@ -27,8 +28,10 @@ import { cartHandlers } from "~/lib/cart-handlers";
 import { useNonce } from "~/lib/csp";
 import { createRequestCustomerAccount, customerAccountContext } from "~/lib/customer-account";
 import { envContext, isStaging } from "~/lib/env";
+import { listenForLightDismiss } from "~/lib/light-dismiss";
 import { predictiveSearchHandlers } from "~/lib/predictive-search-handlers";
 import { loadRootLayout } from "~/lib/root-layout";
+import { buildSearchTiles, loadSearchTiles } from "~/lib/search-tiles";
 import { ROUTE_ERROR_COPY, routeErrorKind, takeRetryFocus, useOnline } from "~/lib/route-error";
 import { routeTemplates } from "~/lib/route-templates";
 import { createEphemeralSessionManager } from "~/lib/session";
@@ -100,9 +103,10 @@ export const middleware: Route.MiddlewareFunction[] = [
 export async function loader({ context, request }: Route.LoaderArgs) {
   const env = context.get(envContext);
   const storefrontClient = context.get(storefrontClientContext);
-  const [cartResult, layout] = await Promise.all([
+  const [cartResult, layout, searchTiles] = await Promise.all([
     cartHandlers.get({ storefrontClient, request }),
     loadRootLayout(storefrontClient),
+    loadSearchTiles(storefrontClient),
   ]);
 
   return {
@@ -111,6 +115,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     shopIdentity: resolveShopIdentity(env, layout.shopId),
     currency: layout.currency,
     menus: layout.menus,
+    searchTiles: buildSearchTiles(layout.menus.main, searchTiles),
     policies: layout.policies,
     locale: storefrontClient.locale,
     staging: isStaging(env),
@@ -177,6 +182,7 @@ export function Layout({ children }: { children: ReactNode }) {
 export default function App({ loaderData }: Route.ComponentProps) {
   const location = useLocation();
   useArrowGroups();
+  useEffect(() => listenForLightDismiss(document), []);
   // A Try again that worked replaces the error page, and its focused link, with the page.
   useEffect(() => {
     if (takeRetryFocus() && document.activeElement === document.body) {
@@ -188,16 +194,18 @@ export default function App({ loaderData }: Route.ComponentProps) {
     <CartProvider initialData={loaderData.cartData}>
       <PageViewedTracker />
       <CartAnalyticsTracker />
-      <AnnouncementBar />
-      <Header shopInfo={loaderData.shopInfo} menu={loaderData.menus.main} />
-      <Outlet />
-      <Footer
-        shopInfo={loaderData.shopInfo}
-        menus={loaderData.menus}
-        policies={loaderData.policies}
-      />
-      <CartDrawer />
-      <SearchDrawer />
+      <QuickAddProvider>
+        <AnnouncementBar />
+        <Header shopInfo={loaderData.shopInfo} menu={loaderData.menus.main} />
+        <Outlet />
+        <Footer
+          shopInfo={loaderData.shopInfo}
+          menus={loaderData.menus}
+          policies={loaderData.policies}
+        />
+        <CartDrawer />
+        <SearchDrawer />
+      </QuickAddProvider>
       {/* The page's live region for `announce` (lib/live-announcer.ts), used when no dialog is open. */}
       <LiveAnnouncer />
     </CartProvider>

@@ -79,6 +79,38 @@ export function normalizeMenu(
   }));
 }
 
+/** Where "New Arrivals" goes: the `new-trending` collection, newest first (tag: `new-trending`). */
+export const NEW_ARRIVALS_PATH = "/collections/new-trending";
+
+const ABOUT_PATH = "/pages/about";
+
+/**
+ * Adds "New Arrivals" to the main menu, just before About (last when About isn't there). Left
+ * alone when the menu is empty, or when admin already has a top-level link to the collection, so
+ * adding it there takes over from this one.
+ */
+export function withNewArrivals(menu: readonly NavItem[]): NavItem[] {
+  if (menu.length === 0 || menu.some((item) => item.to === NEW_ARRIVALS_PATH)) return [...menu];
+  const newArrivals: NavItem = {
+    id: "new-arrivals",
+    title: "New Arrivals",
+    to: NEW_ARRIVALS_PATH,
+    external: false,
+    items: [],
+  };
+  const about = menu.findIndex((item) => item.to === ABOUT_PATH);
+  const at = about < 0 ? menu.length : about;
+  return [...menu.slice(0, at), newArrivals, ...menu.slice(at)];
+}
+
+/** The main menu's collections, without Shop All: the shortcuts the search panel offers. */
+export function menuShortcuts(menu: readonly NavItem[]): NavItem[] {
+  return menu.filter(
+    (item) =>
+      !item.external && item.to.startsWith("/collections/") && item.to !== "/collections/all",
+  );
+}
+
 /**
  * Finds where a path sits in the main menu: the top-level item that owns it (itself
  * or as a child), and whether the path is that top-level item. Used for collection

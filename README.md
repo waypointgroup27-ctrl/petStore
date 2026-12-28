@@ -28,13 +28,15 @@ To use a demo catalog instead of the real store, set `MOCK_SHOP=1` in `.env`.
 
 | What | Where |
 | --- | --- |
-| Homepage hero, "shop by need" tiles, the edit, dog and cat tiles, brand statement | Content › Metaobjects › **PAWVEN homepage** (entry `home`); "shop by need" tiles are **PAWVEN collection tile** entries; the big dog and cat tiles are the hero's panel 1 and panel 2 (photo, label, collection) |
-| Header mega menu | Content › Menus › `pawven-main-menu` (nested items become dropdown columns and collection sub-category pills) |
+| Homepage hero, "shop by pet" tiles, "shop by need" tiles, brand statement | Content › Metaobjects › **PAWVEN homepage** (entry `home`); "shop by need" tiles are **PAWVEN collection tile** entries; "Shop by pet" is two big dog and cat tiles with the label and collection of the hero's panel 1 and panel 2. Their photos are stand-ins in the code for now (`app/lib/placeholder-photos.ts`); the panels' own photos show on the About page. The *Edit* fields are no longer read. The band of three claims under the hero is in code (`app/components/TrustBar.tsx`) |
+| Header mega menu | Content › Menus › `pawven-main-menu` (nested items become dropdown columns and collection sub-category pills). "New Arrivals" is added in code just before About (`withNewArrivals` in `app/lib/menu.ts`) and links to the `new-trending` collection; a top-level link to that collection in the admin menu replaces it |
 | Dogs and Cats "What does your dog need?" page | The page is the product list itself, with Filter and Sort. The line under the heading is the collection's description; the photo beside it (from 48rem) is the collection's image. The category buttons are the collections listed under Dogs or Cats in `pawven-main-menu`, in menu order, with their product counts; collections with no products are hidden. Each button's photo is the collection's image, else its first product's. Sub-collection pages (e.g. Dog beds) use the same layout without photos. "Before you buy" under the products lists `pawven-footer-help` |
+| Search panel photo tiles (before typing) | The collections in `pawven-main-menu`, then the homepage's "shop by need" tiles (title, photo, collection), then Feeding (`feeding-stations`). New Arrivals and Feeding use the collection's image, else a product's photo; Dogs and Cats use the stand-ins in `app/lib/placeholder-photos.ts`. Any other collection added to the menu shows without a photo unless it's also a "shop by need" tile. Needs with no products are hidden. Built in `app/lib/search-tiles.ts`; an edit takes up to an hour to show |
+| Filters on collection and search pages | Availability and Price come from Shopify by default. Any other filter (size, brand, colour) is added in the **Search & Discovery** app › Filters, and then shows here without a code change. Filters it hasn't been given are ignored by the Storefront API |
 | Footer links | Menus `pawven-footer-shop` and `pawven-footer-help`. "Accessibility" is added to the Help list in code (`components/Footer.tsx`) |
 | Accessibility statement | In code, not admin: `routes/accessibility.tsx` (`/pages/accessibility`). Update it in the same PR as anything that makes a line of it untrue |
 | Product descriptor, summary, key benefits, specs, FAQs | Product metafields in the `pawven` namespace (FAQs are **Product FAQ** metaobjects) |
-| About page, policies | Online Store › Pages (`/pages/:handle`) and Settings › Policies (`/policies/:handle`). The About page (handle `about`) is laid out with photos: its first paragraph is the intro and each heading starts a section. Its photos come from the homepage entry (statement and "shop by need" tile photos), and it ends with the homepage's dog and cat tiles |
+| About page, policies | Online Store › Pages (`/pages/:handle`) and Settings › Policies (`/policies/:handle`). The About page (handle `about`) is laid out with photos: its first paragraph is the intro and each heading starts a section. Its photos come from the homepage entry (statement and "shop by need" tile photos), and it ends with the same dog and cat tiles, using the panels' own photos |
 
 The storefront caches what it reads from Shopify, so an admin edit takes a moment to show: seconds for products, collections and the homepage, about a minute for pages, and up to an hour for menus, policies and shop settings ([ENGINEERING.md](ENGINEERING.md) §9).
 
@@ -46,7 +48,7 @@ The site has one design, set in code rather than in admin:
 
 - **Colours:** the clay palette, in the "Skye & Yogi brand layer" in `app/app.css` (body text 7:1+, secondary text 4.5:1+, control borders and focus rings 3:1+). Radius is 2px.
 - **Type:** DM Sans for headings and Figtree for body text, self-hosted through `@fontsource-variable` (imported at the top of `app/app.css`).
-- **Logo:** the wordmark (`app/components/Logo.tsx`) is an SVG path in Plus Jakarta Sans, outlined by `brand/skye-and-yogi/build-wordmarks.mjs` in the WaypointGroup repo, so it never waits for a web font.
+- **Logo:** `app/components/Logo.tsx` shows the brand SVG files in `public/brand`, unchanged copies of `brand/skye-and-yogi/skye-and-yogi-logo-colour.svg` and `-white.svg` in the WaypointGroup repo: colour on cream, white in the footer.
 - **Homepage hero:** Full-bleed. One photo fills the first screen, with the headline, intro and two buttons over a dark wash at the bottom: the first panel's label ("Shop dogs") as the primary button and the second's ("Shop cats") as the secondary, outlined one. The photo is *Hero: image* from the homepage metaobject, else the first panel's photo. With no photo at all, the homepage shows the headline on a tinted panel.
 
 The *PAWVEN design settings* metaobject in admin is no longer read and can be deleted.
@@ -98,7 +100,7 @@ analytics, and a consent banner wired up.
   `/account/refresh`, and `/account/logout` handlers, backed by a signed cookie
   session (`app/lib/session.ts`). Needs a real store, `SHOP_ID`,
   `PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID`, `SESSION_SECRET`, and HTTPS.
-- The design tokens in `app/tokens.css` and SVG icons in `public/icons/`.
+- The design tokens in `app/tokens.css` and the icons in `app/components/Icons.tsx` (a few small ones are still files in `public/icons/`).
 
 ## Run it
 

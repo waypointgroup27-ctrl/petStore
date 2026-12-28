@@ -7,6 +7,7 @@ import { CollectionProvider } from "@shopify/hydrogen/react";
 import { useEffect } from "react";
 import { Link, useLocation, useNavigate, useNavigation, useSearchParams } from "react-router";
 
+import { CloseIcon, SearchIcon } from "~/components/Icons";
 import {
   ActiveFilterChips,
   FacetForm,
@@ -18,6 +19,7 @@ import {
 } from "~/components/CollectionBrowse";
 import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
 import { ProductCard, type ProductCardData } from "~/components/ProductCard";
+import { hasActiveFilters } from "~/lib/collection-page";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { loadSearchPage, type SearchPageData } from "~/lib/search";
 import { storefrontClientContext } from "~/lib/storefront";
@@ -106,7 +108,7 @@ function SearchHeader({ term }: { term: string }) {
               className="text-on-surface-secondary pointer-events-none absolute start-3 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center"
               aria-hidden="true"
             >
-              <img src="/icons/icon-search.svg" alt="" className="size-5" />
+              <SearchIcon className="size-5" />
             </span>
             <input
               key={term}
@@ -121,7 +123,7 @@ function SearchHeader({ term }: { term: string }) {
                 aria-label="Clear search"
                 className="text-on-surface-secondary hover:text-on-surface absolute end-0 top-1/2 inline-flex size-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm motion-safe:transition-[color,background-color]"
               >
-                <img src="/icons/icon-x.svg" alt="" className="size-5" aria-hidden="true" />
+                <CloseIcon className="size-5" />
               </Link>
             ) : null}
           </div>
@@ -185,7 +187,10 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
   const searchPath = `/search?q=${encodeURIComponent(loaderData.searchTerm)}`;
   const hiddenQuery = searchTermHiddenInput(loaderData.searchTerm);
 
-  if (nodes.length === 0) return <NoResults term={loaderData.searchTerm} />;
+  // Filtered down to nothing, the filters stay: one of them is what the shopper is changing.
+  if (nodes.length === 0 && !hasActiveFilters(loaderData.dataSearch)) {
+    return <NoResults term={loaderData.searchTerm} />;
+  }
 
   return (
     <>
@@ -217,7 +222,16 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
             aria-busy={isUpdating}
             className={`motion-safe:transition-opacity motion-safe:duration-150 ${isUpdating ? "opacity-60" : "opacity-100"}`}
           >
-            <ProductGrid products={nodes} />
+            {nodes.length > 0 ? (
+              <ProductGrid products={nodes} />
+            ) : (
+              <EmptyPanel
+                heading="No products match these filters"
+                actions={[{ to: searchPath, label: "Clear all filters", preventScrollReset: true }]}
+              >
+                Try removing a filter to see more results for “{loaderData.searchTerm}”.
+              </EmptyPanel>
+            )}
           </div>
           <LoadMore
             basePath="/search"

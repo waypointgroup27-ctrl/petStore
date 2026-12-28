@@ -10,15 +10,27 @@ import {
   type ProductFilter,
 } from "@shopify/hydrogen";
 import { useCollection, useCollectionForm } from "@shopify/hydrogen/react";
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { Link, useLocation } from "react-router";
 
 import { loadedMoreMessage } from "~/lib/announcements";
+import { closeDialog } from "~/lib/cart-drawer";
 import { withListPosition } from "~/lib/list-position";
 import { loadMoreEndpoint, loadMoreFailureMessage, readLoadMorePage } from "~/lib/load-more";
 import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
+import { handlePositions, moveHandle, priceScale, type PriceDraft } from "~/lib/price-range";
 
+import { CloseIcon, FilterIcon } from "./Icons";
+import { BottomSheet } from "./BottomSheet";
 import { ListPosition } from "./ListPosition";
 import type { ProductCardData } from "./ProductCard";
 
@@ -88,12 +100,6 @@ function openDialogFallback(id: string): void {
   if (supportsDialogCommands() || typeof document === "undefined") return;
   const dialog = document.getElementById(id);
   if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
-}
-
-function closeDialog(id: string): void {
-  if (typeof document === "undefined") return;
-  const dialog = document.getElementById(id);
-  if (dialog instanceof HTMLDialogElement) dialog.close();
 }
 
 function requestFormSubmit(event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
@@ -230,8 +236,8 @@ function FacetGroup({
   const labelId = useId();
 
   return (
-    <details className="group block" open>
-      <summary className="marker-hidden text-on-surface flex w-full cursor-pointer items-center justify-between py-4 text-sm font-medium motion-safe:transition-[color,background-color,scale] motion-safe:active:scale-[0.97]">
+    <details className="pw-disclosure group block" open>
+      <summary className="text-on-surface flex w-full cursor-pointer items-center justify-between py-4 text-sm font-medium motion-safe:transition-[color,background-color,scale] motion-safe:active:scale-[0.97]">
         <span className="inline-flex items-center gap-1.5" aria-hidden="true">
           <span id={labelId} aria-hidden="true">
             {filter.label}
@@ -249,14 +255,16 @@ function FacetGroup({
           {selectedCount > 0 ? `${filter.label}, ${selectedCount} selected` : filter.label}
         </span>
         <span
-          className="inline-flex size-4 shrink-0 items-center justify-center group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-200"
+          className="inline-flex size-4 shrink-0 items-center justify-center group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-(--disclosure-duration) motion-safe:ease-ui"
           aria-hidden="true"
         >
           <img src="/icons/icon-chevron-down.svg" alt="" className="size-4" />
         </span>
       </summary>
-      <div className="pb-4">
-        <FacetBody filter={filter} state={state} labelId={labelId} currencyCode={currencyCode} />
+      <div>
+        <div className="pb-4">
+          <FacetBody filter={filter} state={state} labelId={labelId} currencyCode={currencyCode} />
+        </div>
       </div>
     </details>
   );
@@ -333,116 +341,164 @@ function ListFacet({
   );
 }
 
+/** What the URL's price limits put in the boxes. */
+function draftFromPrice(price: ReturnType<typeof priceFilter>): PriceDraft {
+  return { min: String(price?.min ?? ""), max: String(price?.max ?? "") };
+}
+
+/**
+ * A slider with a handle at each end, and a Min and Max box under it for an exact price. The
+ * boxes are what the form sends; the slider only fills them in, so nothing needs a drag (2.5.7)
+ * and the filter still works without JavaScript, where the slider is hidden.
+ */
 function PriceRangeFacet({
+  filter,
   state,
+  labelId,
   currencyCode,
 }: {
+  filter: BrowseFilter;
   state: CollectionState;
+  labelId: string;
   currencyCode: string;
 }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const minInput = useRef<HTMLInputElement>(null);
-  const maxInput = useRef<HTMLInputElement>(null);
+  const group = useRef<HTMLFieldSetElement>(null);
   const idPrefix = useId();
-  const minId = `${idPrefix}-price-gte`;
-  const maxId = `${idPrefix}-price-lte`;
   const activePrice = priceFilter(state);
-  const min = activePrice?.min ?? "";
-  const max = activePrice?.max ?? "";
+  const applied = draftFromPrice(activePrice);
+  const [draft, setDraft] = useState(applied);
+  const [lastApplied, setLastApplied] = useState(applied);
+  const scale = priceScale(filter);
   const currencySymbol = formatMoney(
     { amount: "0", currencyCode },
     { locale: DEFAULT_MONEY_LOCALE },
   ).currencyNarrowSymbol;
 
-  useEffect(() => {
-    for (const [input, value] of [
-      [minInput.current, min],
-      [maxInput.current, max],
-    ] as const) {
-      if (!input) continue;
-      const matches =
-        value === "" ? input.value === "" : input.value !== "" && Number(input.value) === value;
-      if (!matches) {
-        if (timer.current) clearTimeout(timer.current);
-        timer.current = null;
-        input.value = String(value);
-      }
-    }
-  }, [min, max]);
+  // The URL changed (a filter applied, a chip removed): show its price, unless the box already
+  // says the same amount another way ("50." or "50.0" while typing).
+  if (applied.min !== lastApplied.min || applied.max !== lastApplied.max) {
+    setLastApplied(applied);
+    setDraft({
+      min: sameAmount(draft.min, applied.min) ? draft.min : applied.min,
+      max: sameAmount(draft.max, applied.max) ? draft.max : applied.max,
+    });
+  }
+
+  const cancelSubmit = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
+
+  const submitSoon = useCallback(() => {
+    cancelSubmit();
+    timer.current = setTimeout(() => group.current?.form?.requestSubmit(), 350);
+  }, [cancelSubmit]);
+
+  // Also when the filter goes away.
+  useEffect(() => cancelSubmit, [applied.min, applied.max, cancelSubmit]);
 
   useEffect(() => {
     function restoreHistoryPrice() {
       // Cancel the draft before the history loader settles, even when the price is unchanged.
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = null;
+      cancelSubmit();
       const { filters } = parseCollectionParams(new URLSearchParams(window.location.search));
-      const price = filters.find((filter) => filter.price != null)?.price;
-      if (minInput.current) minInput.current.value = String(price?.min ?? "");
-      if (maxInput.current) maxInput.current.value = String(price?.max ?? "");
+      setDraft(draftFromPrice(filters.find((active) => active.price != null)?.price));
     }
 
     window.addEventListener("popstate", restoreHistoryPrice);
-    return () => {
-      window.removeEventListener("popstate", restoreHistoryPrice);
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, []);
+    return () => window.removeEventListener("popstate", restoreHistoryPrice);
+  }, [cancelSubmit]);
 
-  function submitAfterTyping(event: React.ChangeEvent<HTMLInputElement>) {
-    if (timer.current) clearTimeout(timer.current);
-    const form = event.currentTarget.form;
-    timer.current = setTimeout(() => form?.requestSubmit(), 350);
-  }
+  // React's onChange runs all through a drag. The browser's own `change` event runs once the
+  // handle is let go, or after each arrow key, so the products don't reload under a moving thumb.
+  useEffect(() => {
+    const element = group.current;
+    function onSettled(event: Event) {
+      if (event.target instanceof HTMLInputElement && event.target.type === "range") submitSoon();
+    }
+    element?.addEventListener("change", onSettled);
+    return () => element?.removeEventListener("change", onSettled);
+  }, [submitSoon]);
+
+  const handles = scale && handlePositions(draft, scale.ceiling);
 
   return (
-    <div className="min-w-0 pt-2">
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-        <label
-          htmlFor={minId}
-          className="border-border-control rounded-input bg-surface has-[input:focus-visible]:outline-interactive flex min-h-11 min-w-0 items-center gap-1 border px-2 py-2 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2"
+    <fieldset ref={group} className="m-0 min-w-0 border-0 p-0 pt-2" aria-labelledby={labelId}>
+      {scale && handles ? (
+        <div
+          className="price-slider noscript:hidden"
+          style={
+            {
+              "--price-low": handles.low / scale.ceiling,
+              "--price-high": handles.high / scale.ceiling,
+            } as CSSProperties
+          }
         >
-          <span className="text-on-surface-secondary shrink-0 text-sm" aria-hidden="true">
-            {currencySymbol}
-          </span>
-          <input
-            type="number"
-            ref={minInput}
-            id={minId}
-            aria-label={`Minimum price in ${currencyCode}`}
-            name={PRICE_MIN_PARAM}
-            min="0"
-            step="any"
-            placeholder="Min"
-            defaultValue={min}
-            className="bg-surface text-on-surface w-full min-w-0 flex-1 rounded-none border-0 p-0 text-sm focus-visible:outline-none"
-            onChange={submitAfterTyping}
-          />
-        </label>
-        <span className="text-on-surface-secondary text-center text-sm">to</span>
-        <label
-          htmlFor={maxId}
-          className="border-border-control rounded-input bg-surface has-[input:focus-visible]:outline-interactive flex min-h-11 min-w-0 items-center gap-1 border px-2 py-2 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2"
-        >
-          <span className="text-on-surface-secondary shrink-0 text-sm" aria-hidden="true">
-            {currencySymbol}
-          </span>
-          <input
-            type="number"
-            ref={maxInput}
-            id={maxId}
-            aria-label={`Maximum price in ${currencyCode}`}
-            name={PRICE_MAX_PARAM}
-            min="0"
-            step="any"
-            placeholder="Max"
-            defaultValue={max}
-            className="bg-surface text-on-surface w-full min-w-0 flex-1 rounded-none border-0 p-0 text-sm focus-visible:outline-none"
-            onChange={submitAfterTyping}
-          />
-        </label>
+          {(["min", "max"] as const).map((handle) => {
+            const value = handle === "min" ? handles.low : handles.high;
+            return (
+              <span
+                key={handle}
+                className="price-slider-handle"
+                style={{ "--at": value / scale.ceiling } as CSSProperties}
+              >
+                <input
+                  type="range"
+                  min={0}
+                  max={scale.ceiling}
+                  step={1}
+                  value={Math.round(value)}
+                  aria-label={handle === "min" ? "Minimum price" : "Maximum price"}
+                  aria-valuetext={`${currencySymbol}${Number.isInteger(value) ? value : value.toFixed(2)}`}
+                  onChange={(event) => {
+                    cancelSubmit();
+                    setDraft(moveHandle(draft, handle, event.currentTarget.valueAsNumber, scale));
+                  }}
+                />
+              </span>
+            );
+          })}
+        </div>
+      ) : null}
+      <div className="grid min-w-0 grid-cols-2 gap-3">
+        {(["min", "max"] as const).map((bound) => {
+          const id = `${idPrefix}-${bound}`;
+          return (
+            <div key={bound} className="min-w-0">
+              <label htmlFor={id} className="text-on-surface-secondary mb-1 block text-sm">
+                {bound === "min" ? "Min" : "Max"}
+                <span className="sr-only"> price in {currencyCode}</span>
+              </label>
+              <span className="border-border-control rounded-input bg-surface has-[input:focus-visible]:outline-interactive flex min-h-11 min-w-0 items-center gap-1 border px-2 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2">
+                <span className="text-on-surface-secondary shrink-0 text-sm" aria-hidden="true">
+                  {currencySymbol}
+                </span>
+                <input
+                  type="number"
+                  id={id}
+                  name={bound === "min" ? PRICE_MIN_PARAM : PRICE_MAX_PARAM}
+                  min="0"
+                  step="any"
+                  placeholder={bound === "min" ? "0" : (scale?.ceiling.toString() ?? "")}
+                  value={draft[bound]}
+                  className="bg-surface text-on-surface min-h-11 w-full min-w-0 flex-1 rounded-none border-0 p-0 text-base focus-visible:outline-none"
+                  onChange={(event) => {
+                    setDraft({ ...draft, [bound]: event.currentTarget.value });
+                    submitSoon();
+                  }}
+                />
+              </span>
+            </div>
+          );
+        })}
       </div>
-    </div>
+    </fieldset>
   );
+}
+
+function sameAmount(typed: string, applied: string): boolean {
+  return typed === "" || applied === "" ? typed === applied : Number(typed) === Number(applied);
 }
 
 function ColorSwatchFacet({
@@ -523,7 +579,14 @@ function FacetBody({
   currencyCode: string;
 }) {
   if (filter.type === "PRICE_RANGE")
-    return <PriceRangeFacet state={state} currencyCode={currencyCode} />;
+    return (
+      <PriceRangeFacet
+        filter={filter}
+        state={state}
+        labelId={labelId}
+        currencyCode={currencyCode}
+      />
+    );
   if (isSwatchFilter(filter))
     return <ColorSwatchFacet filter={filter} state={state} labelId={labelId} />;
   return <ListFacet filter={filter} state={state} labelId={labelId} />;
@@ -585,7 +648,7 @@ export function Toolbar({
             className="inline-flex size-5 shrink-0 items-center justify-center"
             aria-hidden="true"
           >
-            <img src="/icons/icon-filter.svg" alt="" className="size-5" />
+            <FilterIcon className="size-5" />
           </span>
           Filter
           {activeCount > 0 ? (
@@ -697,50 +760,31 @@ export function FilterDrawer({
   resultsLabel?: string;
 }) {
   return (
-    <dialog
+    <BottomSheet
       id={id}
-      className="drawer-bottom bg-surface text-on-surface"
-      aria-labelledby="filter-drawer-title"
-      closedby="any"
-    >
-      <div className="flex max-h-[inherit] flex-col">
-        <div className="flex shrink-0 items-center py-2 ps-4">
-          <h2 id="filter-drawer-title" className="text-on-surface flex-1 text-lg font-medium">
-            Filter
-          </h2>
-          <button
-            type="button"
-            commandfor={id}
-            command="close"
-            className="button-icon focus-visible:outline-accent inline-flex size-icon-target cursor-pointer items-center justify-center rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
-            aria-label="Close"
-            onClick={() => closeDialog(id)}
-          >
-            <img src="/icons/icon-x.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          <FacetForm
-            availableFilters={availableFilters}
-            currencyCode={currencyCode}
-            extraHiddenInputs={extraHiddenInputs}
-          />
-        </div>
-        {resultsLabel ? (
-          <div className="border-border shrink-0 border-t p-4">
+      title="Filter"
+      footer={
+        resultsLabel ? (
+          <div className="flex justify-center">
             <button
               type="button"
               commandfor={id}
               command="close"
-              className="button-primary rounded-button focus-visible:outline-accent min-h-12 w-full cursor-pointer px-4 text-[0.9375rem] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="button-primary rounded-button focus-visible:outline-accent min-h-12 cursor-pointer px-7 py-2 text-[0.9375rem] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
               onClick={() => closeDialog(id)}
             >
               {resultsLabel}
             </button>
           </div>
-        ) : null}
-      </div>
-    </dialog>
+        ) : undefined
+      }
+    >
+      <FacetForm
+        availableFilters={availableFilters}
+        currencyCode={currencyCode}
+        extraHiddenInputs={extraHiddenInputs}
+      />
+    </BottomSheet>
   );
 }
 
@@ -783,7 +827,7 @@ export function ActiveFilterChips({
               className="inline-flex size-4 shrink-0 items-center justify-center"
               aria-hidden="true"
             >
-              <img src="/icons/icon-x.svg" alt="" className="size-4" />
+              <CloseIcon className="size-4" />
             </span>
           </Link>
         );
@@ -886,7 +930,7 @@ export function useLoadMore(
     const focused = document.activeElement;
     if (focused && focused !== document.body && focused !== pending.from) return;
     const firstNew = document.getElementById("product-grid")?.children[pending.index];
-    firstNew?.querySelector<HTMLElement>("a[href]:not([tabindex='-1'])")?.focus();
+    firstNew?.querySelector<HTMLElement>("a.card-link")?.focus();
   }, [nodes]);
 
   return { nodes, pageInfo, announcement, failure, isLoading, loadMore };

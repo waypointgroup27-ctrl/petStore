@@ -7,7 +7,7 @@ import { CART_DRAWER_ID, SEARCH_DRAWER_ID, openDialogFromLinkClick } from "~/lib
 import type { NavItem } from "~/lib/menu";
 import type { StorefrontShop } from "~/lib/storefront-shop";
 
-import { ArrowIcon } from "./Icons";
+import { ArrowIcon, BagIcon, SearchIcon, UserIcon } from "./Icons";
 import { ListPosition } from "./ListPosition";
 import { Wordmark } from "./Logo";
 import { MobileNav, MobileNavTrigger } from "./MobileNav";
@@ -30,9 +30,9 @@ function NavLinkItem({
   position: Position;
   hasMenu?: boolean;
 }) {
-  // Items with a sub-menu sit next to their disclosure button, so they get less end padding
-  // and the hover underline is inset to match the text.
-  const spacing = hasMenu ? "ps-3 pe-2 after:start-3 after:end-2" : "px-3 after:inset-x-3";
+  // Items with a sub-menu sit next to their disclosure button, so they get just enough end
+  // padding for the focus ring, and the hover underline is inset to match the text.
+  const spacing = hasMenu ? "ps-4 pe-1.5 after:start-4 after:end-1.5" : "px-5 after:inset-x-5";
   const className = `${spacing} focus-visible:outline-accent relative inline-flex h-full min-w-11 items-center justify-center text-sm font-medium whitespace-nowrap text-on-surface no-underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 after:absolute after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-current motion-safe:after:transition-transform hover:after:scale-x-100 aria-[current=page]:after:scale-x-100`;
 
   if (item.external) {
@@ -68,7 +68,7 @@ function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelle
           >
             {item.title}
           </p>
-          <Link to={item.to} className="pw-link-arrow text-on-surface" prefetch="intent">
+          <Link to={item.to} className="pw-text-link text-on-surface" prefetch="intent">
             Shop all {item.title.toLowerCase()} <ArrowIcon />
           </Link>
         </div>
@@ -294,7 +294,8 @@ function DesktopNavDisclosure({ item, position }: { item: NavItem; position: Pos
         aria-controls={panelId}
         aria-label={`${item.title} categories`}
         onClick={onToggle}
-        className="text-on-surface focus-visible:outline-accent me-1 inline-flex size-12 cursor-pointer items-center justify-center self-center rounded-[2px] hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0"
+        // The chevron sits at the start of its 48px target, right beside the word it belongs to.
+        className="text-on-surface focus-visible:outline-accent inline-flex size-12 cursor-pointer items-center justify-start self-center rounded-[2px] hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0"
       >
         <img
           src="/icons/icon-chevron-down.svg"
@@ -385,20 +386,14 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
             aria-haspopup="dialog"
             onClick={(event) => openDialogFromLinkClick(event, SEARCH_DRAWER_ID)}
           >
-            <img
-              src="/icons/icon-search.svg"
-              alt=""
-              className="size-icon-glyph"
-              aria-hidden="true"
-            />
+            <SearchIcon />
           </Link>
           <Link
             to="/"
             aria-label={`${shopInfo.name} home`}
             className="text-on-surface focus-visible:outline-accent -mx-2 hidden min-h-12 items-center rounded-sm px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:inline-flex"
           >
-            {/* Sized by width, so every logo font takes the same room next to the menu. */}
-            <Wordmark className="h-auto w-40 2xl:w-44" decorative />
+            <Wordmark className="w-36 2xl:w-40" />
           </Link>
         </div>
 
@@ -407,7 +402,7 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
           aria-label={`${shopInfo.name} home`}
           className="text-on-surface focus-visible:outline-accent inline-flex min-h-12 max-w-full min-w-0 items-center justify-self-center rounded-sm px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:hidden"
         >
-          <Wordmark className="h-4 w-auto max-w-full" decorative />
+          <Wordmark className="w-32" />
         </Link>
 
         <div className="hidden h-full xl:block">
@@ -424,15 +419,10 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
             data-testid="search-trigger"
             onClick={(event) => openDialogFromLinkClick(event, SEARCH_DRAWER_ID)}
           >
-            <img
-              src="/icons/icon-search.svg"
-              alt=""
-              className="size-icon-glyph"
-              aria-hidden="true"
-            />
+            <SearchIcon />
           </Link>
           <Link to="/account" className={iconButtonClass} aria-label="Account">
-            <img src="/icons/icon-user.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
+            <UserIcon />
           </Link>
           {/* No aria-label: the name is the visible count plus hidden words ("2 items in
               cart"), so it starts with the text people see (WCAG 2.5.3). */}
@@ -445,12 +435,7 @@ export function Header({ shopInfo, menu }: { shopInfo: StorefrontShop; menu: rea
             onClick={(event) => openDialogFromLinkClick(event, CART_DRAWER_ID)}
           >
             <span className="size-icon-glyph relative inline-flex shrink-0 items-center justify-center">
-              <img
-                src="/icons/icon-cart.svg"
-                alt=""
-                className="size-icon-glyph"
-                aria-hidden="true"
-              />
+              <BagIcon />
               {totalQuantity > 0 ? (
                 <span className="bg-interactive text-interactive-text absolute end-0 top-0 flex h-5 min-w-5 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1 text-xs leading-none font-semibold">
                   {displayCount(totalQuantity)}

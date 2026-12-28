@@ -330,7 +330,12 @@ function measureTargets(scopeSelector) {
       (el.contains(target) ||
         subject.contains(target) ||
         [...(el.labels ?? [])].some((label) => label === target || label.contains(target)));
-    const cx = rect.left + rect.width / 2;
+    // A slider is pressed on its thumb, which sits as far along the track as its value.
+    const along = el.matches('input[type="range"]')
+      ? (el.valueAsNumber - Number(el.min)) / (Number(el.max) - Number(el.min))
+      : 0.5;
+    const thumb = el.matches('input[type="range"]') ? need : 0;
+    const cx = rect.left + thumb / 2 + (rect.width - thumb) * along;
     const cy = rect.top + rect.height / 2;
     // Inset 1px: boxes snap to whole pixels, so the last pixel of a target can belong to a
     // neighbour that touches it. Anything covering more than about 1px of the square still fails.
@@ -381,16 +386,16 @@ function measureTargets(scopeSelector) {
 
 /**
  * In the page: visible text, and the text in visible form fields, smaller than `minPx`. Visually
- * hidden text (`.sr-only`) isn't seen, so it doesn't count; text hidden by opacity (a quick-add
- * button that appears on hover) does. Shopify's cookie banner is third-party and skipped.
+ * hidden text (`.sr-only`) isn't seen, so it doesn't count; text hidden by opacity does.
+ * Shopify's cookie banner is third-party and skipped.
  */
-function measureTextSizes(scopeSelector, minPx) {
+function measureTextSizes(scopeSelector, minPx, minFieldPx = 16) {
   const scope = scopeSelector ? document.querySelector(scopeSelector) : document.body;
   if (!scope) return [`no element matches ${scopeSelector}`];
   const small = new Map();
-  const note = (el, text, size) => {
+  const note = (el, text, size, floor = minPx) => {
     const name = text.replace(/\s+/g, " ").trim().slice(0, 40);
-    const key = `${el.tagName.toLowerCase()} "${name}" is ${size}px`;
+    const key = `${el.tagName.toLowerCase()} "${name}" is ${size}px, under ${floor}px`;
     small.set(key, (small.get(key) ?? 0) + 1);
   };
   const skip = "script, style, noscript, template, .sr-only, #shopify-pc__banner";
@@ -412,11 +417,10 @@ function measureTextSizes(scopeSelector, minPx) {
   for (const el of fields) {
     if (el.closest(skip) || !el.checkVisibility({ visibilityProperty: true })) continue;
     const size = parseFloat(getComputedStyle(el).fontSize);
-    if (size < minPx) note(el, el.value || el.placeholder || el.name, size);
+    // iOS Safari zooms in on a field under 16px and stays zoomed in after it closes.
+    if (size < minFieldPx) note(el, el.value || el.placeholder || el.name, size, minFieldPx);
   }
-  return [...small].map(
-    ([key, count]) => `text size: ${key}, under ${minPx}px${count > 1 ? ` (×${count})` : ""}`,
-  );
+  return [...small].map(([key, count]) => `text size: ${key}${count > 1 ? ` (×${count})` : ""}`);
 }
 
 // The browser's own default font size, as a reader would set it (Chrome Settings › Appearance).
@@ -531,12 +535,24 @@ function openables(pagePath, width) {
       clickFirstVisible('header a[aria-label="Search"]'),
       "dialog[open]",
     ]);
+    // Last, because Escape doesn't close them: the keyboard sweep then covers their links too.
+    list.push([
+      "footer link groups",
+      'document.querySelectorAll("footer details").forEach((group) => { group.open = true; })',
+      "footer",
+    ]);
   }
   if (phone && pagePath === "/collections/all")
     list.push([
       "filter drawer",
       clickFirstVisible('main button[command="show-modal"]'),
       "dialog[open]",
+    ]);
+  if (phone && pagePath === "/collections/all")
+    list.push([
+      "quick add sheet",
+      clickFirstVisible("main a.pw-quick-add"),
+      "dialog[open] fieldset",
     ]);
   if (!phone && pagePath === "/collections/all")
     list.push([

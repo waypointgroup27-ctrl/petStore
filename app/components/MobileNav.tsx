@@ -1,9 +1,10 @@
 import { Link } from "react-router";
 
 import { closeMobileNavDrawer, MOBILE_NAV_DRAWER_ID, openDialogFallback } from "~/lib/cart-drawer";
+import { lightDismiss } from "~/lib/light-dismiss";
 import type { NavItem } from "~/lib/menu";
 
-import { ArrowIcon, PlusIcon } from "./Icons";
+import { ArrowIcon, CloseIcon, MenuIcon, PlusIcon, UserIcon } from "./Icons";
 import { ListPosition } from "./ListPosition";
 import { Wordmark } from "./Logo";
 
@@ -49,13 +50,13 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
       className="drawer-left bg-surface text-on-surface"
       aria-labelledby="mobile-nav-title"
       data-testid="mobile-nav"
-      closedby="any"
+      {...lightDismiss}
     >
       <div className="flex h-full flex-col">
         <div className="border-border flex min-h-16 shrink-0 items-center justify-between border-b px-4">
           <h2 id="mobile-nav-title" className="text-on-surface">
             <span className="sr-only">Menu</span>
-            <Wordmark className="h-3.5 w-auto" decorative />
+            <Wordmark className="w-28" />
           </h2>
           <button
             type="button"
@@ -65,7 +66,7 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
             aria-label="Close menu"
             onClick={() => closeMobileNavDrawer()}
           >
-            <img src="/icons/icon-x.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
+            <CloseIcon />
           </button>
         </div>
         {/* The nav holds the Account link too. NVDA reads a dialog's loose text and links when it
@@ -84,28 +85,30 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
                         </span>
                         <PlusIcon className="pw-disclosure-icon size-3.5 shrink-0" />
                       </summary>
-                      <ul role="list" className="flex flex-col pb-4">
-                        <li>
-                          <Link
-                            to={item.to}
-                            className="text-on-surface flex min-h-11 items-center gap-2 text-base font-medium no-underline"
-                            onClick={() => closeMobileNavDrawer()}
-                          >
-                            Shop all {item.title.toLowerCase()} <ArrowIcon />
-                            <ListPosition index={0} total={item.items.length + 1} />
-                          </Link>
-                        </li>
-                        {item.items.map((child, childIndex) => (
-                          <li key={child.id}>
-                            <MobileNavLink
-                              item={child}
-                              index={childIndex + 1}
-                              total={item.items.length + 1}
-                              className="text-on-surface-secondary hover:text-on-surface flex min-h-11 items-center text-base no-underline"
-                            />
+                      <div>
+                        <ul role="list" className="flex flex-col pb-4">
+                          <li>
+                            <Link
+                              to={item.to}
+                              className="text-on-surface flex min-h-11 items-center gap-2 text-base font-medium no-underline"
+                              onClick={() => closeMobileNavDrawer()}
+                            >
+                              Shop all {item.title.toLowerCase()} <ArrowIcon />
+                              <ListPosition index={0} total={item.items.length + 1} />
+                            </Link>
                           </li>
-                        ))}
-                      </ul>
+                          {item.items.map((child, childIndex) => (
+                            <li key={child.id}>
+                              <MobileNavLink
+                                item={child}
+                                index={childIndex + 1}
+                                total={item.items.length + 1}
+                                className="text-on-surface-secondary hover:text-on-surface flex min-h-11 items-center text-base no-underline"
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </details>
                   </li>
                 ) : (
@@ -127,7 +130,7 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
               className="text-on-surface flex min-h-11 items-center gap-3 text-sm font-medium no-underline"
               onClick={() => closeMobileNavDrawer()}
             >
-              <img src="/icons/icon-user.svg" alt="" className="size-5" aria-hidden="true" />
+              <UserIcon className="size-5" />
               Account
             </Link>
           </div>
@@ -143,14 +146,14 @@ export function MobileNavTrigger() {
       type="button"
       commandfor={MOBILE_NAV_DRAWER_ID}
       command="show-modal"
-      className="button-icon focus-visible:outline-accent inline-flex size-icon-target cursor-pointer items-center justify-center gap-2 rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
+      className="button-icon focus-visible:outline-accent inline-flex size-icon-target cursor-pointer items-center justify-center gap-2 rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97]"
       aria-label="Menu"
       aria-controls={MOBILE_NAV_DRAWER_ID}
       aria-haspopup="dialog"
       data-testid="nav-trigger"
       onClick={() => openDialogFallback(MOBILE_NAV_DRAWER_ID)}
     >
-      <img src="/icons/icon-menu.svg" alt="" className="size-icon-glyph" aria-hidden="true" />
+      <MenuIcon />
     </button>
   );
 }

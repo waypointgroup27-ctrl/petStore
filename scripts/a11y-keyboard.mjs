@@ -67,6 +67,31 @@ function startScreen(name) {
   console.log(`\n${name}`);
 }
 
+let lastAnswer = Promise.resolve();
+
+/**
+ * Fetches a GET here, one at a time, and hands the browser the answer. In dev, React's StrictMode
+ * runs an effect twice, so quick add asks for its options twice at the same moment, and the local
+ * Workers runtime sometimes answers one of two simultaneous requests with a 500 (Oxygen doesn't).
+ * The server's real status is passed on, so a genuine failure still fails the check.
+ */
+function answerInTurn(request) {
+  lastAnswer = lastAnswer.then(async () => {
+    try {
+      const response = await fetch(request.url(), { headers: request.headers() });
+      await request.respond({
+        status: response.status,
+        contentType: response.headers.get("content-type") ?? undefined,
+        body: Buffer.from(await response.arrayBuffer()),
+      });
+    } catch {
+      // The server is unreachable, or the browser cancelled this request while it was answered.
+      await request.abort("failed").catch(() => {});
+    }
+  });
+  return lastAnswer;
+}
+
 /**
  * Opens a page with a recorder for live regions: every text change inside an element with
  * aria-live, role=status or role=alert, with the time, the region's dialog (if any), whether that
@@ -80,7 +105,9 @@ async function open(path, width, { setup } = {}) {
   page.on("request", (request) => {
     if (setup?.intercept?.(request)) return;
     // Never let a newsletter sign-up leave the browser.
-    if (new URL(request.url()).pathname === "/api/newsletter") return request.abort("failed");
+    const { pathname } = new URL(request.url());
+    if (pathname === "/api/newsletter") return request.abort("failed");
+    if (pathname.startsWith("/api/quick-add/")) return answerInTurn(request);
     return request.continue();
   });
   await page.evaluateOnNewDocument(() => {
@@ -416,6 +443,278 @@ async function searchDrawer() {
     "Closes; focus returns to the Search link",
     (f) => f.name === "Search" && !f.dialog,
   );
+  await page.close();
+}
+
+/**
+ * A tap on the page beside the menu, search or cart closes it and does nothing else: the page's
+ * own buttons and links are right under the tap (app/lib/light-dismiss.ts).
+ */
+async function pressOutside() {
+  startScreen("Tapping outside the menu, search and cart (390px)");
+  const page = await open("/", 390);
+  const openDialogs = () =>
+    page.$$eval("dialog[open]", (dialogs) => dialogs.map((dialog) => dialog.id).join(", "));
+  for (const [id, opener] of [
+    ["mobile-nav-drawer", '[data-testid="nav-trigger"]'],
+    ["search-drawer", 'header a[aria-label="Search"]'],
+    ["cart-drawer", '[data-testid="cart-trigger"]'],
+  ]) {
+    // Level with the header's buttons, and halfway down the page.
+    for (const y of [60, 400]) {
+      await page.evaluate((opener) => {
+        const control = [...document.querySelectorAll(opener)].find((el) => el.offsetParent);
+        control?.focus();
+        control?.click();
+      }, opener);
+      await sleep(500);
+      const box = await page.evaluate((id) => {
+        const { left, right } = document.getElementById(id).getBoundingClientRect();
+        return { left, right };
+      }, id);
+      // The strip of page is on the right of the menu and on the left of the other two.
+      const outside = box.left > 0 ? box.left / 2 : (box.right + 390) / 2;
+      // Inside, on the bar at the top: further down are links, which close it to navigate.
+      await page.touchscreen.tap((box.left + box.right) / 2, 30);
+      await sleep(300);
+      const afterInside = await openDialogs();
+      const url = page.url();
+      await page.touchscreen.tap(outside, y);
+      await sleep(500);
+      const afterOutside = await openDialogs();
+      const focusReturned = await page.evaluate(
+        (opener) => document.activeElement?.matches(opener) ?? false,
+        opener,
+      );
+      record(
+        `tap at ${y}px`,
+        `#${id}: a tap inside leaves it open; one outside closes it, opens nothing else and returns focus`,
+        `open after inside: ${afterInside || "none"}; after outside: ${afterOutside || "none"}; focus returned: ${focusReturned}`,
+        afterInside === id && afterOutside === "" && page.url() === url && focusReturned,
+      );
+    }
+  }
+  await page.close();
+}
+
+/** The price filter's slider: arrow keys fill the Min box, then the products update and focus stays. */
+async function priceSlider() {
+  startScreen("Price slider (1440px)");
+  const page = await open("/collections/all", 1440);
+  const priceNow = () =>
+    page.evaluate(() => {
+      const box = document.querySelector('aside input[name="filter.v.price.gte"]');
+      const url = new URLSearchParams(location.search).get("filter.v.price.gte");
+      return `box ${box.value || "empty"}, URL ${url || "empty"}`;
+    });
+  await page.evaluate(() => document.querySelector('aside input[type="range"]')?.focus());
+  const since = await now(page);
+  await press(page, "ArrowRight");
+  await press(page, "ArrowRight");
+  await page
+    .waitForFunction(() => location.search.includes("filter.v.price.gte=2"), { timeout: 10_000 })
+    .catch(() => {});
+  await sleep(ANNOUNCE_WAIT_MS);
+  const picked = await priceNow();
+  record("ArrowRight ×2", "The minimum becomes 2", picked, picked === "box 2, URL 2");
+  const focus = await focusNow(page);
+  record("(focus)", "Stays on the handle", describe(focus), focus.name === "Minimum price");
+  const said = await announcements(page, since);
+  record(
+    "(status)",
+    "The new number of products is announced",
+    JSON.stringify(said.map((a) => a.text)),
+    said.some((a) => /product|Showing/.test(a.text)),
+  );
+  await press(page, "Home");
+  await page
+    .waitForFunction(() => !/price\.gte=\d/.test(location.search), { timeout: 10_000 })
+    .catch(() => {});
+  const cleared = await priceNow();
+  record("Home", "No minimum again", cleared, cleared === "box empty, URL empty");
+
+  // Regression: with the handles close together, pressing one could take hold of the other, and a
+  // price typed in pence was spoken rounded to the pound.
+  for (const [min, max] of [
+    ["20.50", "30"],
+    ["30", "30"],
+  ]) {
+    await page.goto(`${BASE}/collections/all?filter.v.price.gte=${min}&filter.v.price.lte=${max}`, {
+      waitUntil: "networkidle2",
+    });
+    const close = await page.evaluate(() => {
+      const handles = [...document.querySelectorAll("aside .price-slider-handle")];
+      handles[0]?.scrollIntoView({ block: "center" });
+      return handles.map((handle, index) => {
+        const box = handle.getBoundingClientRect();
+        const target = parseFloat(getComputedStyle(handle, "::after").width) * (2.75 / 1.5);
+        const at = Number(handle.style.getPropertyValue("--at"));
+        const centre = box.left + target / 2 + (box.width - target) * at;
+        // A pixel to its own side: with both at one price, each keeps its own half.
+        const hit = document.elementFromPoint(centre + (index ? 1 : -1), box.top + box.height / 2);
+        const input = handle.querySelector("input");
+        return { own: hit === input, says: input.getAttribute("aria-valuetext") };
+      });
+    });
+    record(
+      "(press)",
+      `Handles at £${min} and £${max}: pressing each one takes hold of it, and it says its exact price`,
+      JSON.stringify(close),
+      close.length === 2 &&
+        close.every((handle) => handle.own) &&
+        close[0].says === `£${min}` &&
+        close[1].says === `£${max}`,
+    );
+  }
+
+  // Regression: a search filtered down to nothing took the filters away, and focus with them.
+  await page.goto(`${BASE}/search?q=bed&filter.v.price.lte=2`, { waitUntil: "networkidle2" });
+  await page.evaluate(() => document.querySelectorAll('aside input[type="range"]')[1]?.focus());
+  const emptied = await now(page);
+  await press(page, "ArrowLeft");
+  await page
+    .waitForFunction(() => location.search.includes("price.lte=1"), { timeout: 10_000 })
+    .catch(() => {});
+  await sleep(ANNOUNCE_WAIT_MS);
+  const kept = await focusNow(page);
+  const heard = await announcements(page, emptied);
+  record(
+    "ArrowLeft",
+    "On a search with nothing in that price range, focus stays and the count is announced",
+    `${describe(kept)}; ${JSON.stringify(heard.map((a) => a.text))}`,
+    kept.name === "Maximum price" && heard.some((a) => /^0 results/.test(a.text)),
+  );
+  await page.close();
+}
+
+async function bottomSheets() {
+  startScreen("Filter and quick add sheets (390px)");
+  const page = await open("/collections/all", 390);
+  await page.evaluate(() => document.querySelector('main button[command="show-modal"]')?.focus());
+  await step(
+    page,
+    "Enter",
+    "Opens the filters; focus on the heading, not a control",
+    (f) => f.id === "collection-filter-drawer-title",
+  );
+  await step(page, "Tab", "Close button", (f) => f.dialog && f.name === "Close");
+  // Regression: the ring ran past the sheet's edge, which cut its right side off.
+  const room = await page.evaluate(() => {
+    const button = document.activeElement.getBoundingClientRect();
+    const style = getComputedStyle(document.activeElement);
+    const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const sheet = document.activeElement.closest("dialog").getBoundingClientRect();
+    return Math.min(sheet.right - button.right, button.top - sheet.top) - ring;
+  });
+  record("(focus)", "The Close button's focus ring fits inside the sheet", `${room}px`, room >= 0);
+  await press(page, "Shift+Tab");
+  await step(
+    page,
+    "Enter",
+    "Backwards to the bar: Enter makes the sheet taller, so dragging isn't needed (2.5.7)",
+    (f) => f.name === "Make panel shorter",
+  );
+  // Regression: after a drag, the bar ignored Enter until it was pressed with a pointer again.
+  // The sheet has to finish growing first, or this reads where the bar was on its way up.
+  await sleep(500);
+  const bar = await page.evaluate(() => {
+    const box = document.activeElement.getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: box.y + 12 };
+  });
+  await page.mouse.move(bar.x, bar.y);
+  await page.mouse.down();
+  await page.mouse.move(bar.x, bar.y + 100, { steps: 4 });
+  await page.mouse.up();
+  const dragged = await page.evaluate(() => document.activeElement.getAttribute("aria-label"));
+  record(
+    "(drag)",
+    "Dragging down makes the sheet shorter",
+    dragged,
+    dragged === "Make panel taller",
+  );
+  await step(
+    page,
+    "Enter",
+    "After dragging the sheet down a step, Enter on the bar still works",
+    (f) => f.name === "Make panel shorter",
+  );
+  await sleep(500);
+  await page.mouse.move(bar.x, bar.y);
+  await page.mouse.down();
+  await page.mouse.move(bar.x, bar.y + 60, { steps: 4 });
+  await step(page, "Escape", "Closes in the middle of a drag; focus returns to Filter", (f) =>
+    /^Filter/.test(f.name),
+  );
+  await page.mouse.up();
+  await press(page, "Enter");
+  await press(page, "Shift+Tab");
+  await step(
+    page,
+    "Enter",
+    "Reopened after that, Enter on the bar still works",
+    (f) => f.name === "Make panel shorter",
+  );
+  await step(page, "Escape", "Closes; focus returns to Filter", (f) => /^Filter/.test(f.name));
+
+  await page.evaluate(() => document.querySelector("main a.pw-quick-add")?.focus());
+  await step(
+    page,
+    "Enter",
+    "Opens quick add, not the product page; focus on the product's name",
+    (f) => f.id === "quick-add-sheet-title",
+  );
+  const ready = await page
+    .waitForSelector("#quick-add-sheet input[type=radio]:checked", { timeout: 15_000 })
+    .then(() => true)
+    .catch(() => false);
+  record("(load)", "The options load, with one chosen", String(ready), ready);
+  await checkAxeIn(page, "#quick-add-sheet", "quick add sheet");
+  // The first option with a choice to make: an option can have one value (one colour, many sizes).
+  await page.evaluate(() => {
+    const groups = [...document.querySelectorAll("#quick-add-sheet fieldset")];
+    const choice = groups.find((group) => group.querySelectorAll("input").length > 1);
+    choice?.querySelector("input:checked")?.focus();
+  });
+  const before = await page.evaluate(() => document.activeElement.value);
+  await press(page, "ArrowDown");
+  const after = await page.evaluate(() => [
+    document.activeElement.value,
+    document.activeElement.checked,
+  ]);
+  record(
+    "ArrowDown",
+    "Chooses the next option",
+    `${before} → ${after[0]}`,
+    after[0] !== before && after[1],
+  );
+  await step(
+    page,
+    "Escape",
+    "Closes; focus returns to the card's quick-add button",
+    (f) => /^Choose options for/.test(f.name) && !f.dialog,
+  );
+  await page.close();
+}
+
+async function footerMenus() {
+  startScreen("Footer link groups (390px)");
+  const page = await open("/", 390);
+  const groups = await page.$$eval("footer details", (all) => all.map((group) => group.open));
+  record(
+    "(load)",
+    "The link groups start closed",
+    JSON.stringify(groups),
+    groups.length > 0 && groups.every((isOpen) => !isOpen),
+  );
+  await page.evaluate(() => document.querySelector("footer details summary").focus());
+  await press(page, "Enter");
+  const opened = await page.$eval("footer details", (group) => group.open);
+  record("Enter", "Opens the first group", String(opened), opened);
+  await step(page, "Tab", "Onto its first link", (f) => f.tag === "a");
+  await press(page, "Shift+Tab");
+  await press(page, "Space");
+  const closed = await page.$eval("footer details", (group) => !group.open);
+  record("Space", "Closes it again", String(closed), closed);
   await page.close();
 }
 
@@ -898,6 +1197,30 @@ async function newsletter() {
   await page.close();
 }
 
+/** Product cards have quick add on phones only (components/ProductCard.tsx). */
+async function quickAddPhonesOnly() {
+  startScreen("Quick add on phones only (collection page)");
+  const page = await open("/collections/all", 390);
+  for (const [width, onPhones] of [
+    [390, true],
+    [768, false],
+    [1440, false],
+  ]) {
+    await page.setViewport({ width, height: 900 });
+    const shown = await page.$$eval(
+      ".pw-quick-add",
+      (buttons) => buttons.filter((button) => button.checkVisibility()).length,
+    );
+    record(
+      `(${width}px)`,
+      onPhones ? "Cards have a quick add button" : "No card has a quick add button",
+      `${shown} shown`,
+      shown > 0 === onPhones,
+    );
+  }
+  await page.close();
+}
+
 async function sortWithArrowKeys() {
   startScreen("Sort, with the arrow keys (collection page, 1440px)");
   const page = await open("/collections/all", 1440);
@@ -913,6 +1236,23 @@ async function sortWithArrowKeys() {
     "Picks the next sort order, which applies, and focus stays on the select",
     `${before} → ${after}; focus: ${describe(focus)}`,
     after !== before && focus.id === "sort-by",
+  );
+  // Back changes only the query string here, and the sheet must not stay over the changed list.
+  // Quick add is on phones only, so the window narrows first.
+  await page.setViewport({ width: 390, height: 844 });
+  await page.evaluate(() => document.querySelector("main a.pw-quick-add")?.focus());
+  await press(page, "Enter");
+  const isOpen = () =>
+    page.evaluate(() => document.querySelector("#quick-add-sheet")?.open ?? false);
+  const opened = await isOpen();
+  await page.evaluate(() => history.back());
+  await sleep(2_000);
+  const stillOpen = await isOpen();
+  record(
+    "(Back)",
+    "Closes the quick add sheet when only the sort order changes",
+    `opened: ${opened}; open after Back: ${stillOpen}`,
+    opened && !stillOpen,
   );
   await page.close();
 }
@@ -1057,6 +1397,40 @@ async function forcedColours() {
     weak.length === 0,
   );
   await page.close();
+  await forcedColoursQuickAdd();
+}
+
+/** The chosen option opts out of forced colours, so its ring has to use a system colour itself. */
+async function forcedColoursQuickAdd() {
+  const page = await open("/collections/all", 390);
+  await page.emulateMediaFeatures([
+    { name: "forced-colors", value: "active" },
+    { name: "prefers-color-scheme", value: "dark" },
+  ]);
+  await page.evaluate(() => document.querySelector("main a.pw-quick-add")?.focus());
+  await press(page, "Enter");
+  await page
+    .waitForSelector("#quick-add-sheet input[type=radio]:checked", { timeout: 15_000 })
+    .catch(() => {});
+  await page.evaluate(() => document.querySelector("#quick-add-sheet input:checked")?.focus());
+  const ring = await page.evaluate(() => {
+    const pill = document.activeElement?.closest(".option-pill");
+    if (!pill) return null;
+    const probe = document.createElement("span");
+    probe.style.color = "CanvasText";
+    pill.parentElement.append(probe);
+    const text = getComputedStyle(probe).color;
+    probe.remove();
+    const style = getComputedStyle(pill);
+    return { style: style.outlineStyle, colour: style.outlineColor, text };
+  });
+  record(
+    "(focus)",
+    "The chosen quick add option's ring takes the theme's text colour",
+    JSON.stringify(ring),
+    ring !== null && ring.style !== "none" && ring.colour === ring.text,
+  );
+  await page.close();
 }
 
 async function reducedMotion() {
@@ -1091,6 +1465,10 @@ console.log(`Keyboard and announcement flows against ${BASE}`);
 const productPath = await findProduct();
 await mobileMenu();
 await searchDrawer();
+await pressOutside();
+await bottomSheets();
+await priceSlider();
+await footerMenus();
 if (productPath) await productAndCart(productPath);
 else {
   startScreen("Product page and cart drawer");
@@ -1098,6 +1476,7 @@ else {
 }
 await desktopMenu();
 await newsletter();
+await quickAddPhonesOnly();
 await sortWithArrowKeys();
 await arrowGroups(productPath);
 await narrowDialogs();

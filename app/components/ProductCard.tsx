@@ -7,8 +7,10 @@ import { cartLineName } from "~/lib/cart-line";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { compareMoney, formatPrice } from "~/lib/money";
+import { productDescriptor } from "~/lib/product-card-data";
 
 import { BagPlusIcon } from "./Icons";
+import { useQuickAdd } from "./QuickAddSheet";
 
 // Pure, so the browser bundle drops the query text: only loaders use it.
 export const PRODUCT_CARD_FRAGMENT = /* @__PURE__ */ gql(`
@@ -86,33 +88,31 @@ type ProductCardProps = {
   sizes?: string;
 };
 
-/** Plain-language line under the (often branded) product name, e.g. "Y-Front Dog Harness". */
-export function productDescriptor(product: {
-  productType?: string | null;
-  descriptor?: { value?: string | null } | null;
-}): string | null {
-  const value = product.descriptor?.value?.trim() || product.productType?.trim();
-  return value ? value : null;
-}
-
+/**
+ * The bag button on a card's photo. Phones only, by the owner's choice: from 48rem it's gone, for
+ * the keyboard and screen readers too, and the card's link leads to the product page.
+ */
 function QuickAdd({ product }: { product: ProductCardData }) {
   const { formProps, register } = useCartForm();
+  const openQuickAdd = useQuickAdd();
   const pendingLines = useCart((state) => state.pending.lines);
   const variants = product.variants.nodes;
   const singleVariant = variants.length === 1 ? variants[0] : null;
   const buttonClass =
-    "pw-quick-add bg-surface text-on-surface hover:bg-surface-secondary focus-visible:outline-accent absolute end-2 bottom-2 z-10 inline-flex size-12 cursor-pointer items-center justify-center rounded-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[opacity,background-color]";
+    "pw-quick-add bg-surface text-on-surface hover:bg-surface-secondary focus-visible:outline-accent absolute end-2 bottom-2 z-10 inline-flex size-12 cursor-pointer items-center justify-center rounded-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[background-color] md:hidden";
 
   if (!product.availableForSale) return null;
 
-  // Products with options go to the product page so the buyer picks size or colour.
+  // Products with options open a sheet to pick size or colour. The link still goes to the product
+  // page without JavaScript, or in a new tab.
   if (!singleVariant) {
     return (
       <Link
         to={`/products/${product.handle}`}
         className={buttonClass}
         aria-label={`Choose options for ${product.title}`}
-        tabIndex={-1}
+        aria-haspopup="dialog"
+        onClick={(event) => openQuickAdd?.(event, product)}
       >
         <BagPlusIcon />
       </Link>

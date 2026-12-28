@@ -5,7 +5,8 @@ import type { ProductCardData } from "~/components/ProductCard";
 
 type Check = (value: unknown) => boolean;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+/** Whether `value` is a plain JSON object. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -18,7 +19,18 @@ function hasFields(value: unknown, fields: Record<string, Check>): boolean {
   return isRecord(value) && Object.entries(fields).every(([key, check]) => check(value[key]));
 }
 
-const isMoney: Check = (value) => hasFields(value, { amount: isString, currencyCode: isString });
+/** Whether `value` is a price as the Storefront API sends it. */
+export const isMoney: Check = (value) =>
+  hasFields(value, { amount: isString, currencyCode: isString });
+
+/** Whether `value` is an image with its URL, alt text and size. */
+export const isImage: Check = (value) =>
+  hasFields(value, {
+    url: isString,
+    altText: isNullableString,
+    width: isNullableNumber,
+    height: isNullableNumber,
+  });
 
 function isNodes(check: Check): Check {
   return (value) =>
@@ -36,22 +48,8 @@ const PRODUCT_CARD_FIELDS: Record<string, Check> = {
   title: isString,
   productType: isString,
   descriptor: nullable((value) => hasFields(value, { value: isString })),
-  featuredImage: nullable((value) =>
-    hasFields(value, {
-      url: isString,
-      altText: isNullableString,
-      width: isNullableNumber,
-      height: isNullableNumber,
-    }),
-  ),
-  images: isNodes((value) =>
-    hasFields(value, {
-      url: isString,
-      altText: isNullableString,
-      width: isNullableNumber,
-      height: isNullableNumber,
-    }),
-  ),
+  featuredImage: nullable(isImage),
+  images: isNodes(isImage),
   availableForSale: isBoolean,
   variants: isNodes((value) =>
     hasFields(value, {
@@ -78,4 +76,18 @@ export function readProductCards(value: unknown): ProductCardData[] | null {
   if (!isRecord(value) || !Array.isArray(value.products)) return null;
   const products: unknown[] = value.products;
   return products.every(isProductCardData) ? products : null;
+}
+
+/** `value` when it has words. Some suppliers send a number such as "0" as the product type. */
+export function readableLabel(value: string | null | undefined): string | null {
+  const label = value?.trim();
+  return label && /\p{L}/u.test(label) ? label : null;
+}
+
+/** Plain-language line under the (often branded) product name, e.g. "Y-Front Dog Harness". */
+export function productDescriptor(product: {
+  productType?: string | null;
+  descriptor?: { value?: string | null } | null;
+}): string | null {
+  return readableLabel(product.descriptor?.value) ?? readableLabel(product.productType);
 }

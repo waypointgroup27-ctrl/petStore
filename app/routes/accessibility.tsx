@@ -118,8 +118,7 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
           </li>
           <li>
             <strong>Search results.</strong> The number of results at the top can be lower than the
-            real total. If your filters leave no results, the filters disappear, so you need to
-            search again.
+            real total. The right total is at the end of the list.
           </li>
           <li>
             <strong>Photo descriptions.</strong> Some product photos have no description of their
@@ -130,26 +129,27 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
         <ul>
           <li>
             <strong>High contrast.</strong> With a dark high contrast theme in Windows, some icons
-            can’t be seen, including the menu, search and cart icons.
+            can’t be seen: the plus, minus and bin icons in the cart, and some dropdown arrows.
           </li>
           <li>
-            <strong>Swiping on phones.</strong> Product photos and the row of category tiles have no
-            previous or next buttons.
+            <strong>Swiping on phones.</strong> Rows of products, the row of category tiles and the
+            photos in quick add have no previous or next buttons.
           </li>
           <li>
-            <strong>Labels.</strong> The search, quantity and price range boxes have no label you
-            can see. Screen readers do hear one.
+            <strong>Labels.</strong> The box in the search panel and the quantity boxes have no
+            label you can see. Screen readers do hear one.
           </li>
           <li>
-            <strong>Very large text.</strong> At very large text sizes, the “Add to cart” words can
-            spill out of the button, and the cart count can cover its icon.
+            <strong>Very large text.</strong> At very large text sizes, the cart count can cover its
+            icon.
           </li>
         </ul>
         <h3>Product details and other companies</h3>
         <ul>
           <li>
             <strong>Option names.</strong> Some come from our suppliers and aren’t clear, for
-            example “1Style”.
+            example “Upgraded BGrey Pink”. Some products with nothing to choose show “Default
+            Title”.
           </li>
           <li>
             <strong>Checkout, sign-in and the cookie message.</strong> These are run by Shopify. We
@@ -172,14 +172,13 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
           </li>
           <li>Checks with large text, extra text spacing and narrow screens.</li>
           <li>
-            Scripted tests of our main shopping steps with NVDA, a Windows screen reader. We last
-            ran these on 12 December 2026, and the site has changed since.
+            Scripted tests of our main shopping steps with two screen readers: NVDA on Windows and
+            VoiceOver on a Mac. Both last passed on 28 December 2026.
           </li>
         </ul>
         <p>
-          Automated tools only find some problems, so we also review the code by hand. Our tests
-          with VoiceOver, Apple’s screen reader, haven’t fully passed yet. We have no record of
-          testing with iPhone or Android screen readers, or with voice control.
+          Automated tools only find some problems, so we also review the code by hand. We have no
+          record of testing with iPhone or Android screen readers, or with voice control.
         </p>
       </>
     ),
@@ -234,8 +233,8 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
     heading: "About this statement",
     content: (
       <p>
-        Prepared on 23 December 2026. We’ll review it at least every 12 months, and when we make
-        major changes to the site.
+        Prepared on 23 December 2026 and updated on 28 December 2026. We’ll review it at least every
+        12 months, and when we make major changes to the site.
       </p>
     ),
   },
