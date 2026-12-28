@@ -22,7 +22,7 @@ import {
 import { Link, useLocation } from "react-router";
 
 import { loadedMoreMessage } from "~/lib/announcements";
-import { closeDialog } from "~/lib/cart-drawer";
+import { closeDialog, openDialogFallback } from "~/lib/cart-drawer";
 import { withListPosition } from "~/lib/list-position";
 import { loadMoreEndpoint, loadMoreFailureMessage, readLoadMorePage } from "~/lib/load-more";
 import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
@@ -88,19 +88,6 @@ export type BrowsePageInfo = {
 const FILTER_DRAWER_ID = "collection-filter-drawer";
 const PRICE_MIN_PARAM = "filter.v.price.gte";
 const PRICE_MAX_PARAM = "filter.v.price.lte";
-
-function supportsDialogCommands(): boolean {
-  if (typeof HTMLButtonElement === "undefined") return false;
-  return (
-    "command" in HTMLButtonElement.prototype && "commandForElement" in HTMLButtonElement.prototype
-  );
-}
-
-function openDialogFallback(id: string): void {
-  if (supportsDialogCommands() || typeof document === "undefined") return;
-  const dialog = document.getElementById(id);
-  if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
-}
 
 function requestFormSubmit(event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
   event.currentTarget.form?.requestSubmit();
