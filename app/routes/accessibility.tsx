@@ -148,8 +148,7 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
         <ul>
           <li>
             <strong>Option names.</strong> Some come from our suppliers and aren’t clear, for
-            example “Upgraded BGrey Pink”. Some products with nothing to choose show “Default
-            Title”.
+            example “Upgraded BGrey Pink”.
           </li>
           <li>
             <strong>Checkout, sign-in and the cookie message.</strong> These are run by Shopify. We

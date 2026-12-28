@@ -532,7 +532,6 @@ and delete its line here in that PR.
   - **Search page:** the heading counts only the loaded page ("9 results" of 12; `routes/search.tsx`). The sidebar
     sticks at `top-8`, under the header.
   - **"On this page" list:** taller than a short window (13 links at 600px high), so focus can go off-screen (`DocPage.tsx`, 2.4.7).
-  - **"Title: Default Title":** shown as an option on products with no options (`routes/product.tsx`, `CartDrawer.tsx`).
   - **Loading states:** faded text falls below 4.5:1 (`SearchDrawer.tsx`, `routes/account.tsx`).
 - **§6 / docs/accessibility.md §5.11:** the phone category row on collection pages (`CategoryNav` in
   `routes/collection.tsx`) scrolls sideways with its scrollbar hidden and no previous or next buttons, by the

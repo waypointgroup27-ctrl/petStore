@@ -13,6 +13,7 @@ import {
   isUnavailableLine,
   nameOfCartLine,
   NOTHING_DISMISSED,
+  optionValuesLabel,
   visibleCartBannerMessages,
   type CartBannerDismissal,
 } from "~/lib/cart-line";
@@ -155,9 +156,7 @@ export function CartLineItem({
   const product = merchandise?.product;
   const pending = pendingLines.has(line.id);
   const unavailable = isUnavailableLine(line);
-  const optionText = merchandise?.selectedOptions
-    ?.map((option: { name: string; value: string }) => option.value)
-    .join(" / ");
+  const optionText = optionValuesLabel(merchandise?.selectedOptions?.map((option) => option.value));
   const lineName = nameOfCartLine(line);
   const errorId = `cart-line-error-${line.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 

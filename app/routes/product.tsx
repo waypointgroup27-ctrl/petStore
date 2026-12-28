@@ -26,6 +26,7 @@ import {
   cartLineName,
   cartNetworkMessage,
   cartWarningMessage,
+  isPlaceholderOption,
   isUnavailableLine,
 } from "~/lib/cart-line";
 import { missingRecordResponse } from "~/lib/missing-record";
@@ -656,10 +657,12 @@ function VariantOptions({
     () => withoutNewsletterOutcome(new URLSearchParams(location.search)),
     [location.search],
   );
+  const choosable = options.filter((option) => !isPlaceholderOption(option));
+  if (choosable.length === 0) return null;
 
   return (
-    <div className="swatch-buttons space-y-4">
-      {options.map((option) => {
+    <div className="swatch-buttons mb-6 space-y-4">
+      {choosable.map((option) => {
         const selectedValue = option.values.find((value) => value.selected)?.name;
         const renderSwatches = hasSwatchData(product, option.name);
         const isColorOption = option.name.toLowerCase().includes("color");
@@ -930,7 +933,7 @@ function AddToCart({
         id="product-form"
       >
         <input type="hidden" {...register("merchandiseId", {})} />
-        <div className="mt-6 flex items-stretch gap-3">
+        <div className="flex items-stretch gap-3">
           <QuantitySelector quantity={quantity} setQuantity={setQuantity} />
           <button
             {...register("addToCart", {})}
