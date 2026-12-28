@@ -17,6 +17,7 @@ import {
   type CartBannerDismissal,
 } from "~/lib/cart-line";
 import { fixedWidthImage } from "~/lib/image";
+import { lightDismiss } from "~/lib/light-dismiss";
 import { announce } from "~/lib/live-announcer";
 import { formatPrice } from "~/lib/money";
 import { useIsStaging } from "~/lib/staging";
@@ -386,7 +387,7 @@ export function CartDrawer() {
       aria-labelledby="cart-drawer-title"
       aria-describedby="cart-drawer-summary"
       data-testid="cart-drawer"
-      closedby="any"
+      {...lightDismiss}
     >
       <div className="flex h-full flex-col">
         <div className="flex shrink-0 items-center py-2 ps-4 pe-2">

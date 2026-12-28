@@ -103,7 +103,7 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - Images: `imageAtWidth`, `imageSrcSet` and `fixedWidthImage` (`lib/image.ts`).
   - Storefront API caching: the strategies in `lib/storefront-cache.ts` (see §9).
   - Money: `formatPrice` and `salePercent` (`lib/money.ts`).
-  - Dialogs: `openDialog` and `closeDialog` (`lib/cart-drawer.ts`). Sheets that rise from the bottom: `components/BottomSheet.tsx`.
+  - Dialogs: `openDialog` and `closeDialog` (`lib/cart-drawer.ts`), with `lightDismiss` (`lib/light-dismiss.ts`) on the `<dialog>` so a press outside closes it. Sheets that rise from the bottom: `components/BottomSheet.tsx`.
   - Rows of product cards that scroll sideways: `components/ProductCarousel.tsx`.
   - Screen-reader announcements: `announce` (`lib/live-announcer.ts`). It speaks from inside the open dialog. Cart changes go through `recordCartChange` (`lib/cart-announcements.ts`).
   - Page titles: `formatPageTitle` and `getShopNameFromRootMatch` (`lib/storefront-shop.ts`).
@@ -545,6 +545,9 @@ and delete its line here in that PR.
 - **§9 budgets:** shared JS measures about 159 KB (KiB, gzip), 4 over budget; it was 155.5 before the quick add sheet
   joined the layout. The product, collection and search pages are 174 to 175, against 170. Loading the quick add sheet
   only when it's first opened would win back most of the difference.
+- **§1 content in code:** the homepage's "Shop by pet" photos are CC0 stand-ins in `app/assets` (`lib/placeholder-photos.ts`),
+  at the owner's request. When the shop has its own dog and cat photos, set them as the homepage entry's panel 1 and panel 2
+  images, pass those panels to `PetTiles` and delete the stand-ins.
 - **§9 images:**
   - The full-bleed photos (the homepage and About heroes) and the dog and cat tiles (`components/PetTiles.tsx`) sit in
     boxes whose shape follows the screen, so they need a `<picture>` with one cropped source per shape.

@@ -3,11 +3,11 @@ import { Link } from "react-router";
 
 import { ArrowIcon } from "~/components/Icons";
 import { PetTiles, type PetPanel } from "~/components/PetTiles";
-import { PopularProducts, type PopularGroup } from "~/components/PopularProducts";
 import { ProductCarousel } from "~/components/ProductCarousel";
 import { PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
 import { TrustBar } from "~/components/TrustBar";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
+import { CAT_PHOTO, DOG_PHOTO } from "~/lib/placeholder-photos";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -26,10 +26,10 @@ const HOME_QUERY = gql(
         heroImage: field(key: "hero_image") { reference { ...HomeImage } }
         panel1Image: field(key: "panel_1_image") { reference { ...HomeImage } }
         panel1Label: field(key: "panel_1_label") { value }
-        panel1Collection: field(key: "panel_1_collection") { reference { ...HomePetCollection } }
+        panel1Collection: field(key: "panel_1_collection") { reference { ...HomeCollectionLink } }
         panel2Image: field(key: "panel_2_image") { reference { ...HomeImage } }
         panel2Label: field(key: "panel_2_label") { value }
-        panel2Collection: field(key: "panel_2_collection") { reference { ...HomePetCollection } }
+        panel2Collection: field(key: "panel_2_collection") { reference { ...HomeCollectionLink } }
         exploreHeading: field(key: "explore_heading") { value }
         exploreTiles: field(key: "explore_tiles") {
           references(first: 4) {
@@ -78,16 +78,6 @@ const HOME_QUERY = gql(
 
     fragment HomeCollectionLink on Collection {
       handle
-    }
-
-    fragment HomePetCollection on Collection {
-      handle
-      title
-      popular: products(first: 8, sortKey: BEST_SELLING, filters: [{ available: true }]) {
-        nodes {
-          ...ProductCard
-        }
-      }
     }
   `,
   [PRODUCT_CARD_FRAGMENT],
@@ -154,34 +144,18 @@ export async function loader({ context }: Route.LoaderArgs) {
   const { data } = await storefrontClient.graphql(HOME_QUERY, { cache: CATALOGUE_CACHE });
   const home = data?.home;
 
-  const panels: Panel[] = [
-    {
-      image: mediaImage(home?.panel1Image),
-      label: text(home?.panel1Label) ?? "",
-      to: collectionPath(home?.panel1Collection, "/collections/all"),
-    },
-    {
-      image: mediaImage(home?.panel2Image),
-      label: text(home?.panel2Label) ?? "",
-      to: collectionPath(home?.panel2Collection, "/collections/all"),
-    },
-  ].filter((panel) => panel.image || panel.label);
+  const dogs: Panel = {
+    image: mediaImage(home?.panel1Image),
+    label: text(home?.panel1Label) ?? "",
+    to: collectionPath(home?.panel1Collection, "/collections/all"),
+  };
+  const cats: Panel = {
+    image: mediaImage(home?.panel2Image),
+    label: text(home?.panel2Label) ?? "",
+    to: collectionPath(home?.panel2Collection, "/collections/all"),
+  };
+  const panels = [dogs, cats].filter((panel) => panel.image || panel.label);
 
-  // Each pet's best sellers, from the same two collections the hero's buttons link to.
-  const popular: PopularGroup[] = [home?.panel1Collection, home?.panel2Collection].flatMap(
-    (field) => {
-      const collection = field?.reference;
-      return collection && "popular" in collection
-        ? [
-            {
-              title: collection.title,
-              to: `/collections/${collection.handle}`,
-              products: collection.popular.nodes,
-            },
-          ]
-        : [];
-    },
-  );
   const trending = home?.trendingCollection?.reference;
 
   const tiles: Tile[] = (home?.exploreTiles?.references?.nodes ?? []).flatMap((node) =>
@@ -206,7 +180,11 @@ export async function loader({ context }: Route.LoaderArgs) {
       image: mediaImage(home?.heroImage),
       panels,
     },
-    popular,
+    // The same two links as the hero's, with a photo of each pet.
+    pets: [
+      { ...dogs, image: DOG_PHOTO },
+      { ...cats, image: CAT_PHOTO },
+    ],
     explore: { heading: text(home?.exploreHeading), tiles },
     statement: {
       line1: text(home?.statementLine1),
@@ -515,20 +493,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     <main className="flex-1" id="main-content" tabIndex={-1}>
       <FullBleedHero hero={loaderData.hero} />
       <TrustBar />
-      <PopularProducts
-        heading="Popular products"
-        headingClassName={SECTION_HEADING}
-        groups={loaderData.popular}
-      />
-      <NeedTiles explore={loaderData.explore} />
-      <div className="pt-16 md:pt-28">
-        <PetTiles
-          panels={loaderData.hero.panels}
-          heading="Shop by pet"
-          headingId="pets-heading"
-          visuallyHiddenHeading
-        />
+      <div className="pt-12 md:pt-20">
+        <PetTiles panels={loaderData.pets} heading="Shop by pet" headingId="pets-heading" />
       </div>
+      <NeedTiles explore={loaderData.explore} />
       <BrandStatement statement={loaderData.statement} />
       {loaderData.trending ? <ProductRail section={loaderData.trending} /> : null}
     </main>

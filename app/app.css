@@ -121,8 +121,7 @@
     border-block-start: 1px solid CanvasText;
   }
 
-  .option-pill.is-selected,
-  .pw-tab[aria-selected="true"] {
+  .option-pill.is-selected {
     background: Highlight;
     border-color: Highlight;
     color: HighlightText;
@@ -342,37 +341,6 @@ body:has(.drawer-bottom[open]) {
     border-color: var(--color-on-surface);
     background: var(--color-on-surface);
     color: var(--color-surface);
-  }
-
-  /* A switch between panels (role="tablist"): the selected tab is filled. Each tab is 48px tall. */
-  .pw-tabs {
-    display: inline-flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.25rem;
-    padding: 0.25rem;
-    border: 1px solid var(--color-border-control);
-    border-radius: 2px;
-  }
-
-  .pw-tab {
-    min-block-size: 3rem;
-    min-inline-size: 7rem;
-    padding-inline: 1.5rem;
-    border-radius: 2px;
-    color: var(--color-on-surface);
-    font-size: 1rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .pw-tab:hover {
-    background: var(--color-surface-secondary);
-  }
-
-  .pw-tab[aria-selected="true"] {
-    background: var(--color-interactive);
-    color: var(--color-interactive-text);
   }
 
   /* Solid cream label laid over photography, so text is always legible. */
