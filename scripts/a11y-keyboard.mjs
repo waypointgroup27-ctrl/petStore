@@ -67,6 +67,31 @@ function startScreen(name) {
   console.log(`\n${name}`);
 }
 
+let lastAnswer = Promise.resolve();
+
+/**
+ * Fetches a GET here, one at a time, and hands the browser the answer. In dev, React's StrictMode
+ * runs an effect twice, so quick add asks for its options twice at the same moment, and the local
+ * Workers runtime sometimes answers one of two simultaneous requests with a 500 (Oxygen doesn't).
+ * The server's real status is passed on, so a genuine failure still fails the check.
+ */
+function answerInTurn(request) {
+  lastAnswer = lastAnswer.then(async () => {
+    try {
+      const response = await fetch(request.url(), { headers: request.headers() });
+      await request.respond({
+        status: response.status,
+        contentType: response.headers.get("content-type") ?? undefined,
+        body: Buffer.from(await response.arrayBuffer()),
+      });
+    } catch {
+      // The server is unreachable, or the browser cancelled this request while it was answered.
+      await request.abort("failed").catch(() => {});
+    }
+  });
+  return lastAnswer;
+}
+
 /**
  * Opens a page with a recorder for live regions: every text change inside an element with
  * aria-live, role=status or role=alert, with the time, the region's dialog (if any), whether that
@@ -80,7 +105,9 @@ async function open(path, width, { setup } = {}) {
   page.on("request", (request) => {
     if (setup?.intercept?.(request)) return;
     // Never let a newsletter sign-up leave the browser.
-    if (new URL(request.url()).pathname === "/api/newsletter") return request.abort("failed");
+    const { pathname } = new URL(request.url());
+    if (pathname === "/api/newsletter") return request.abort("failed");
+    if (pathname.startsWith("/api/quick-add/")) return answerInTurn(request);
     return request.continue();
   });
   await page.evaluateOnNewDocument(() => {
