@@ -18,6 +18,7 @@ npm run dev          # http://localhost:5173 (uses .env from `npx shopify hydrog
 npm run check        # everything CI runs: formatting, lint, route types, tsc, tests, build, GraphQL validation
 npm run format       # format every file with Prettier
 npm run a11y         # automated accessibility check (needs `npm run dev` running)
+npm run flows        # filter, Load more and checkout hand-off in a browser (needs `npm run dev` running)
 ```
 
 To use a demo catalog instead of the real store, set `MOCK_SHOP=1` in `.env`.
