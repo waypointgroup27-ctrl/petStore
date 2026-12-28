@@ -419,43 +419,51 @@ async function searchDrawer() {
   await page.close();
 }
 
-/** A tap on the page beside the menu or search closes it, also where `closedby` does nothing (Safari). */
+/**
+ * A tap on the page beside the menu, search or cart closes it and does nothing else: the page's
+ * own buttons and links are right under the tap (app/lib/light-dismiss.ts).
+ */
 async function pressOutside() {
-  startScreen("Tapping outside the menu and search (390px)");
+  startScreen("Tapping outside the menu, search and cart (390px)");
   const page = await open("/", 390);
+  const openDialogs = () =>
+    page.$$eval("dialog[open]", (dialogs) => dialogs.map((dialog) => dialog.id).join(", "));
   for (const [id, opener] of [
     ["mobile-nav-drawer", '[data-testid="nav-trigger"]'],
     ["search-drawer", 'header a[aria-label="Search"]'],
+    ["cart-drawer", '[data-testid="cart-trigger"]'],
   ]) {
-    for (const native of [true, false]) {
-      const isOpen = () => page.evaluate((id) => document.getElementById(id).open, id);
-      const label = `#${id}, ${native ? "with" : "without"} closedby`;
-      await page.evaluate(
-        ({ id, opener, native }) => {
-          const dialog = document.getElementById(id);
-          if (!native) dialog.removeAttribute("closedby");
-          [...document.querySelectorAll(opener)].find((el) => el.offsetParent)?.click();
-        },
-        { id, opener, native },
-      );
+    // Level with the header's buttons, and halfway down the page.
+    for (const y of [60, 400]) {
+      await page.evaluate((opener) => {
+        const control = [...document.querySelectorAll(opener)].find((el) => el.offsetParent);
+        control?.focus();
+        control?.click();
+      }, opener);
       await sleep(500);
       const box = await page.evaluate((id) => {
         const { left, right } = document.getElementById(id).getBoundingClientRect();
         return { left, right };
       }, id);
-      // The strip of page is on the right of the menu and on the left of search.
+      // The strip of page is on the right of the menu and on the left of the other two.
       const outside = box.left > 0 ? box.left / 2 : (box.right + 390) / 2;
       // Inside, on the bar at the top: further down are links, which close it to navigate.
       await page.touchscreen.tap((box.left + box.right) / 2, 30);
-      const afterInside = await isOpen();
-      await page.touchscreen.tap(outside, 400);
       await sleep(300);
-      const afterOutside = await isOpen();
+      const afterInside = await openDialogs();
+      const url = page.url();
+      await page.touchscreen.tap(outside, y);
+      await sleep(500);
+      const afterOutside = await openDialogs();
+      const focusReturned = await page.evaluate(
+        (opener) => document.activeElement?.matches(opener) ?? false,
+        opener,
+      );
       record(
-        "tap",
-        `${label}: a tap inside leaves it open, a tap outside closes it`,
-        `open after inside: ${afterInside}; after outside: ${afterOutside}`,
-        afterInside && !afterOutside,
+        `tap at ${y}px`,
+        `#${id}: a tap inside leaves it open; one outside closes it, opens nothing else and returns focus`,
+        `open after inside: ${afterInside || "none"}; after outside: ${afterOutside || "none"}; focus returned: ${focusReturned}`,
+        afterInside === id && afterOutside === "" && page.url() === url && focusReturned,
       );
     }
   }
