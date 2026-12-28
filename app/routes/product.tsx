@@ -7,9 +7,17 @@ import {
   type SelectedOption,
 } from "@shopify/hydrogen";
 import { ShopPayButton } from "@shopify/hydrogen/react";
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { flushSync } from "react-dom";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate, useRouteLoaderData } from "react-router";
 
 import { CheckIcon, MinusIcon, PlusIcon } from "~/components/Icons";
 import { ListPosition } from "~/components/ListPosition";
@@ -33,6 +41,7 @@ import {
 import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
+import { deliveryAndReturns } from "~/lib/policy";
 import { ProductProvider, useProductForm } from "~/lib/product";
 import { productDescriptor, readableLabel, readProductCards } from "~/lib/product-card-data";
 import { clampQuantity, MAX_QUANTITY, MIN_QUANTITY, quantityFromText } from "~/lib/quantity";
@@ -42,6 +51,7 @@ import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 import { summariseText } from "~/lib/summary";
+import type { loader as rootLoader } from "~/root";
 
 import type { Route } from "./+types/product";
 
@@ -195,19 +205,6 @@ const PRODUCT_QUERY = gql(
 // Each gallery slide is a square box (`aspect-square`), so the CDN crops to that shape.
 const GALLERY_ASPECT = 1;
 const GALLERY_WIDTHS = [480, 720, 960, 1200, 1600];
-
-// Shared by every product. Only states what the store's policies actually say.
-const ASSURANCES: { content: ReactNode }[] = [
-  { content: <>Delivery options and costs shown at checkout</> },
-  {
-    content: (
-      <>
-        Read our <Link to="/policies/refund-policy">returns policy</Link>
-      </>
-    ),
-  },
-  { content: <>Secure checkout powered by Shopify</> },
-];
 
 function parseList(value: string | null | undefined): string[] {
   if (!value) return [];
@@ -1034,6 +1031,21 @@ function DetailRow({
   );
 }
 
+/** What the page can say about delivery and returns: it never links to a policy that isn't published. */
+function useDeliveryAndReturns() {
+  return deliveryAndReturns(useRouteLoaderData<typeof rootLoader>("root")?.policies ?? []);
+}
+
+/** One ticked line under the Add to cart button. Shared by every product: only say what's true of all. */
+function Assurance({ children }: { children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-2.5 [&_a]:underline [&_a]:underline-offset-2">
+      <CheckIcon className="mt-0.5 size-4 shrink-0" />
+      <span>{children}</span>
+    </li>
+  );
+}
+
 function ProductDetailsAccordion({
   product,
   details,
@@ -1041,6 +1053,7 @@ function ProductDetailsAccordion({
   product: ProductData;
   details: ProductDetails;
 }) {
+  const delivery = useDeliveryAndReturns();
   const rows: { key: string; title: string; content: ReactNode }[] = [];
 
   if (details.benefits.length > 0) {
@@ -1097,18 +1110,25 @@ function ProductDetailsAccordion({
 
   rows.push({
     key: "delivery",
-    title: "Delivery & returns",
+    title: delivery.title,
     content: (
       <p>
-        Delivery options and costs are shown at checkout. For full details, see our{" "}
-        <Link to="/policies/shipping-policy" className="underline underline-offset-2">
-          delivery information
-        </Link>{" "}
-        and{" "}
-        <Link to="/policies/refund-policy" className="underline underline-offset-2">
-          returns &amp; refunds
-        </Link>{" "}
-        pages.
+        Delivery options and costs are shown at checkout.
+        {delivery.pages.length > 0 ? (
+          <>
+            {" "}
+            For full details, see our{" "}
+            {delivery.pages.map((page, index) => (
+              <Fragment key={page.to}>
+                {index > 0 ? " and " : null}
+                <Link to={page.to} className="underline underline-offset-2">
+                  {page.text}
+                </Link>
+              </Fragment>
+            ))}{" "}
+            {delivery.pages.length > 1 ? "pages" : "page"}.
+          </>
+        ) : null}
       </p>
     ),
   });
@@ -1156,6 +1176,7 @@ function ProductInfo({
   details: ProductDetails;
 }) {
   const variantAnnouncement = useVariantAnnouncement(product, selectedVariant);
+  const { returnsPolicy } = useDeliveryAndReturns();
   const descriptor = productDescriptor(product);
   const summary = product.summary?.value?.trim() || summariseText(product.description, 30);
 
@@ -1187,15 +1208,13 @@ function ProductInfo({
       </div>
 
       <ul role="list" className="text-on-surface/85 grid gap-2 text-sm">
-        {ASSURANCES.map((assurance, index) => (
-          <li
-            key={index}
-            className="flex items-start gap-2.5 [&_a]:underline [&_a]:underline-offset-2"
-          >
-            <CheckIcon className="mt-0.5 size-4 shrink-0" />
-            <span>{assurance.content}</span>
-          </li>
-        ))}
+        <Assurance>Delivery options and costs shown at checkout</Assurance>
+        {returnsPolicy ? (
+          <Assurance>
+            Read our <Link to={returnsPolicy}>returns policy</Link>
+          </Assurance>
+        ) : null}
+        <Assurance>Secure checkout powered by Shopify</Assurance>
       </ul>
 
       <ProductDetailsAccordion product={product} details={details} />
