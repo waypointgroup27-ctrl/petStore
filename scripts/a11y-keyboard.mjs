@@ -419,6 +419,49 @@ async function searchDrawer() {
   await page.close();
 }
 
+/** A tap on the page beside the menu or search closes it, also where `closedby` does nothing (Safari). */
+async function pressOutside() {
+  startScreen("Tapping outside the menu and search (390px)");
+  const page = await open("/", 390);
+  for (const [id, opener] of [
+    ["mobile-nav-drawer", '[data-testid="nav-trigger"]'],
+    ["search-drawer", 'header a[aria-label="Search"]'],
+  ]) {
+    for (const native of [true, false]) {
+      const isOpen = () => page.evaluate((id) => document.getElementById(id).open, id);
+      const label = `#${id}, ${native ? "with" : "without"} closedby`;
+      await page.evaluate(
+        ({ id, opener, native }) => {
+          const dialog = document.getElementById(id);
+          if (!native) dialog.removeAttribute("closedby");
+          [...document.querySelectorAll(opener)].find((el) => el.offsetParent)?.click();
+        },
+        { id, opener, native },
+      );
+      await sleep(500);
+      const box = await page.evaluate((id) => {
+        const { left, right } = document.getElementById(id).getBoundingClientRect();
+        return { left, right };
+      }, id);
+      // The strip of page is on the right of the menu and on the left of search.
+      const outside = box.left > 0 ? box.left / 2 : (box.right + 390) / 2;
+      // Inside, on the bar at the top: further down are links, which close it to navigate.
+      await page.touchscreen.tap((box.left + box.right) / 2, 30);
+      const afterInside = await isOpen();
+      await page.touchscreen.tap(outside, 400);
+      await sleep(300);
+      const afterOutside = await isOpen();
+      record(
+        "tap",
+        `${label}: a tap inside leaves it open, a tap outside closes it`,
+        `open after inside: ${afterInside}; after outside: ${afterOutside}`,
+        afterInside && !afterOutside,
+      );
+    }
+  }
+  await page.close();
+}
+
 async function bottomSheets() {
   startScreen("Filter and quick add sheets (390px)");
   const page = await open("/collections/all", 390);
@@ -1089,57 +1132,6 @@ async function sortWithArrowKeys() {
   await page.close();
 }
 
-/** The homepage's Dogs / Cats switch (components/PopularProducts.tsx), as in the APG Tabs pattern. */
-async function popularTabs() {
-  startScreen("Popular products tabs (1440px)");
-  const page = await open("/", 1440);
-  const state = () =>
-    page.evaluate(() => {
-      const tabs = [...document.querySelectorAll("main [role=tab]")];
-      const active = document.activeElement;
-      return {
-        count: tabs.length,
-        focused: tabs.indexOf(active),
-        selected: tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true"),
-        tabStops: tabs.filter((tab) => tab.tabIndex === 0).length,
-        shown: tabs
-          .map((tab, i) => ({
-            i,
-            panel: document.getElementById(tab.getAttribute("aria-controls")),
-          }))
-          .filter(({ panel }) => panel?.checkVisibility())
-          .map(({ i }) => i),
-        inPanel: Boolean(active?.closest("[role=tabpanel]:not([hidden])")),
-      };
-    });
-  const { count } = await state();
-  if (count < 2) {
-    record("-", "The homepage has a tab for each pet", `${count}`, false);
-    await page.close();
-    return;
-  }
-  await page.focus("main [role=tab][aria-selected=true]");
-  const stepTo = async (key, expected, i) => {
-    await press(page, key);
-    const now = await state();
-    record(
-      key,
-      expected,
-      JSON.stringify(now),
-      now.focused === i && now.selected === i && now.tabStops === 1 && now.shown.join() === `${i}`,
-    );
-  };
-  await stepTo("ArrowRight", "Next tab, and its products", 1);
-  await stepTo("Home", "First tab", 0);
-  await stepTo("ArrowLeft", "Wraps to the last tab", count - 1);
-  await stepTo("ArrowRight", "Wraps to the first tab", 0);
-  await stepTo("End", "Last tab", count - 1);
-  await press(page, "Tab");
-  const after = await state();
-  record("Tab", "Into the panel that's showing", JSON.stringify(after), after.inPanel);
-  await page.close();
-}
-
 /**
  * Groups of like controls (lib/arrow-groups.ts): the arrows move focus between them without
  * following a link, and Tab still reaches each one.
@@ -1348,6 +1340,7 @@ console.log(`Keyboard and announcement flows against ${BASE}`);
 const productPath = await findProduct();
 await mobileMenu();
 await searchDrawer();
+await pressOutside();
 await bottomSheets();
 await footerMenus();
 if (productPath) await productAndCart(productPath);
@@ -1359,7 +1352,6 @@ await desktopMenu();
 await newsletter();
 await quickAddPhonesOnly();
 await sortWithArrowKeys();
-await popularTabs();
 await arrowGroups(productPath);
 await narrowDialogs();
 await forcedColours();

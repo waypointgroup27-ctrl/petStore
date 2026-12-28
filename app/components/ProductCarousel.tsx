@@ -1,5 +1,5 @@
-// A row of product cards that scrolls sideways, with an optional heading: the homepage's "Popular
-// products" and "New & trending", and the product page's "You may also like". Phones swipe, with no arrows by the
+// A heading and a row of product cards that scrolls sideways: the homepage's "New & trending" and
+// the product page's "You may also like". Phones swipe, with no arrows by the
 // owner's choice; from 48rem the arrows do the same job (docs/accessibility.md §5.11). It never moves on its own.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -15,8 +15,7 @@ export function ProductCarousel({
   link,
   products,
 }: {
-  /** Left out when the section around it has its own heading. */
-  heading?: { id: string; text: string; className: string };
+  heading: { id: string; text: string; className: string };
   link: { to: string; label: string };
   products: readonly ProductCardData[];
 }) {
@@ -25,8 +24,7 @@ export function ProductCarousel({
 
   function updateEnds() {
     const track = trackRef.current;
-    // Inside a hidden panel (PopularProducts) the row measures 0, which would drop the arrows.
-    if (!track || track.clientWidth === 0) return;
+    if (!track) return;
     const start = track.scrollLeft <= 1;
     const end = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
     setEnds((last) => (last.start === start && last.end === end ? last : { start, end }));
@@ -57,15 +55,10 @@ export function ProductCarousel({
   return (
     <>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:mb-9">
-        {heading ? (
-          <h2 id={heading.id} className={heading.className}>
-            {heading.text}
-          </h2>
-        ) : null}
-        {/* On its own, the row spreads out: the link at the start, the arrows at the end. */}
-        <div
-          className={`flex flex-wrap items-center gap-4 ${heading ? "" : "w-full justify-between"}`}
-        >
+        <h2 id={heading.id} className={heading.className}>
+          {heading.text}
+        </h2>
+        <div className="flex flex-wrap items-center gap-4">
           <Link to={link.to} prefetch="intent" className="pw-link-arrow text-on-surface">
             {link.label} <ArrowIcon />
           </Link>
