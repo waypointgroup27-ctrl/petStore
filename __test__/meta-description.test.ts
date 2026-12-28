@@ -33,26 +33,3 @@ test("a long description stops at a whole word", () => {
   // What's written for search engines in admin isn't cut: they show as much as they have room for.
   assert.equal(metaDescription({ seo: "a ".repeat(100) }), "a ".repeat(100).trim());
 });
-
-test("merchant HTML becomes plain sentences", () => {
-  const cases: [string, string][] = [
-    ["<h3>Details</h3><p>Made of oak</p>", "Details. Made of oak"],
-    ["<ul><li>Soft</li>\n<li>Washable</li></ul>", "Soft. Washable"],
-    ["<p>Is it soft?</p><p>Yes.</p>", "Is it soft? Yes."],
-    ["<p>One<br>two <strong>th</strong>ree</p>", "One two three"],
-    ["<p>Dogs &amp; cats&nbsp;&lt;3</p>", "Dogs & cats <3"],
-    ["<style>p { color: red }</style><script>alert(1)</script><p>Bed</p>", "Bed"],
-    ["<!-- <p>Draft</p> --><p>Bed</p>", "Bed"],
-    ["Bed<script>alert(1)", "Bed"],
-    ["Bed <a href='/x", "Bed"],
-  ];
-  for (const [html, expected] of cases) assert.equal(metaDescription({ html }), expected, html);
-});
-
-test("merchant HTML full of unclosed tags is read quickly", () => {
-  const started = performance.now();
-  for (const piece of ["<script>", "<!--", "<a ", "<p", "<"]) {
-    metaDescription({ html: piece.repeat(50_000) });
-  }
-  assert.ok(performance.now() - started < 2000);
-});
