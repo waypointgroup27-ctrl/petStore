@@ -1,5 +1,6 @@
 import { gql, parseCollectionParams, type StorefrontApi } from "@shopify/hydrogen";
 import type { ProductFilter as StorefrontApiProductFilter } from "@shopify/hydrogen/storefront-api-types";
+import { redirect } from "react-router";
 
 import { COLLECTION_CARD_FRAGMENT } from "~/components/CollectionCard";
 import { PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
@@ -7,7 +8,7 @@ import { COLLECTION_PRODUCT_COUNT_LIMIT, countProbedProducts } from "~/lib/colle
 import { findCollectionFamily } from "~/lib/collection-family";
 import { MAIN_MENU_HANDLE } from "~/lib/menu";
 import { missingRecordResponse } from "~/lib/missing-record";
-import { unpricedVariables, withFullPriceRange } from "~/lib/price-range";
+import { settlePriceParams, unpricedVariables, withFullPriceRange } from "~/lib/price-range";
 import type { CachedStorefrontClient } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 
@@ -27,7 +28,7 @@ export const COLLECTION_QUERY = gql(
       $sortKey: ProductCollectionSortKeys
       $reverse: Boolean
       $filters: [ProductFilter!]
-      $priced: Boolean!
+      $withPriceRange: Boolean!
       $filtersButPrice: [ProductFilter!]
     ) {
       shop {
@@ -86,8 +87,16 @@ export const COLLECTION_QUERY = gql(
             ...ProductCard
           }
         }
-        # The price range before a price was picked, for the slider (lib/price-range.ts).
-        unpriced: products(first: 1, filters: $filtersButPrice) @include(if: $priced) {
+        # The price range whatever price is picked, for the slider (lib/price-range.ts).
+        unpriced: products(first: 1, filters: $filtersButPrice, sortKey: PRICE)
+          @include(if: $withPriceRange) {
+          nodes {
+            priceRange {
+              minVariantPrice {
+                amount
+              }
+            }
+          }
           filters {
             type
             values {
@@ -211,6 +220,8 @@ export async function loadCollectionPage({
   withFamily?: boolean;
 }) {
   const url = new URL(request.url);
+  const settled = settlePriceParams(url.searchParams);
+  if (settled) throw redirect(`${url.pathname}?${settled}`);
   const browse = parseCollectionParams(url.searchParams);
   const after = url.searchParams.get("after") || undefined;
 
@@ -239,7 +250,11 @@ export async function loadCollectionPage({
   return {
     collection,
     products: listing.nodes,
-    availableFilters: withFullPriceRange(listing.filters, unpriced?.filters),
+    availableFilters: withFullPriceRange(
+      listing.filters,
+      unpriced?.filters,
+      unpriced?.nodes[0]?.priceRange.minVariantPrice.amount,
+    ),
     pageInfo: listing.pageInfo,
     currencyCode: data.shop.paymentSettings.currencyCode,
     family,

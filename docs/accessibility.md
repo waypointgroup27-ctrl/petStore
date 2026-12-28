@@ -468,7 +468,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - every link is inside the nav.
 - **Search:** focus goes into the field; the suggestion count is announced from inside the dialog; Escape returns focus to the Search link.
 - **Choosing and removing filters:** ticking one in the phone's filter sheet keeps focus on it and announces the count once, from inside the sheet. Removing one moves focus to the next chip, or to the Filter button (the sidebar's first group on desktop) when none is left. "Clear all" is at least 44px each way.
-- **The price slider:** arrow keys move a handle and fill its box; the products update, focus stays on the handle and the new count is announced; Home clears the minimum. With the handles close together or at the same price, pressing each one takes hold of it, and it says its exact price.
+- **The price slider:** arrow keys move a handle and fill its box; the products update, focus stays on the handle and the new count is announced; Home clears the minimum. With the handles close together or at the same price, pressing each one takes hold of it, and it says its exact price. The slider, the boxes, the chip and the products agree: for a minimum above the maximum (from a link or typed, and the boxes don't change while in use), a price above the dearest, a step from a price with pence, and Home on the maximum.
 - **The product page and cart drawer:**
   - the selected option is `aria-current`;
   - choosing an option keeps focus on it and announces it;

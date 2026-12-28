@@ -568,19 +568,115 @@ async function priceSlider() {
     );
   }
 
+  // What the slider shows and says, the boxes, the chip and the products always agree. Each of
+  // these used to show one range and apply another, or apply one that finds nothing.
+  const agree = () =>
+    page.evaluate(() => {
+      const values = (type) => [...document.querySelectorAll(`aside input[type="${type}"]`)];
+      const url = new URLSearchParams(location.search);
+      return {
+        boxes: values("number").map((input) => input.value),
+        says: values("range").map((input) => input.getAttribute("aria-valuetext")),
+        url: ["gte", "lte"].map((end) => url.get(`filter.v.price.${end}`) ?? ""),
+        chip: document.querySelector('[aria-label="Active filters"] a')?.textContent ?? "",
+        products: document.querySelectorAll("#product-grid > li").length,
+      };
+    });
+  const openAt = (query) =>
+    page.goto(`${BASE}/collections/all?${query}`, { waitUntil: "networkidle2" });
+  const focusField = (type, index) =>
+    page.evaluate(
+      (t, i) => document.querySelectorAll(`aside input[type="${t}"]`)[i]?.focus(),
+      type,
+      index,
+    );
+  /** Waits for the edit to be sent and the products to load. */
+  const applied = async () => {
+    await sleep(600);
+    await page.waitForNetworkIdle({ idleTime: 500, timeout: 15_000 }).catch(() => {});
+    return agree();
+  };
+
+  await openAt("filter.v.price.gte=80&filter.v.price.lte=20");
+  const shared = await agree();
+  record(
+    "(link)",
+    "A link with £80 as the minimum and £20 as the maximum shows £20 to £80 everywhere",
+    JSON.stringify(shared),
+    shared.boxes.join() === "20,80" &&
+      shared.says.join() === "£20,£80" &&
+      shared.url.join() === "20,80" &&
+      /£20.*£80/.test(shared.chip) &&
+      shared.products > 0,
+  );
+
+  await openAt("filter.v.price.lte=20");
+  await focusField("number", 0);
+  await page.keyboard.type("80", { delay: 80 });
+  const typing = await applied();
+  record(
+    "type “80”",
+    "In Min, with £20 in Max: £20 to £80 is applied, and the boxes aren't changed while in use",
+    JSON.stringify(typing),
+    typing.boxes.join() === "80,20" &&
+      typing.says.join() === "£20,£80" &&
+      typing.url.join() === "20,80",
+  );
+  await press(page, "Tab");
+  const between = await agree();
+  await press(page, "Tab");
+  const tidied = await agree();
+  record(
+    "Tab ×2",
+    "The boxes swap once focus has left both of them",
+    `${between.boxes} → ${tidied.boxes}`,
+    between.boxes.join() === "80,20" && tidied.boxes.join() === "20,80",
+  );
+
+  await openAt("filter.v.price.gte=5000");
+  const dear = await agree();
+  record(
+    "(link)",
+    "A minimum above the dearest price is announced as it is, not as the end of the slider",
+    JSON.stringify(dear),
+    dear.boxes[0] === "5000" && dear.says[0] === "£5000" && dear.products === 0,
+  );
+
+  await openAt("filter.v.price.gte=20.50");
+  await focusField("range", 0);
+  await press(page, "ArrowRight");
+  const step = await applied();
+  record(
+    "ArrowRight",
+    "From £20.50, the next stop is £21",
+    JSON.stringify(step),
+    step.boxes[0] === "21" && step.url[0] === "21",
+  );
+
+  await openAt("");
+  await focusField("range", 1);
+  await press(page, "Home");
+  const cheapest = await applied();
+  record(
+    "Home",
+    "On the maximum: it stops at the cheapest price, which still finds a product",
+    JSON.stringify(cheapest),
+    Number(cheapest.boxes[1]) > 0 && cheapest.boxes[1] === cheapest.url[1] && cheapest.products > 0,
+  );
+
   // Regression: a search filtered down to nothing took the filters away, and focus with them.
-  await page.goto(`${BASE}/search?q=bed&filter.v.price.lte=2`, { waitUntil: "networkidle2" });
-  await page.evaluate(() => document.querySelectorAll('aside input[type="range"]')[1]?.focus());
+  await page.goto(`${BASE}/search?q=bed&filter.v.price.lte=1`, { waitUntil: "networkidle2" });
+  await focusField("range", 1);
   const emptied = await now(page);
-  await press(page, "ArrowLeft");
+  await press(page, "ArrowRight");
   await page
-    .waitForFunction(() => location.search.includes("price.lte=1"), { timeout: 10_000 })
+    .waitForFunction(() => location.search.includes("price.lte=2"), { timeout: 10_000 })
     .catch(() => {});
   await sleep(ANNOUNCE_WAIT_MS);
   const kept = await focusNow(page);
   const heard = await announcements(page, emptied);
   record(
-    "ArrowLeft",
+    "ArrowRight",
     "On a search with nothing in that price range, focus stays and the count is announced",
     `${describe(kept)}; ${JSON.stringify(heard.map((a) => a.text))}`,
     kept.name === "Maximum price" && heard.some((a) => /^0 results/.test(a.text)),

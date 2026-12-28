@@ -31,7 +31,19 @@ import { loadMoreEndpoint, loadMoreFailureMessage, readLoadMorePage } from "~/li
 import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { pageKey } from "~/lib/page-focus";
-import { handlePositions, moveHandle, priceScale, type PriceDraft } from "~/lib/price-range";
+import {
+  draftFromPrice,
+  handleAmounts,
+  handlePositions,
+  isCrossed,
+  moveHandle,
+  PRICE_MAX_PARAM,
+  PRICE_MIN_PARAM,
+  priceScale,
+  samePrices,
+  settleDraft,
+  type PriceDraft,
+} from "~/lib/price-range";
 
 import { CloseIcon, FilterIcon } from "./Icons";
 import { BottomSheet } from "./BottomSheet";
@@ -91,8 +103,6 @@ export type BrowsePageInfo = {
 };
 
 const FILTER_DRAWER_ID = "collection-filter-drawer";
-const PRICE_MIN_PARAM = "filter.v.price.gte";
-const PRICE_MAX_PARAM = "filter.v.price.lte";
 
 function requestFormSubmit(event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
   event.currentTarget.form?.requestSubmit();
@@ -333,15 +343,13 @@ function ListFacet({
   );
 }
 
-/** What the URL's price limits put in the boxes. */
-function draftFromPrice(price: ReturnType<typeof priceFilter>): PriceDraft {
-  return { min: String(price?.min ?? ""), max: String(price?.max ?? "") };
-}
-
 /**
  * A slider with a handle at each end, and a Min and Max box under it for an exact price. The
  * boxes are what the form sends; the slider only fills them in, so nothing needs a drag (2.5.7)
  * and the filter still works without JavaScript, where the slider is hidden.
+ *
+ * What's typed is never rewritten while focus is in the boxes. A minimum above the maximum is
+ * used as the range between them straight away, and the boxes swap once focus leaves them.
  */
 function PriceRangeFacet({
   filter,
@@ -355,26 +363,34 @@ function PriceRangeFacet({
   currencyCode: string;
 }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A handle under a finger or mouse button, and whether it has moved.
+  const drag = useRef<"held" | "moved" | null>(null);
   const group = useRef<HTMLFieldSetElement>(null);
   const idPrefix = useId();
   const activePrice = priceFilter(state);
   const applied = draftFromPrice(activePrice);
   const [draft, setDraft] = useState(applied);
   const [lastApplied, setLastApplied] = useState(applied);
+  // What this form last asked for, until it's applied.
+  const [asked, setAsked] = useState<PriceDraft | null>(null);
+  // Counts the times the price was changed from outside, which drops an edit not yet sent.
+  const [resets, setResets] = useState(0);
   const scale = priceScale(filter);
   const currencySymbol = formatMoney(
     { amount: "0", currencyCode },
     { locale: DEFAULT_MONEY_LOCALE },
   ).currencyNarrowSymbol;
 
-  // The URL changed (a filter applied, a chip removed): show its price, unless the box already
-  // says the same amount another way ("50." or "50.0" while typing).
+  // The URL's price changed. When it's what this form asked for, the boxes stay as they are: the
+  // shopper may have typed more since, or the same amount another way ("50."). Otherwise it came
+  // from elsewhere, such as a removed chip: show it.
   if (applied.min !== lastApplied.min || applied.max !== lastApplied.max) {
     setLastApplied(applied);
-    setDraft({
-      min: sameAmount(draft.min, applied.min) ? draft.min : applied.min,
-      max: sameAmount(draft.max, applied.max) ? draft.max : applied.max,
-    });
+    setAsked(null);
+    if (!asked || !samePrices(asked, applied)) {
+      setDraft(applied);
+      setResets(resets + 1);
+    }
   }
 
   const cancelSubmit = useCallback(() => {
@@ -388,7 +404,23 @@ function PriceRangeFacet({
   }, [cancelSubmit]);
 
   // Also when the filter goes away.
-  useEffect(() => cancelSubmit, [applied.min, applied.max, cancelSubmit]);
+  useEffect(() => cancelSubmit, [resets, cancelSubmit]);
+
+  // Any submit of the form sends the boxes, so an edit still waiting has gone with it.
+  useEffect(() => {
+    const form = group.current?.form;
+    if (!form) return;
+    const onSubmit = () => {
+      cancelSubmit();
+      const sent = new FormData(form);
+      setAsked({
+        min: String(sent.get(PRICE_MIN_PARAM) ?? ""),
+        max: String(sent.get(PRICE_MAX_PARAM) ?? ""),
+      });
+    };
+    form.addEventListener("submit", onSubmit);
+    return () => form.removeEventListener("submit", onSubmit);
+  }, [cancelSubmit]);
 
   useEffect(() => {
     function restoreHistoryPrice() {
@@ -402,22 +434,37 @@ function PriceRangeFacet({
     return () => window.removeEventListener("popstate", restoreHistoryPrice);
   }, [cancelSubmit]);
 
-  // React's onChange runs all through a drag. The browser's own `change` event runs once the
-  // handle is let go, or after each arrow key, so the products don't reload under a moving thumb.
+  // A dragged handle applies its price once it's let go, so the products don't reload under a
+  // moving thumb. Not on the browser's own `change` event: Firefox and Safari leave it out when a
+  // stop (the other handle, the cheapest price) put the handle somewhere they hadn't.
   useEffect(() => {
-    const element = group.current;
-    function onSettled(event: Event) {
-      if (event.target instanceof HTMLInputElement && event.target.type === "range") submitSoon();
+    function onRelease() {
+      if (drag.current === "moved") submitSoon();
+      drag.current = null;
     }
-    element?.addEventListener("change", onSettled);
-    return () => element?.removeEventListener("change", onSettled);
+    window.addEventListener("pointerup", onRelease);
+    window.addEventListener("pointercancel", onRelease);
+    return () => {
+      window.removeEventListener("pointerup", onRelease);
+      window.removeEventListener("pointercancel", onRelease);
+    };
   }, [submitSoon]);
 
+  /** Once the shopper has finished with the boxes, they say what's applied. */
+  function tidyBoxes() {
+    const settled = settleDraft(draft);
+    if (settled.min === draft.min && settled.max === draft.max) return;
+    setDraft(settled);
+    if (!samePrices(settled, applied)) submitSoon();
+  }
+
   const handles = scale && handlePositions(draft, scale.ceiling);
+  const amounts = scale && handleAmounts(draft, scale.ceiling);
+  const crossed = isCrossed(draft);
 
   return (
     <fieldset ref={group} className="m-0 min-w-0 border-0 p-0 pt-2" aria-labelledby={labelId}>
-      {scale && handles ? (
+      {scale && handles && amounts ? (
         <div
           className="price-slider noscript:hidden"
           style={
@@ -429,6 +476,7 @@ function PriceRangeFacet({
         >
           {(["min", "max"] as const).map((handle) => {
             const value = handle === "min" ? handles.low : handles.high;
+            const amount = handle === "min" ? amounts.low : amounts.high;
             return (
               <span
                 key={handle}
@@ -442,10 +490,26 @@ function PriceRangeFacet({
                   step={1}
                   value={Math.round(value)}
                   aria-label={handle === "min" ? "Minimum price" : "Maximum price"}
-                  aria-valuetext={`${currencySymbol}${Number.isInteger(value) ? value : value.toFixed(2)}`}
+                  aria-valuetext={`${currencySymbol}${Number.isInteger(amount) ? amount : amount.toFixed(2)}`}
+                  onPointerDown={(event) => {
+                    if (event.button === 0) drag.current = "held";
+                  }}
                   onChange={(event) => {
-                    cancelSubmit();
-                    setDraft(moveHandle(draft, handle, event.currentTarget.valueAsNumber, scale));
+                    const next = moveHandle(
+                      draft,
+                      handle,
+                      event.currentTarget.valueAsNumber,
+                      scale,
+                    );
+                    // Already at a stop: nothing to apply, or to announce again.
+                    if (samePrices(next, draft)) return;
+                    setDraft(next);
+                    if (drag.current) {
+                      cancelSubmit();
+                      drag.current = "moved";
+                    } else {
+                      submitSoon();
+                    }
                   }}
                 />
               </span>
@@ -453,7 +517,14 @@ function PriceRangeFacet({
           })}
         </div>
       ) : null}
-      <div className="grid min-w-0 grid-cols-2 gap-3">
+      <div
+        className="grid min-w-0 grid-cols-2 gap-3"
+        onBlur={(event) => {
+          // Not on the way from one box to the other, nor when the whole window loses focus.
+          if (event.currentTarget.contains(event.relatedTarget) || !document.hasFocus()) return;
+          tidyBoxes();
+        }}
+      >
         {(["min", "max"] as const).map((bound) => {
           const id = `${idPrefix}-${bound}`;
           return (
@@ -469,7 +540,8 @@ function PriceRangeFacet({
                 <input
                   type="number"
                   id={id}
-                  name={bound === "min" ? PRICE_MIN_PARAM : PRICE_MAX_PARAM}
+                  // Crossed, the lower price is still sent as the minimum.
+                  name={(bound === "min") === crossed ? PRICE_MAX_PARAM : PRICE_MIN_PARAM}
                   min="0"
                   step="any"
                   placeholder={bound === "min" ? "0" : (scale?.ceiling.toString() ?? "")}
@@ -487,10 +559,6 @@ function PriceRangeFacet({
       </div>
     </fieldset>
   );
-}
-
-function sameAmount(typed: string, applied: string): boolean {
-  return typed === "" || applied === "" ? typed === applied : Number(typed) === Number(applied);
 }
 
 function ColorSwatchFacet({
