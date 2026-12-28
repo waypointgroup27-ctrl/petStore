@@ -20,6 +20,7 @@ import {
   useLoadMore,
 } from "~/components/CollectionBrowse";
 import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
+import { BreadcrumbJsonLd } from "~/components/JsonLd";
 import { ListPosition } from "~/components/ListPosition";
 import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
@@ -28,6 +29,7 @@ import { categoryLinks, hasActiveFilters, landerHeading } from "~/lib/collection
 import { fixedWidthImage, imageAtWidth, imageSrcSet } from "~/lib/image";
 import { findMenuBranch, type NavItem } from "~/lib/menu";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
+import type { Breadcrumb } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 import type { loader as rootLoader } from "~/root";
@@ -80,33 +82,11 @@ function CollectionViewedTracker({ collection }: { collection: CollectionData })
   return null;
 }
 
-function BreadcrumbJsonLd({
-  collection,
-  origin,
-  branch,
-}: {
-  collection: CollectionData;
-  origin: string;
-  branch: MenuBranch;
-}) {
-  const trail = [
-    { name: "Home", item: `${origin}/` },
-    ...(branch && !branch.isParent && !branch.parent.external
-      ? [{ name: branch.parent.title, item: `${origin}${branch.parent.to}` }]
-      : []),
-    { name: collection.title, item: `${origin}/collections/${collection.handle}` },
-  ];
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: trail.map((entry, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      ...entry,
-    })),
-  };
-
-  return <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>;
+/** The menu parent, if this is a sub-collection, then the collection. */
+function breadcrumbTrail(collection: CollectionData, branch: MenuBranch): Breadcrumb[] {
+  const page = { name: collection.title, path: `/collections/${collection.handle}` };
+  if (!branch || branch.isParent || branch.parent.external) return [page];
+  return [{ name: branch.parent.title, path: branch.parent.to }, page];
 }
 
 // The photo is 52px square in a pill from 48rem, and about 118px square in a phone tile.
@@ -480,7 +460,7 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
     >
       <CollectionViewedTracker collection={loaderData.collection} />
       <main className="flex-1" id="main-content" tabIndex={-1}>
-        <BreadcrumbJsonLd collection={collection} origin={loaderData.origin} branch={branch} />
+        <BreadcrumbJsonLd origin={loaderData.origin} trail={breadcrumbTrail(collection, branch)} />
         <div className="max-w-page px-margin mx-auto w-full pt-6 pb-20 md:pt-10 md:pb-28">
           <CollectionHeader collection={collection} isLander={isLander} />
           {family ? <CategoryNav family={family} currentHandle={collection.handle} /> : null}
