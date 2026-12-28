@@ -97,6 +97,17 @@ test("empty collections, untitled needs and repeats are left out", () => {
   );
 });
 
+test("a menu collection that is also a need keeps its place and takes the need's photo", () => {
+  const tiles = buildSearchTiles(
+    [link("Grooming", "/collections/grooming"), link("Cats", "/collections/cats")],
+    result([need("Grooming & Care", "grooming")]),
+  );
+  assert.deepEqual(tiles, [
+    { title: "Grooming", to: "/collections/grooming", image: photo("grooming") },
+    { title: "Cats", to: "/collections/cats", image: null },
+  ]);
+});
+
 test("without the query's data, the menu's collections are still there", () => {
   assert.deepEqual(
     buildSearchTiles(MENU, null).map(({ to }) => to),

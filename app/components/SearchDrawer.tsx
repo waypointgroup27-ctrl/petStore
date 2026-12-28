@@ -153,8 +153,9 @@ function Shortcuts() {
 }
 
 const TILE_WIDTHS = [160, 224, 320, 448];
-// Eight across in the desktop panel; two across in the side drawer.
-const TILE_SIZES = "(min-width: 80rem) 10rem, (min-width: 48rem) 14rem, 10rem";
+// Square and eight across in the desktop panel; 4:3 and two across in the side drawer.
+const DESKTOP_TILE = { media: "(min-width: 80rem)", sizes: "10rem", aspect: 1 };
+const DRAWER_TILE = { sizes: "(min-width: 48rem) 14rem, 10rem", aspect: 4 / 3 };
 
 /** The stand-in pet photos, each with the crop that keeps the whole face in a square. */
 const PET_PHOTOS: Partial<Record<string, { url: string; position: string }>> = {
@@ -201,14 +202,21 @@ function TilePhoto({ tile }: { tile: SearchTile }) {
   }
   if (!tile.image) return null;
   return (
-    <img
-      src={imageAtWidth(tile.image.url, 320, 1, tile.image)}
-      srcSet={imageSrcSet(tile.image.url, TILE_WIDTHS, 1, tile.image)}
-      sizes={TILE_SIZES}
-      alt=""
-      loading="lazy"
-      className={className}
-    />
+    <picture>
+      <source
+        media={DESKTOP_TILE.media}
+        srcSet={imageSrcSet(tile.image.url, TILE_WIDTHS, DESKTOP_TILE.aspect, tile.image)}
+        sizes={DESKTOP_TILE.sizes}
+      />
+      <img
+        src={imageAtWidth(tile.image.url, 320, DRAWER_TILE.aspect, tile.image)}
+        srcSet={imageSrcSet(tile.image.url, TILE_WIDTHS, DRAWER_TILE.aspect, tile.image)}
+        sizes={DRAWER_TILE.sizes}
+        alt=""
+        loading="lazy"
+        className={className}
+      />
+    </picture>
   );
 }
 

@@ -54,7 +54,8 @@ export type SearchTile = { title: string; to: string; image: SearchTileImage | n
 
 /**
  * The menu's collections, then each need that has a title and a product to show, then Feeding.
- * No collection appears twice. A tile's photo is null when admin has none.
+ * No collection appears twice: the first tile stays, with the repeat's photo if it had none.
+ * A tile's photo is null when admin has none.
  */
 export function buildSearchTiles(
   menu: readonly NavItem[],
@@ -84,7 +85,12 @@ export function buildSearchTiles(
     tiles.push({ title: "Feeding", to: FEEDING_PATH, image: collectionPhoto(data.feeding) });
   }
 
-  return tiles.filter((tile, index) => tiles.findIndex(({ to }) => to === tile.to) === index);
+  const byPath = new Map<string, SearchTile>();
+  for (const tile of tiles) {
+    const first = byPath.get(tile.to);
+    byPath.set(tile.to, first ? { ...first, image: first.image ?? tile.image } : tile);
+  }
+  return [...byPath.values()];
 }
 
 /** The collection's own photo in admin, else its first product's. */
