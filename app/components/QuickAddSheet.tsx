@@ -30,7 +30,6 @@ import {
 } from "~/lib/quick-add";
 
 import { BottomSheet } from "./BottomSheet";
-import { ArrowIcon } from "./Icons";
 import { QuickAddPhotos } from "./QuickAddPhotos";
 
 const SHEET_ID = "quick-add-sheet";
@@ -172,10 +171,10 @@ function QuickAddSheet({ product }: { product: ProductCardData }) {
         ))}
         <Link
           to={`/products/${product.handle}`}
-          className="pw-link-arrow text-on-surface justify-self-start"
+          className="pw-text-link text-on-surface justify-self-start"
           onClick={() => closeDialog(SHEET_ID)}
         >
-          View full details <ArrowIcon />
+          View full details
         </Link>
       </div>
     </BottomSheet>

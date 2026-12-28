@@ -239,6 +239,9 @@ body:has(.drawer-bottom[open]) {
   --color-sale: #8f2a1d;
   --color-hover: rgb(59 42 33 / 0.04);
 
+  /* How gradually hover colours change: Tailwind's transitions, unless one sets its own duration. */
+  --default-transition-duration: 300ms;
+
   --radius-sm: 2px;
   --radius: 2px;
   --radius-lg: 2px;
@@ -300,10 +303,10 @@ body:has(.drawer-bottom[open]) {
     box-shadow: none;
   }
 
-  /* Text link with a trailing arrow that nudges on hover. The box itself is the 44px target
-     (docs/accessibility.md §2.2), so flex gaps keep neighbouring links apart; the underline is
+  /* Underlined text link; the menus add an arrow that nudges on hover. The box itself is the
+     44px target (docs/accessibility.md §2.2), so flex gaps keep neighbouring links apart; the underline is
      painted just under the text, so it still hugs the words. */
-  .pw-link-arrow {
+  .pw-text-link {
     display: inline-flex;
     align-items: center;
     gap: 0.5em;
@@ -357,6 +360,22 @@ body:has(.drawer-bottom[open]) {
     width: 1em;
     height: 1em;
     flex: none;
+  }
+
+  /* Buttons ease between colours. A `transition-*` utility on the element wins over this. Never add
+     outline-color: the focus ring must not animate. */
+  @media (prefers-reduced-motion: no-preference) {
+    .button-primary,
+    .button-secondary,
+    .button-outline,
+    .button-ghost,
+    .button-icon,
+    .button-shop-pay,
+    .pw-pill {
+      transition-property: color, background-color, border-color, opacity, transform;
+      transition-duration: var(--default-transition-duration);
+      transition-timing-function: var(--default-transition-timing-function);
+    }
   }
 
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {

@@ -68,7 +68,7 @@ function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelle
           >
             {item.title}
           </p>
-          <Link to={item.to} className="pw-link-arrow text-on-surface" prefetch="intent">
+          <Link to={item.to} className="pw-text-link text-on-surface" prefetch="intent">
             Shop all {item.title.toLowerCase()} <ArrowIcon />
           </Link>
         </div>

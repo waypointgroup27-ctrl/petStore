@@ -266,7 +266,7 @@ N/A means it doesn't apply to anything on the site today. Re-check when that cha
 
 **The desktop menu needs room.** Each top-level item with a sub-menu has its own 48px disclosure button, so the full desktop menu starts at `xl` (80rem, 1280px at the default font size). Below that the header uses the menu button. At a larger default font size, `xl` moves up too, so the menu button takes over instead of the menu overflowing.
 
-**Text links with an underline** (`.pw-link-arrow` in `app/app.css`) are 44px boxes themselves, with the underline painted just under the text (a 1px background gradient), so it still hugs the words. An invisible `::after` that reaches outside the box was tried first and dropped: when links wrap onto two rows, the hit areas overlapped their neighbours.
+**Text links with an underline** (`.pw-text-link` in `app/app.css`) are 44px boxes themselves, with the underline painted just under the text (a 1px background gradient), so it still hugs the words. An invisible `::after` that reaches outside the box was tried first and dropped: when links wrap onto two rows, the hit areas overlapped their neighbours.
 
 **Don't:**
 
