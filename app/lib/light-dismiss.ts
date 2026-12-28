@@ -8,7 +8,7 @@ type Box = Pick<DOMRect, "left" | "top" | "right" | "bottom">;
 type Point = { clientX: number; clientY: number };
 
 /** How long after a press closes a dialog its leftover mouse events can still arrive. */
-const LEFTOVER_MS = 500;
+const LEFTOVER_MS = 1000;
 
 const LEFTOVER_EVENTS = ["mousedown", "mouseup", "click"] as const;
 
@@ -39,6 +39,8 @@ export function listenForLightDismiss(doc: Document): () => void {
   // mustn't close it, so the press has to start outside too.
   let pressed: HTMLDialogElement | null = null;
   let dismissedAt: number | null = null;
+  const isLeftover = (event: Event) =>
+    dismissedAt !== null && event.timeStamp - dismissedAt <= LEFTOVER_MS;
 
   doc.addEventListener(
     "pointerdown",
@@ -61,15 +63,22 @@ export function listenForLightDismiss(doc: Document): () => void {
     },
     options,
   );
-  // With the dialog gone, the rest of the press would land on the page: follow a link, or take the
-  // focus that just went back to the opener.
+  // With the dialog gone, the rest of the press would land on the page: follow a link, open a menu
+  // that opens on hover, or take the focus that just went back to the opener. After a tap,
+  // cancelling `touchend` stops the browser making any mouse events from it, hover included.
+  doc.addEventListener(
+    "touchend",
+    (event) => {
+      if (isLeftover(event)) event.preventDefault();
+    },
+    { ...options, passive: false },
+  );
   for (const type of LEFTOVER_EVENTS) {
     doc.addEventListener(
       type,
       (event) => {
         // `detail` is 0 for a click from the keyboard or a script: never part of the press.
-        if (dismissedAt === null || event.detail === 0) return;
-        if (event.timeStamp - dismissedAt > LEFTOVER_MS) return;
+        if (event.detail === 0 || !isLeftover(event)) return;
         event.preventDefault();
         event.stopImmediatePropagation();
       },

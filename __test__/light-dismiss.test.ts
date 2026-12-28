@@ -101,6 +101,8 @@ test("the rest of the press that closed it doesn't reach the page underneath", (
   const link = { tagName: "A" };
   send("pointerdown", dialog, BACKDROP);
   send("pointerup", dialog, BACKDROP);
+  // Cancelling touchend is what stops the browser making hover events from a tap.
+  assert.equal(send("touchend", dialog, { detail: 0, timeStamp: 1001 }).defaultPrevented, true);
   for (const type of ["mousedown", "mouseup", "click"]) {
     assert.equal(send(type, link, { timeStamp: 1010 }).defaultPrevented, true, type);
   }
@@ -113,7 +115,7 @@ test("the next press, a late click and a keyboard click all work", () => {
   send("pointerdown", dialog, BACKDROP);
   send("pointerup", dialog, BACKDROP);
   assert.equal(send("click", link, { detail: 0, timeStamp: 1010 }).defaultPrevented, false);
-  assert.equal(send("click", link, { timeStamp: 1600 }).defaultPrevented, false);
+  assert.equal(send("click", link, { timeStamp: 2100 }).defaultPrevented, false);
   send("pointerdown", link, { ...BACKDROP, timeStamp: 1100 });
   assert.equal(send("click", link, { timeStamp: 1150 }).defaultPrevented, false);
 });
@@ -123,6 +125,7 @@ test("a click after a press inside isn't swallowed", () => {
   const dialog = new FakeDialog();
   send("pointerdown", dialog, INSIDE);
   send("pointerup", dialog, INSIDE);
+  assert.equal(send("touchend", dialog, { detail: 0 }).defaultPrevented, false);
   assert.equal(send("click", dialog, INSIDE).defaultPrevented, false);
 });
 
