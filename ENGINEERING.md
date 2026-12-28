@@ -406,7 +406,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   | --- | --- | --- | --- |
   | `CATALOGUE_CACHE` (`Cache.short()`) | 1 s, then 9 s | product page (`routes/product.tsx`), collection page (`lib/collection.ts`), `/collections` (`lib/collections.ts`), search (`lib/search.ts`), recently viewed (`routes/api.recently-viewed.ts`), quick add (`routes/api.quick-add.ts`), homepage (`routes/home.tsx`) | Price and stock must stay fresh. The homepage query returns product cards as well as the homepage metaobject, so it takes this stricter strategy, not `CONTENT_CACHE` |
   | `CONTENT_CACHE` (`Cache({ maxAge: 60, staleWhileRevalidate: 600 })`) | 60 s, then 10 min | pages (`routes/page.tsx`) | Content merchants edit in admin. An edit reaches shoppers within about a minute |
-  | `SHOP_CACHE` (`Cache.long()`) | 1 h, then 23 h | shop settings, menus and the policy list (`ROOT_LAYOUT_QUERY` in `lib/root-layout.ts`), policy page (`routes/policy.tsx`) | Rarely changes. A menu or policy edit can take up to an hour to show |
+  | `SHOP_CACHE` (`Cache.long()`) | 1 h, then 23 h | shop settings, menus and the policy list (`ROOT_LAYOUT_QUERY` in `lib/root-layout.ts`), the search panel's photo tiles (`lib/search-tiles.ts`), policy page (`routes/policy.tsx`) | Rarely changes. A menu or policy edit can take up to an hour to show |
   | none | | cart and predictive search (Hydrogen's handlers), customer account (`routes/account.tsx`, Customer Account API), the redirect lookup on a 404 (Hydrogen) | Buyer-specific, or managed by Hydrogen |
 
   Never cache a query whose answer depends on who asks (a customer access token,
@@ -547,7 +547,7 @@ and delete its line here in that PR.
   only when it's first opened would win back most of the difference.
 - **§1 content in code:** the homepage's "Shop by pet" photos are CC0 stand-ins in `app/assets` (`lib/placeholder-photos.ts`),
   at the owner's request. When the shop has its own dog and cat photos, set them as the homepage entry's panel 1 and panel 2
-  images, pass those panels to `PetTiles` and delete the stand-ins.
+  images, pass those panels to `PetTiles`, use them in the search panel (`SearchDrawer.tsx`) and delete the stand-ins.
 - **§9 images:**
   - The full-bleed photos (the homepage and About heroes) and the dog and cat tiles (`components/PetTiles.tsx`) sit in
     boxes whose shape follows the screen, so they need a `<picture>` with one cropped source per shape.

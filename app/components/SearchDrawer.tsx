@@ -15,11 +15,14 @@ import { useRef } from "react";
 import { Link, useNavigate, useRouteLoaderData } from "react-router";
 
 import { SEARCH_DRAWER_ID, closeSearchDrawer } from "~/lib/cart-drawer";
-import { fixedWidthImage } from "~/lib/image";
+import { fixedWidthImage, imageAtWidth, imageSrcSet } from "~/lib/image";
 import { lightDismiss } from "~/lib/light-dismiss";
+import { menuShortcuts } from "~/lib/menu";
 import { formatPrice } from "~/lib/money";
+import { CAT_PHOTO, DOG_PHOTO } from "~/lib/placeholder-photos";
 import { collectionHasProducts, describeSuggestions } from "~/lib/predictive-search";
 import { routeTemplates } from "~/lib/route-templates";
+import type { SearchTile } from "~/lib/search-tiles";
 import type { loader as rootLoader } from "~/root";
 
 import { ArrowIcon, CloseIcon, SearchIcon } from "./Icons";
@@ -128,18 +131,9 @@ const SECTION_HEADING = "text-on-surface-secondary mb-1.5 text-sm font-semibold"
 const ROW_LINK =
   "hover:bg-surface-secondary flex min-h-11 items-center gap-3 rounded-[2px] px-2 no-underline motion-safe:transition-[color,background-color]";
 
-/** The main menu's collections, as shortcuts before typing and when nothing matches. */
-function useShortcuts() {
-  const menu = useRouteLoaderData<typeof rootLoader>("root")?.menus.main ?? [];
-  return menu.filter(
-    (item) =>
-      !item.external && item.to.startsWith("/collections/") && item.to !== "/collections/all",
-  );
-}
-
-function Shortcuts({ withShopAll = false }: { withShopAll?: boolean }) {
-  const shortcuts = useShortcuts();
-  if (shortcuts.length === 0 && !withShopAll) return null;
+/** When nothing matches: the main menu's collections and Shop all, as small links. */
+function Shortcuts() {
+  const shortcuts = menuShortcuts(useRouteLoaderData<typeof rootLoader>("root")?.menus.main ?? []);
   return (
     <ul role="list" data-arrow-group className="flex flex-wrap gap-2">
       {shortcuts.map((item) => (
@@ -149,25 +143,80 @@ function Shortcuts({ withShopAll = false }: { withShopAll?: boolean }) {
           </Link>
         </li>
       ))}
-      {withShopAll ? (
-        <li>
-          <Link to="/collections/all" className="pw-pill" onClick={() => closeSearchDrawer()}>
-            Shop all
-          </Link>
-        </li>
-      ) : null}
+      <li>
+        <Link to="/collections/all" className="pw-pill" onClick={() => closeSearchDrawer()}>
+          Shop all
+        </Link>
+      </li>
     </ul>
   );
 }
 
-/** Before typing: the menu's collections, with no heading when there are none. */
-function BrowseShortcuts() {
-  if (useShortcuts().length === 0) return null;
+const TILE_WIDTHS = [160, 224, 320, 448];
+// Square and eight across in the desktop panel; 4:3 and two across in the side drawer.
+const DESKTOP_TILE = { media: "(min-width: 80rem)", sizes: "10rem", aspect: 1 };
+const DRAWER_TILE = { sizes: "(min-width: 48rem) 14rem, 10rem", aspect: 4 / 3 };
+
+/** The stand-in pet photos, each with the crop that keeps the whole face in a square. */
+const PET_PHOTOS: Partial<Record<string, { url: string; position: string }>> = {
+  "/collections/dogs": { url: DOG_PHOTO.url, position: "object-[20%_50%]" },
+  "/collections/cats": { url: CAT_PHOTO.url, position: "object-[75%_50%]" },
+};
+
+/** Before typing: photo tiles (lib/search-tiles.ts), with no heading when there are none. */
+function BrowseTiles() {
+  const tiles = useRouteLoaderData<typeof rootLoader>("root")?.searchTiles ?? [];
+  if (tiles.length === 0) return null;
   return (
     <div>
       <h3 className={SECTION_HEADING}>Browse</h3>
-      <Shortcuts />
+      <ul role="list" data-arrow-group className="grid grid-cols-2 gap-3 xl:grid-cols-8">
+        {tiles.map((tile) => (
+          <li key={tile.to}>
+            <Link
+              to={tile.to}
+              className="pw-zoom text-on-surface block text-sm font-semibold no-underline hover:underline"
+              onClick={() => closeSearchDrawer()}
+            >
+              <span
+                aria-hidden="true"
+                className="bg-surface-secondary mb-2 block aspect-[4/3] overflow-hidden rounded-[2px] xl:aspect-square"
+              >
+                <TilePhoto tile={tile} />
+              </span>
+              {tile.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
+  );
+}
+
+/** Lazy, so nothing downloads until the panel opens. Decorative: the title names the link. */
+function TilePhoto({ tile }: { tile: SearchTile }) {
+  const pet = PET_PHOTOS[tile.to];
+  const className = "size-full object-cover";
+  if (pet) {
+    return <img src={pet.url} alt="" loading="lazy" className={`${className} ${pet.position}`} />;
+  }
+  if (!tile.image) return null;
+  return (
+    <picture>
+      <source
+        media={DESKTOP_TILE.media}
+        srcSet={imageSrcSet(tile.image.url, TILE_WIDTHS, DESKTOP_TILE.aspect, tile.image)}
+        sizes={DESKTOP_TILE.sizes}
+      />
+      <img
+        src={imageAtWidth(tile.image.url, 320, DRAWER_TILE.aspect, tile.image)}
+        srcSet={imageSrcSet(tile.image.url, TILE_WIDTHS, DRAWER_TILE.aspect, tile.image)}
+        sizes={DRAWER_TILE.sizes}
+        alt=""
+        loading="lazy"
+        className={className}
+      />
+    </picture>
   );
 }
 
@@ -224,7 +273,7 @@ function SuggestionsBody({ status, result }: SuggestionsBodyProps) {
   const found = items.queries.length + items.collections.length + items.products.length;
   switch (status) {
     case "idle":
-      return <BrowseShortcuts />;
+      return <BrowseTiles />;
     case "error":
       return (
         <p role="alert" className="text-critical text-sm">
@@ -244,7 +293,7 @@ function SuggestionsBody({ status, result }: SuggestionsBodyProps) {
               <strong className="font-semibold">No results for “{result.term}”.</strong> Check the
               spelling, try a different word, or browse:
             </p>
-            <Shortcuts withShopAll />
+            <Shortcuts />
           </div>
         );
       }
