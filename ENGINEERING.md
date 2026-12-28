@@ -342,6 +342,8 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 - `npm test` runs them all. `node --test __test__/<name>.test.ts` runs one file.
 - App code imports `~/…`. Copy the `registerHooks` resolver and dynamic `import()` pattern from `__test__/root-layout.test.ts`.
   Node can't load `.tsx`, so **put testable logic in `app/lib/*.ts`**, not in a component or route file.
+  To test a loader that takes a GraphQL fragment from a component (`lib/collections.ts`), import
+  `./helpers/app-modules.ts` instead: it resolves `~/` too, and compiles `.tsx` on the way in.
 - Mock network calls by stubbing `fetch` or passing a fake `graphql` function (see `storefront.test.ts` and `root-layout.test.ts`).
   Fixtures must match the current query shape. Update them when you change a query.
 - `tsc` (in `npm run check`) type-checks `__test__` too. Type a query fixture as the query's result type
@@ -369,6 +371,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   - React escapes text.
   - `dangerouslySetInnerHTML` is only for merchant HTML from Shopify (`descriptionHtml`, page and policy bodies), never user input.
   - The CSP (`app/lib/csp.ts`, `entry.server.tsx`) uses a nonce and blocks inline handlers. Never loosen it without review.
+  - Every response gets HSTS (on HTTPS), `nosniff`, a referrer policy and a permissions policy (`app/lib/security-headers.ts`).
 - **Cookies:** `HttpOnly; Secure; SameSite=Lax`, unless client JavaScript must read the cookie. If so, write the reason in a comment.
 - **Personal data:**
   - No emails, names or addresses in logs, analytics, test fixtures or screenshots.
@@ -529,8 +532,7 @@ and delete its line here in that PR.
   - **Cart drawer:** a line's product link changes the page but leaves the modal drawer open (`CartDrawer.tsx`, 2.4.3).
   - **Filter drawer:** the results message is written outside the open modal, so it isn't announced (`CollectionBrowse.tsx`, 4.1.3).
   - **Removing a filter:** focus drops to `<body>`; "Clear all" is 20px tall, not 44px (`CollectionBrowse.tsx`).
-  - **Search page:** the heading counts only the loaded page ("9 results" of 12; `routes/search.tsx`). The sidebar
-    sticks at `top-8`, under the header.
+  - **Search page:** the sidebar sticks at `top-8`, under the header (`routes/search.tsx`).
   - **"On this page" list:** taller than a short window (13 links at 600px high), so focus can go off-screen (`DocPage.tsx`, 2.4.7).
   - **"Title: Default Title":** shown as an option on products with no options (`routes/product.tsx`, `CartDrawer.tsx`).
   - **Loading states:** faded text falls below 4.5:1 (`SearchDrawer.tsx`, `routes/account.tsx`).
@@ -556,7 +558,8 @@ and delete its line here in that PR.
   only when it's first opened would win back most of the difference.
 - **§1 content in code:** the homepage's "Shop by pet" photos are CC0 stand-ins in `app/assets` (`lib/placeholder-photos.ts`),
   at the owner's request. When the shop has its own dog and cat photos, set them as the homepage entry's panel 1 and panel 2
-  images, pass those panels to `PetTiles`, use them in the search panel (`SearchDrawer.tsx`) and delete the stand-ins.
+  images, pass those panels to `PetTiles`, use them in the search panel (`SearchDrawer.tsx`) and on the Dogs and Cats cards
+  at `/collections` (`CollectionCard.tsx`), and delete the stand-ins.
 - **§9 images:**
   - The full-bleed photos (the homepage and About heroes) and the dog and cat tiles (`components/PetTiles.tsx`) sit in
     boxes whose shape follows the screen, so they need a `<picture>` with one cropped source per shape.
@@ -586,9 +589,6 @@ and delete its line here in that PR.
     `#newsletter-email` anchor focuses (checked in Chrome only); nothing announces it on its own.
   - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
 - **§4 code:**
-  - `routes/home.tsx` and `lib/collections.ts` don't read GraphQL `errors`. During a Storefront API outage the homepage
-    shows its fallback hero with no products, and `/collections` an empty grid, both answering 200. Throw
-    `missingRecordResponse` when their data is missing and `errors` is set.
   - `as` casts on external data (`CollectionBrowse.tsx`: the filter JSON in `filterValueInputParamEntries`; `mediaImage` in
     `routes/home.tsx`).
   - The `Home` default export breaks the `<Name>Route` pattern.
