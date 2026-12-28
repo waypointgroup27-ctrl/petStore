@@ -32,13 +32,12 @@ import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { ProductProvider, useProductForm } from "~/lib/product";
-import { readProductCards } from "~/lib/product-card-data";
+import { productDescriptor, readableLabel, readProductCards } from "~/lib/product-card-data";
 import { RECENTLY_VIEWED_ENDPOINT } from "~/lib/recently-viewed";
 import { useIsStaging } from "~/lib/staging";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
-import { productDescriptor, readableLabel } from "~/lib/product-card-data";
 
 import type { Route } from "./+types/product";
 
@@ -308,10 +307,6 @@ type SwatchValue = {
   color?: string | null;
   imageUrl?: string | null;
 };
-
-function toRouterLocation(url: string) {
-  return url;
-}
 
 function variantUrl(
   product: { handle: string; options: Array<{ name: string }> },
@@ -763,7 +758,7 @@ function VariantOptions({
                 return (
                   <Link
                     key={valueName}
-                    to={toRouterLocation(linkTarget)}
+                    to={linkTarget}
                     replace={!isCrossProduct}
                     preventScrollReset
                     className={className}
@@ -1394,13 +1389,11 @@ export default function ProductRoute({ loaderData }: Route.ComponentProps) {
     <ProductProvider
       product={product}
       onSelect={(result) => {
-        const url = toRouterLocation(
-          variantUrl(
-            product,
-            result.selectedOptions,
-            result.selectedVariant?.product?.handle,
-            withoutNewsletterOutcome(new URLSearchParams(location.search)),
-          ),
+        const url = variantUrl(
+          product,
+          result.selectedOptions,
+          result.selectedVariant?.product?.handle,
+          withoutNewsletterOutcome(new URLSearchParams(location.search)),
         );
         void navigate(url, {
           replace: true,
