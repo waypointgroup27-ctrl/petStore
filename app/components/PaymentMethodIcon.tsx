@@ -23,6 +23,8 @@ export function PaymentMethodIcon({ method }: { method: PaymentMethodLabel }) {
       width={38}
       height={24}
       className="block h-6 w-9.5"
+      // In the footer, so it can wait for the photos at the top of the page.
+      loading="lazy"
       // An SSR image can fail before hydration attaches onError, so also check on mount.
       ref={(img) => {
         if (img?.complete && img.naturalWidth === 0) setFailedSrc(src);
