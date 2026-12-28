@@ -105,10 +105,6 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
         <h3>Keyboards and screen readers</h3>
         <ul>
           <li>
-            <strong>Filters.</strong> On phones, the new number of products isn’t announced when you
-            choose a filter. Removing a filter can lose your place on the page.
-          </li>
-          <li>
             <strong>Search results.</strong> The number of results at the top can be lower than the
             real total. The right total is at the end of the list.
           </li>

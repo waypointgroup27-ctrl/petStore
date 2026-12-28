@@ -588,6 +588,115 @@ async function priceSlider() {
   await page.close();
 }
 
+/**
+ * Choosing and removing filters: the new count is announced once, from the open sheet on phones,
+ * and removing a filter never drops focus, although it takes the pressed chip away.
+ */
+async function filters() {
+  startScreen("Choosing and removing filters (390px and 1440px)");
+  const texts = (said) => JSON.stringify(said.map((a) => `${a.text} (${a.dialog ?? "page"})`));
+  /** Presses `key` on the focused control and waits for the list to change and be announced. */
+  const change = async (page, key) => {
+    const since = await now(page);
+    const before = await page.evaluate(() => location.search);
+    await press(page, key);
+    await page
+      .waitForFunction((search) => location.search !== search, { timeout: 20_000 }, before)
+      .catch(() => {});
+    await sleep(ANNOUNCE_WAIT_MS);
+    return announcements(page, since);
+  };
+  const isCount = (a) => /product|Showing|result/.test(a.text);
+  const focusOn = (page, selector, text) =>
+    page.evaluate(
+      (s, t) =>
+        [...document.querySelectorAll(s)].find((el) => !t || el.textContent.trim() === t)?.focus(),
+      selector,
+      text,
+    );
+  const CHIPS = '[role="region"][aria-label="Active filters"] a';
+
+  const phone = await open("/collections/all", 390);
+  await focusOn(phone, 'main button[command="show-modal"]');
+  await press(phone, "Enter");
+  await focusOn(phone, "#collection-filter-drawer input[type=checkbox]");
+  const chosen = await change(phone, "Space");
+  const kept = await focusNow(phone);
+  record(
+    "Space",
+    "Ticking a filter in the sheet: focus stays, and the count is announced once, from the sheet",
+    `${describe(kept)}; ${texts(chosen)}`,
+    kept.role === "checkbox" &&
+      chosen.length === 1 &&
+      isCount(chosen[0]) &&
+      chosen[0].dialog === "collection-filter-drawer",
+  );
+  await press(phone, "Escape");
+  await focusOn(phone, CHIPS);
+  const removed = await change(phone, "Enter");
+  const onFilter = await focusNow(phone);
+  record(
+    "Enter",
+    "Removing the only filter: focus goes to the Filter button, and the count is announced once",
+    `${describe(onFilter)}; ${texts(removed)}`,
+    /^Filter/.test(onFilter.name) &&
+      onFilter.role === "button" &&
+      removed.length === 1 &&
+      isCount(removed[0]),
+  );
+  await phone.close();
+
+  const desktop = await open(
+    "/collections/all?filter.v.availability=1&filter.v.price.gte=1&filter.v.price.lte=100",
+    1440,
+  );
+  const clear = await desktop.evaluate((s) => {
+    const link = [...document.querySelectorAll(s)].find((a) => a.textContent === "Clear all");
+    const { width, height } = link.getBoundingClientRect();
+    return { width, height };
+  }, CHIPS);
+  record(
+    "(size)",
+    "Clear all is at least 44px each way",
+    `${clear.width} × ${clear.height}`,
+    clear.width >= 44 && clear.height >= 44,
+  );
+  await focusOn(desktop, CHIPS);
+  const one = await change(desktop, "Enter");
+  const next = await focusNow(desktop);
+  record(
+    "Enter",
+    "Removing one of two filters: focus goes to the other's chip, and the count is announced once",
+    `${describe(next)}; ${texts(one)}`,
+    /^Remove .* filter$/.test(next.name) && one.length === 1 && isCount(one[0]),
+  );
+  await focusOn(desktop, CHIPS, "Clear all");
+  const all = await change(desktop, "Enter");
+  const start = await desktop.evaluate(() => {
+    const el = document.activeElement;
+    return el === document.querySelector("aside summary") ? "first group" : el.outerHTML;
+  });
+  record(
+    "Enter",
+    "Clear all: focus goes to the start of the filters, and the count is announced once",
+    `${start.slice(0, 80)}; ${texts(all)}`,
+    start === "first group" && all.length === 1 && isCount(all[0]),
+  );
+  await desktop.goto(`${BASE}/collections/all?filter.v.price.gte=100000`, {
+    waitUntil: "networkidle2",
+  });
+  await focusOn(desktop, "main a", "Clear all filters");
+  await change(desktop, "Enter");
+  const fromEmpty = await focusNow(desktop);
+  record(
+    "Enter",
+    "Clear all filters, with nothing found: focus goes to the start of the filters too",
+    describe(fromEmpty),
+    fromEmpty.tag === "summary",
+  );
+  await desktop.close();
+}
+
 async function bottomSheets() {
   startScreen("Filter and quick add sheets (390px)");
   const page = await open("/collections/all", 390);
@@ -1713,6 +1822,7 @@ await mobileMenu();
 await searchDrawer();
 await pressOutside();
 await bottomSheets();
+await filters();
 await priceSlider();
 await footerMenus();
 if (productPath) {

@@ -17,13 +17,16 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { Link, useLocation } from "react-router";
 
 import { loadedMoreMessage } from "~/lib/announcements";
 import { closeDialog, openDialogFallback } from "~/lib/cart-drawer";
 import { withListPosition } from "~/lib/list-position";
+import { announce } from "~/lib/live-announcer";
 import { loadMoreEndpoint, loadMoreFailureMessage, readLoadMorePage } from "~/lib/load-more";
 import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
@@ -33,6 +36,7 @@ import { handlePositions, moveHandle, priceScale, type PriceDraft } from "~/lib/
 import { CloseIcon, FilterIcon } from "./Icons";
 import { BottomSheet } from "./BottomSheet";
 import { ListPosition } from "./ListPosition";
+import { LiveAnnouncer } from "./LiveAnnouncer";
 import type { ProductCardData } from "./ProductCard";
 
 export type SortOption = {
@@ -625,6 +629,7 @@ export function Toolbar({
       >
         <button
           type="button"
+          data-filter-button
           commandfor={filterDrawerId}
           command="show-modal"
           className={`button-outline rounded-button focus-visible:outline-accent min-h-touch-target inline-flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97] lg:hidden ${halves ? "max-sm:min-h-12 max-sm:justify-center" : ""}`}
@@ -646,7 +651,7 @@ export function Toolbar({
             </span>
           ) : null}
         </button>
-        {/* Not a live region: LoadMore's status announces new results, once. */}
+        {/* Not a live region: useLoadMore announces new results, once. */}
         <span
           className={`text-on-surface-secondary min-w-0 text-sm break-words ${halves ? "max-sm:order-last max-sm:col-span-2" : ""}`}
         >
@@ -713,7 +718,7 @@ export function FacetForm({
     <form {...formProps()} method="get">
       {sort ? <input type="hidden" name="sort_by" value={sort} /> : null}
       {extraHiddenInputs}
-      <div key={state.handle} className="divide-border divide-y">
+      <div key={state.handle} data-facets className="divide-border divide-y">
         {availableFilters.map((filter) => (
           <FacetGroup key={filter.id} filter={filter} state={state} currencyCode={currencyCode} />
         ))}
@@ -772,8 +777,58 @@ export function FilterDrawer({
         currencyCode={currencyCode}
         extraHiddenInputs={extraHiddenInputs}
       />
+      {/* The page's own region is inert behind the open sheet (docs/accessibility.md §5.13). */}
+      <LiveAnnouncer />
     </BottomSheet>
   );
+}
+
+// Where the filters start: the sidebar's first group from 64rem, the Filter button below it.
+const FILTERS_START = "[data-facets] summary, [data-filter-button]";
+
+/**
+ * Removing a filter takes away the chip or "Clear all" that was pressed, and focus with it. This
+ * moves focus to the chip now in its place, else (none left) back to the start of the filters.
+ * `chips` holds the links, and `activeFilters` changes with them.
+ */
+function useFocusAfterRemoval(chips: RefObject<HTMLElement | null>, activeFilters: string) {
+  const page = pageKey(useLocation());
+  const shownPage = useRef(page);
+  const lastFocused = useRef<{ element: Element; index: number } | null>(null);
+
+  useEffect(() => {
+    function onFocus({ target }: FocusEvent) {
+      if (!(target instanceof Element)) return;
+      const links = [...(chips.current?.querySelectorAll("a") ?? [])];
+      lastFocused.current = {
+        element: target,
+        index: links.findIndex((link) => link === target),
+      };
+    }
+    document.addEventListener("focusin", onFocus);
+    return () => document.removeEventListener("focusin", onFocus);
+  }, [chips]);
+
+  useEffect(() => {
+    const samePage = shownPage.current === page;
+    shownPage.current = page;
+    const last = lastFocused.current;
+    // Only when focus was lost with what had it. A new page's focus is usePageFocus's job.
+    if (!samePage || !last || last.element.isConnected) return;
+    if (document.activeElement !== document.body) return;
+    // Clear all comes after the chips, so it's never the target while it's still there.
+    const left = [...(chips.current?.querySelectorAll("a") ?? [])].slice(0, -1);
+    const chip = left[Math.min(Math.max(last.index, 0), left.length - 1)];
+    const start = [...document.querySelectorAll<HTMLElement>(FILTERS_START)].find(
+      (element) => element.getClientRects().length > 0,
+    );
+    (chip ?? start)?.focus();
+  }, [chips, activeFilters, page]);
+}
+
+/** Safari doesn't focus a pressed link, and `useFocusAfterRemoval` starts from what had focus. */
+function focusPressed(event: MouseEvent<HTMLAnchorElement>) {
+  event.currentTarget.focus({ preventScroll: true });
 }
 
 export function ActiveFilterChips({
@@ -786,12 +841,14 @@ export function ActiveFilterChips({
   currencyCode: string;
 }) {
   const state: CollectionState = useCollection();
-  if (state.filters.length === 0) return null;
-
+  const chips = useRef<HTMLDivElement>(null);
   const currentParams = serializeCollectionParams(state);
+  useFocusAfterRemoval(chips, activeFilterParams(state).toString());
+  if (state.filters.length === 0) return null;
 
   return (
     <div
+      ref={chips}
       className="mb-6 flex flex-wrap items-center gap-2"
       role="region"
       aria-label="Active filters"
@@ -807,6 +864,7 @@ export function ActiveFilterChips({
             key={`${label}-${index}-${removal}`}
             to={to}
             preventScrollReset
+            onClick={focusPressed}
             className="chip-filled hover:bg-border min-h-touch-target inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-sm no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
             aria-label={`Remove ${label} filter`}
           >
@@ -820,7 +878,12 @@ export function ActiveFilterChips({
           </Link>
         );
       })}
-      <Link to={clearAllTo} preventScrollReset className="text-accent text-sm hover:underline">
+      <Link
+        to={clearAllTo}
+        preventScrollReset
+        onClick={focusPressed}
+        className="text-accent min-h-touch-target inline-flex items-center px-2 text-sm hover:underline"
+      >
         Clear all
       </Link>
     </div>
@@ -832,9 +895,10 @@ export function ActiveFilterChips({
  * JSON in try/catch (`lib/load-more.ts`), so a failure leaves the products already shown and
  * puts a message next to the button.
  *
- * One polite status says what changed, once: `resultsMessage` (the toolbar's count for the
- * loader's products) after a filter or sort, or "N more products loaded". A new page is announced
- * by `usePageFocus` instead.
+ * What changed is announced once: `resultsMessage` (the toolbar's count for the loader's
+ * products) after a filter or sort, through `announce`, which speaks from inside the filter sheet
+ * when it's open; "N more products loaded" from LoadMore's status. A new page is announced by
+ * `usePageFocus` instead.
  */
 export function useLoadMore(
   initialNodes: readonly ProductCardData[],
@@ -867,15 +931,9 @@ export function useLoadMore(
     shownPage.current = page;
     if (shownNodes.current !== initialNodes) {
       shownNodes.current = initialNodes;
-      if (!samePage) {
-        setAnnouncement("");
-        return;
-      }
-      // Empty first, then say it on the next frame: a re-sort leaves the same "Showing N", and a
-      // status region only speaks when its text changes.
+      // "24 more products loaded" was about the old list.
       setAnnouncement("");
-      const frame = requestAnimationFrame(() => setAnnouncement(resultsMessage));
-      return () => cancelAnimationFrame(frame);
+      if (samePage) announce(resultsMessage);
     }
   }, [initialNodes, initialPageInfo, resultsMessage, page]);
 

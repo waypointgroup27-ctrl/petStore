@@ -412,6 +412,7 @@ If suggestions are a plain list of links below the field, keep them in the Tab o
   | Give the region a silent change first (an empty `<span>`). | NVDA can drop the first update to a region in a dialog that has just opened (the owner's earlier testing). |
   | Replace the text in one step; don't empty it and refill it. | NVDA can ignore a region that is emptied and refilled moments apart (the owner's earlier testing). A repeat gets a trailing no-break space so the text still changes. |
   | Clear it about 3 s later. | Otherwise NVDA can re-read the old message when focus comes back into the dialog (the owner's earlier testing). |
+- **When the control that was pressed goes away** (a filter's chip, a cart line), move focus to what took its place, else to where the group starts (`useFocusAfterRemoval` in `CollectionBrowse.tsx`).
 - A region rendered by React (search suggestions, the variant price, Load more) keeps its own text. Write `aria-atomic="true"` on short ones.
 
 ### 5.14 Motion (2.3.3, house rule)
@@ -466,6 +467,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - Escape returns focus to Menu;
   - every link is inside the nav.
 - **Search:** focus goes into the field; the suggestion count is announced from inside the dialog; Escape returns focus to the Search link.
+- **Choosing and removing filters:** ticking one in the phone's filter sheet keeps focus on it and announces the count once, from inside the sheet. Removing one moves focus to the next chip, or to the Filter button (the sidebar's first group on desktop) when none is left. "Clear all" is at least 44px each way.
 - **The price slider:** arrow keys move a handle and fill its box; the products update, focus stays on the handle and the new count is announced; Home clears the minimum. With the handles close together or at the same price, pressing each one takes hold of it, and it says its exact price.
 - **The product page and cart drawer:**
   - the selected option is `aria-current`;

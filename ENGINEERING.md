@@ -526,8 +526,6 @@ and delete its line here in that PR.
   - **Alt text:** on 14 of the 34 live products linked from `/collections/all` (28 December 2026), gallery photos have no alt text in admin
     and fall back to the product title. `npm run a11y` warns about each; write it as the `onboard-imported-products`
     skill says.
-  - **Filter drawer:** the results message is written outside the open modal, so it isn't announced (`CollectionBrowse.tsx`, 4.1.3).
-  - **Removing a filter:** focus drops to `<body>`; "Clear all" is 20px tall, not 44px (`CollectionBrowse.tsx`).
   - **Search page:** the heading counts only the loaded page ("9 results" of 12; `routes/search.tsx`).
   - **"Title: Default Title":** shown as an option on products with no options (`routes/product.tsx`, `CartDrawer.tsx`).
   - **Loading states:** faded text falls below 4.5:1 (`SearchDrawer.tsx`, `routes/account.tsx`).
