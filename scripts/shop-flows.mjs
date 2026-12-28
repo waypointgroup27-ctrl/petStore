@@ -165,13 +165,17 @@ async function accountSignedOut() {
 }
 
 async function contentSecurityPolicy() {
-  for (const path of ["/", "/collections/all", "/cart"]) {
+  // The homepage twice: the same page must get a new nonce each time it's sent.
+  const nonces = new Set();
+  for (const path of ["/", "/", "/collections/all", "/cart"]) {
     const response = await fetch(BASE + path);
     const policy = response.headers.get("content-security-policy") ?? "";
     const scripts =
       /script-src ([^;]*)/.exec(policy)?.[1] ?? /default-src ([^;]*)/.exec(policy)?.[1];
     const nonce = /'nonce-([^']+)'/.exec(scripts ?? "")?.[1];
     assert.ok(nonce, `${path} allows scripts by nonce`);
+    assert.ok(!nonces.has(nonce), `${path} has a nonce of its own`);
+    nonces.add(nonce);
     assert.doesNotMatch(scripts, /'unsafe-inline'/, `${path} allows no other inline script`);
     const html = await response.text();
     const inline = [...html.matchAll(/<script\b([^>]*)>/g)].map(([, attributes]) => attributes);
