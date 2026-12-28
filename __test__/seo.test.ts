@@ -14,7 +14,7 @@ registerHooks({
 });
 
 // Dynamic imports: static imports are linked before this module body registers the hook.
-const { breadcrumbList, pageMeta } = await import("../app/lib/seo.ts");
+const { breadcrumbList, pageMeta, productBrand } = await import("../app/lib/seo.ts");
 const { formatPageTitle } = await import("../app/lib/storefront-shop.ts");
 
 const SHOP = "Skye & Yogi";
@@ -189,4 +189,19 @@ test("a breadcrumb trail starts at Home and has full addresses", () => {
       item: "https://shop.example/collections/dogs",
     },
   ]);
+});
+
+test("only a vendor known to be a brand is named as one", () => {
+  assert.equal(productBrand("Ralph & Co"), "Ralph & Co");
+  assert.equal(productBrand("Chow Bella Ltd"), "Chow Bella");
+  for (const vendor of [
+    "Michan Direct",
+    "Skye & Yogi",
+    "Duke and Milo",
+    "A new supplier",
+    "",
+    null,
+  ]) {
+    assert.equal(productBrand(vendor), null, String(vendor));
+  }
 });

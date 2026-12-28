@@ -38,6 +38,7 @@ To use a demo catalog instead of the real store, set `MOCK_SHOP=1` in `.env`.
 | Product descriptor, summary, key benefits, specs, FAQs | Product metafields in the `pawven` namespace (FAQs are **Product FAQ** metaobjects) |
 | About page, policies | Online Store › Pages (`/pages/:handle`) and Settings › Policies (`/policies/:handle`). The About page (handle `about`) is laid out with photos: its first paragraph is the intro and each heading starts a section. Its photos come from the homepage entry (statement and "shop by need" tile photos), and it ends with the same dog and cat tiles, using the panels' own photos |
 | Search result titles and descriptions | "Search engine listing" on the product, collection or page. Left blank, the title is its name and the description is the start of its own text. Built in `app/lib/seo.ts`, with the picture shown when a link is shared: the page's own first photo |
+| Product brand in search results | In code: `BRANDS_BY_VENDOR` in `app/lib/seo.ts` lists the vendors that are real brands. Add a new supplier there once you've checked that it makes what it sells; until then its products name no brand |
 
 The storefront caches what it reads from Shopify, so an admin edit takes a moment to show: seconds for products, collections and the homepage, about a minute for pages, and up to an hour for menus, policies and shop settings ([ENGINEERING.md](ENGINEERING.md) §9).
 

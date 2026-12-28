@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode }
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { CheckIcon, PlusIcon } from "~/components/Icons";
+import { JsonLd } from "~/components/JsonLd";
 import { ListPosition } from "~/components/ListPosition";
 import { ProductCarousel } from "~/components/ProductCarousel";
 import { ProductCard, PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
@@ -34,7 +35,7 @@ import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { ProductProvider, useProductForm } from "~/lib/product";
 import { readProductCards } from "~/lib/product-card-data";
 import { RECENTLY_VIEWED_ENDPOINT } from "~/lib/recently-viewed";
-import { pageMeta } from "~/lib/seo";
+import { absoluteUrl, pageMeta, productBrand } from "~/lib/seo";
 import { useIsStaging } from "~/lib/staging";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
@@ -1268,18 +1269,21 @@ function ProductPageContent({
 
 function ProductJsonLd({ product, origin }: { product: ProductData; origin: string }) {
   const variant = product.selectedOrFirstAvailableVariant;
+  const url = absoluteUrl(origin, `/products/${product.handle}`);
+  const brand = productBrand(product.vendor);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.title,
-    description: product.description,
+    description: product.description || undefined,
+    brand: brand ? { "@type": "Brand", name: brand } : undefined,
     image: product.images.nodes.map((image) => image.url),
     sku: variant?.sku || undefined,
     category: readableLabel(product.productType) ?? undefined,
-    url: `${origin}/products/${product.handle}`,
+    url,
     offers: {
       "@type": "Offer",
-      url: `${origin}/products/${product.handle}`,
+      url,
       priceCurrency: product.priceRange.minVariantPrice.currencyCode,
       price: (variant?.price ?? product.priceRange.minVariantPrice).amount,
       availability: variant?.availableForSale
@@ -1287,7 +1291,7 @@ function ProductJsonLd({ product, origin }: { product: ProductData; origin: stri
         : "https://schema.org/OutOfStock",
     },
   };
-  return <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>;
+  return <JsonLd data={jsonLd} />;
 }
 
 const RECENTLY_VIEWED_KEY = "pawven:recently-viewed";

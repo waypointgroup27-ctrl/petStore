@@ -178,3 +178,27 @@ export function breadcrumbList(origin: string, trail: readonly Breadcrumb[]) {
     })),
   };
 }
+
+// The vendors whose products are their own brand, with the brand's name. In admin a product's
+// vendor is whoever supplied it, which often isn't who made it. As of 28 December 2026 these are
+// left out:
+// - "Michan Direct" imports unbranded stock, some of it with another maker's name in the title;
+// - "Duke and Milo" is a shop: the collar it supplies is made by Branni;
+// - "Skye & Yogi" is only the default on imports that came with no vendor;
+// - "Swish Dogs" couldn't be confirmed as the name on the coat.
+// It lists who to include, not who to leave out, because a new supplier's stock then has no brand
+// until someone has checked. A missing brand is harmless; a wrong one is a false claim (§8).
+const BRANDS_BY_VENDOR = new Map([
+  ["Bark Products", "Bark Products"],
+  ["Chow Bella Ltd", "Chow Bella"],
+  ["Country Barn", "Country Barn"],
+  ["Hounds of Eden", "Hounds of Eden"],
+  ["PupClub Couture", "PupClub Couture"],
+  ["Ralph & Co", "Ralph & Co"],
+  ["The Artisan Dog CO", "The Artisan Dog Co"],
+]);
+
+/** The brand to name in a product's structured data, or `null` when its vendor isn't one. */
+export function productBrand(vendor: string | null | undefined): string | null {
+  return BRANDS_BY_VENDOR.get(tidySpaces(vendor)) ?? null;
+}
