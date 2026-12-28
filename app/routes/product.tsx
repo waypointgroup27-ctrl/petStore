@@ -8,6 +8,7 @@ import {
 } from "@shopify/hydrogen";
 import { ShopPayButton } from "@shopify/hydrogen/react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { CheckIcon, PlusIcon } from "~/components/Icons";
@@ -34,6 +35,7 @@ import { formatPrice, salePercent } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { ProductProvider, useProductForm } from "~/lib/product";
 import { productDescriptor, readableLabel, readProductCards } from "~/lib/product-card-data";
+import { clampQuantity, MAX_QUANTITY, MIN_QUANTITY, quantityFromText } from "~/lib/quantity";
 import { RECENTLY_VIEWED_ENDPOINT } from "~/lib/recently-viewed";
 import { useIsStaging } from "~/lib/staging";
 import { storefrontClientContext } from "~/lib/storefront";
@@ -795,20 +797,33 @@ function VariantOptions({
   );
 }
 
-function QuantitySelector({
-  quantity,
-  setQuantity,
-}: {
-  quantity: number;
-  setQuantity: (quantity: number) => void;
-}) {
+/**
+ * The quantity box. `text` is what's in it, which can be empty or out of range while someone
+ * types, so Backspace on "1" leaves room for a "5". `value` is always a quantity the cart can use.
+ * `settle` puts `value` in the box: on leaving it, on Enter, and before anything is added.
+ */
+function useQuantityBox() {
+  const [text, setText] = useState(String(MIN_QUANTITY));
+  const value = quantityFromText(text);
+  return {
+    text,
+    value,
+    settled: text === String(value),
+    type: setText,
+    step: (by: number) => setText(String(clampQuantity(value + by))),
+    settle: () => setText(String(value)),
+  };
+}
+
+type QuantityBox = ReturnType<typeof useQuantityBox>;
+
+function QuantitySelector({ quantity }: { quantity: QuantityBox }) {
   const { register } = useProductForm();
-  const clamp = (value: number) => Math.min(99, Math.max(1, value));
   // aria-disabled, never `disabled`: the press that takes the quantity to 1 or 99 would disable
-  // the focused button and drop focus to <body>. `clamp` makes a further press do nothing.
+  // the focused button and drop focus to <body>. `step` makes a further press do nothing.
   // Only the icon fades at the limit, so the focus ring keeps its contrast.
-  const atMin = quantity <= 1;
-  const atMax = quantity >= 99;
+  const atMin = quantity.value <= MIN_QUANTITY;
+  const atMax = quantity.value >= MAX_QUANTITY;
 
   return (
     <div className="shrink-0">
@@ -823,7 +838,7 @@ function QuantitySelector({
           type="button"
           className="text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary aria-disabled:hover:bg-transparent inline-flex size-12 cursor-pointer items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
           aria-label="Decrease quantity"
-          onClick={() => setQuantity(clamp(quantity - 1))}
+          onClick={() => quantity.step(-1)}
           aria-disabled={atMin || undefined}
         >
           <img src="/icons/icon-minus.svg" alt="" className="size-5" aria-hidden="true" />
@@ -831,21 +846,29 @@ function QuantitySelector({
         <input
           type="number"
           id="quantity"
-          {...register("quantity", { value: quantity })}
-          min={1}
-          max={99}
+          {...register("quantity", { value: quantity.value })}
+          value={quantity.text}
+          min={MIN_QUANTITY}
+          max={MAX_QUANTITY}
           step={1}
           className="number-reset text-on-surface h-12 w-12 rounded-none border-0 bg-transparent p-0 text-center text-base"
           aria-label="Quantity"
-          onChange={(event) =>
-            setQuantity(clamp(Number.parseInt(event.currentTarget.value, 10) || 1))
-          }
+          onChange={(event) => quantity.type(event.currentTarget.value)}
+          onBlur={quantity.settle}
+          onKeyDown={(event) => {
+            // Enter adds to the cart, but only a number the shopper can see. After an empty box or
+            // one over the limit, it shows and says the quantity instead; a second Enter adds it.
+            if (event.key !== "Enter" || quantity.settled) return;
+            event.preventDefault();
+            quantity.settle();
+            announce(`Quantity ${quantity.value}`);
+          }}
         />
         <button
           type="button"
           className="text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary aria-disabled:hover:bg-transparent inline-flex size-12 cursor-pointer items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
           aria-label="Increase quantity"
-          onClick={() => setQuantity(clamp(quantity + 1))}
+          onClick={() => quantity.step(1)}
           aria-disabled={atMax || undefined}
         >
           <img src="/icons/icon-plus.svg" alt="" className="size-5" aria-hidden="true" />
@@ -857,15 +880,12 @@ function QuantitySelector({
 
 function AddToCart({
   product,
-  quantity,
-  setQuantity,
   selectedVariant,
 }: {
   product: ProductData;
-  quantity: number;
-  setQuantity: (quantity: number) => void;
   selectedVariant: ProductVariant | null;
 }) {
+  const quantity = useQuantityBox();
   const { options, register, formProps, errors, pending, matchedLineItem } = useProductForm();
   const staging = useIsStaging();
   const lineErrors = useCart((state) => state.errors.lines);
@@ -935,12 +955,18 @@ function AddToCart({
       >
         <input type="hidden" {...register("merchandiseId", {})} />
         <div className="flex items-stretch gap-3">
-          <QuantitySelector quantity={quantity} setQuantity={setQuantity} />
+          <QuantitySelector quantity={quantity} />
           <button
             {...register("addToCart", {})}
             // Only a submit button when it can add: before JavaScript loads, nothing else
             // stops the form posting a sold-out variant.
             type={addable ? "submit" : "button"}
+            // Before the form submits, for the sticky bar's button and Enter too, which both press
+            // this one. Leaving the box usually settles it, but Safari on iPhone keeps focus there
+            // when a button is tapped. Synchronous, so the form reads the settled number.
+            onClick={() => {
+              if (!quantity.settled) flushSync(quantity.settle);
+            }}
             id="product-add-to-cart"
             className="rounded-button button-primary focus-visible:outline-accent inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 px-4 py-2 text-[0.9375rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.98] aria-disabled:active:scale-100"
             aria-disabled={unavailable || undefined}
@@ -955,7 +981,7 @@ function AddToCart({
       ) : selectedVariant ? (
         <div className="mt-3">
           <ShopPayButton
-            variants={[{ id: selectedVariant.id, quantity }]}
+            variants={[{ id: selectedVariant.id, quantity: quantity.value }]}
             disabled={!addable || pending}
             width="100%"
             borderRadius="2px"
@@ -1129,7 +1155,6 @@ function ProductInfo({
   selectedVariant: ProductVariant | null;
   details: ProductDetails;
 }) {
-  const [quantity, setQuantity] = useState(1);
   const variantAnnouncement = useVariantAnnouncement(product, selectedVariant);
   const descriptor = productDescriptor(product);
   const summary = product.summary?.value?.trim() || summariseText(product.description, 30);
@@ -1158,12 +1183,7 @@ function ProductInfo({
           {variantAnnouncement.message}
         </div>
         <VariantOptions product={product} onChoose={variantAnnouncement.onChoose} />
-        <AddToCart
-          product={product}
-          quantity={quantity}
-          setQuantity={setQuantity}
-          selectedVariant={selectedVariant}
-        />
+        <AddToCart product={product} selectedVariant={selectedVariant} />
       </div>
 
       <ul role="list" className="text-on-surface/85 grid gap-2 text-sm">

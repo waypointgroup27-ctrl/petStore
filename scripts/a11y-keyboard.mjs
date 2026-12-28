@@ -262,6 +262,12 @@ async function tabTo(page, match, max = 12) {
   return null;
 }
 
+/** Checks what the focused text box holds after `key`. */
+async function expectBoxValue(page, key, expected, value) {
+  const found = await page.evaluate(() => document.activeElement.value);
+  record(key, expected, JSON.stringify(found), found === value);
+}
+
 async function visibleText(page, selector) {
   return page.evaluate((s) => {
     return [...document.querySelectorAll(s)]
@@ -779,13 +785,38 @@ async function productAndCart(productPath) {
   );
 
   // Past every remaining option value: some products have 20 or more sizes.
-  const increase = await tabTo(page, (f) => f.name === "Increase quantity", 40);
-  record(
-    "Tab…",
-    "Reach Increase quantity",
-    increase ? describe(increase) : "not reached",
-    Boolean(increase),
+  const box = await tabTo(page, (f) => f.id === "quantity", 40);
+  record("Tab…", "Reach the quantity box", box ? describe(box) : "not reached", Boolean(box));
+  await press(page, "Backspace");
+  await expectBoxValue(page, "Backspace", "The box can be emptied", "");
+  await press(page, "5");
+  await expectBoxValue(page, "5", "Typing 5 then gives 5, not 15", "5");
+  await press(page, "Backspace");
+  const settleAt = await now(page);
+  await step(
+    page,
+    "Enter",
+    "Enter in an empty box adds nothing: focus stays there and the drawer stays shut",
+    (f) => f.id === "quantity",
   );
+  await expectBoxValue(page, "Enter", "The box settles on 1", "1");
+  await sleep(ANNOUNCE_WAIT_MS);
+  const settled = (await announcements(page, settleAt)).find((a) => a.text === "Quantity 1");
+  record(
+    "(announce)",
+    "The quantity it settled on is announced",
+    settled?.text ?? "nothing",
+    Boolean(settled),
+  );
+  await press(page, "Backspace");
+  await step(
+    page,
+    "Tab",
+    "Leaving the box empty goes on to Increase quantity",
+    (f) => f.name === "Increase quantity",
+  );
+  const left = await page.evaluate(() => document.querySelector("#quantity").value);
+  record("(state)", "The box it left has settled on 1", JSON.stringify(left), left === "1");
   await step(
     page,
     "Enter",
@@ -900,6 +931,37 @@ async function productAndCart(productPath) {
     "The new quantity and total, from inside the dialog",
     quantity ? `"${quantity.text}" in #${quantity.dialog}` : "nothing",
     quantity?.dialog === "cart-drawer",
+  );
+
+  await step(
+    page,
+    "Shift+Tab",
+    "Back to the line's quantity box",
+    (f) => /^Quantity for/.test(f.name) && f.dialog === "cart-drawer",
+  );
+  const lineQuantity = await page.evaluate(() => document.activeElement.value);
+  const clearAt = await now(page);
+  await press(page, "Backspace");
+  await expectBoxValue(page, "Backspace", "The line's box can be emptied", "");
+  await press(page, "Tab");
+  await sleep(ANNOUNCE_WAIT_MS);
+  const kept = await page.evaluate(
+    () => document.querySelector('#cart-drawer input[name="quantity"]')?.value ?? "no line",
+  );
+  record(
+    "Tab",
+    "Leaving it empty keeps the line, with the quantity it had",
+    JSON.stringify(kept),
+    kept === lineQuantity,
+  );
+  const restored = (await announcements(page, clearAt)).find((a) =>
+    a.text.endsWith(`, quantity ${lineQuantity}.`),
+  );
+  record(
+    "(announce)",
+    "The quantity put back is announced, from inside the dialog",
+    restored ? `"${restored.text}" in #${restored.dialog}` : "nothing",
+    restored?.dialog === "cart-drawer",
   );
 
   await tabTo(page, (f) => /^Remove /.test(f.name), 4);

@@ -21,6 +21,7 @@ import { fixedWidthImage } from "~/lib/image";
 import { lightDismiss } from "~/lib/light-dismiss";
 import { announce } from "~/lib/live-announcer";
 import { formatPrice } from "~/lib/money";
+import { isQuantityText } from "~/lib/quantity";
 import { useIsStaging } from "~/lib/staging";
 
 import { CloseIcon } from "./Icons";
@@ -160,17 +161,29 @@ export function CartLineItem({
   const lineName = nameOfCartLine(line);
   const errorId = `cart-line-error-${line.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 
+  // For an empty box, or one without a number in it: puts the line's quantity back and says it,
+  // rather than remove the line or leave the box wrong.
+  const keepQuantity = (input: HTMLInputElement) => {
+    input.value = String(line.quantity);
+    announce(`${lineName}, quantity ${line.quantity}.`);
+  };
+
   // Records the change, for the announcement once it settles. Removing a line unmounts the
   // control that holds focus, so focus moves to the same control on a neighbouring line (or
   // `emptyCartFocusId`) while the line still exists.
   const recordChangeAndKeepFocus = (event: SubmitEvent<HTMLFormElement>) => {
     const form = event.currentTarget;
     const intent = event.nativeEvent.submitter?.getAttribute("value");
-    const quantity = new FormData(form).get("quantity");
+    const quantityInput = form.querySelector<HTMLInputElement>('input[name="quantity"]');
+    if (intent === "set" && quantityInput && !isQuantityText(quantityInput.value)) {
+      event.preventDefault();
+      keepQuantity(quantityInput);
+      return;
+    }
     const removesLine =
       intent === "remove" ||
       (intent === "decrease" && line.quantity <= 1) ||
-      (intent === "set" && Number(quantity) <= 0);
+      (intent === "set" && Number(quantityInput?.value) <= 0);
     recordCartChange({ kind: removesLine ? "removed" : "updated", lineName, lineId: line.id });
     if (!removesLine || !form.contains(document.activeElement)) return;
 
@@ -255,6 +268,12 @@ export function CartLineItem({
                 aria-label={`Quantity for ${lineName}`}
                 aria-describedby={lineError?.userErrors.length ? errorId : undefined}
                 aria-invalid={lineError?.userErrors.length ? true : undefined}
+                // The browser's own check (Hydrogen's `pattern`) stops anything but digits before
+                // the form submits. An empty box passes it, and is caught as the form submits.
+                onInvalid={(event) => {
+                  event.preventDefault();
+                  keepQuantity(event.currentTarget);
+                }}
               />
               <button
                 type="submit"
