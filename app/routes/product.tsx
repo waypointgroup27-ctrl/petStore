@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode }
 import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router";
 
-import { CheckIcon, PlusIcon } from "~/components/Icons";
+import { CheckIcon, MinusIcon, PlusIcon } from "~/components/Icons";
 import { ListPosition } from "~/components/ListPosition";
 import { ProductCarousel } from "~/components/ProductCarousel";
 import { ProductCard, PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
@@ -841,7 +841,7 @@ function QuantitySelector({ quantity }: { quantity: QuantityBox }) {
           onClick={() => quantity.step(-1)}
           aria-disabled={atMin || undefined}
         >
-          <img src="/icons/icon-minus.svg" alt="" className="size-5" aria-hidden="true" />
+          <MinusIcon />
         </button>
         <input
           type="number"
@@ -871,7 +871,7 @@ function QuantitySelector({ quantity }: { quantity: QuantityBox }) {
           onClick={() => quantity.step(1)}
           aria-disabled={atMax || undefined}
         >
-          <img src="/icons/icon-plus.svg" alt="" className="size-5" aria-hidden="true" />
+          <PlusIcon />
         </button>
       </div>
     </div>

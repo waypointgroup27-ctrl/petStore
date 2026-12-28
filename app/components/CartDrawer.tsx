@@ -24,7 +24,7 @@ import { formatPrice } from "~/lib/money";
 import { isQuantityText } from "~/lib/quantity";
 import { useIsStaging } from "~/lib/staging";
 
-import { CloseIcon } from "./Icons";
+import { CloseIcon, MinusIcon, PlusIcon, TrashIcon } from "./Icons";
 import { publishCartViewed } from "./AnalyticsTrackers";
 import { LiveAnnouncer } from "./LiveAnnouncer";
 import { CheckoutTurnedOff } from "./StagingNotices";
@@ -260,7 +260,7 @@ export function CartLineItem({
                 className="text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary disabled:hover:bg-transparent inline-flex size-12 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.90]"
                 aria-label={`Decrease quantity for ${lineName}`}
               >
-                <img src="/icons/icon-minus.svg" alt="" className="size-5" aria-hidden="true" />
+                <MinusIcon />
               </button>
               <input
                 {...register("quantity", { value: line.quantity, interactive: true })}
@@ -281,7 +281,7 @@ export function CartLineItem({
                 className="text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary disabled:hover:bg-transparent inline-flex size-12 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.90]"
                 aria-label={`Increase quantity for ${lineName}`}
               >
-                <img src="/icons/icon-plus.svg" alt="" className="size-5" aria-hidden="true" />
+                <PlusIcon />
               </button>
             </div>
           )}
@@ -291,7 +291,7 @@ export function CartLineItem({
             className="text-on-surface-secondary hover:text-on-surface inline-flex size-12 items-center justify-center rounded motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
             aria-label={`Remove ${lineName}`}
           >
-            <img src="/icons/icon-trash.svg" alt="" className="size-5" aria-hidden="true" />
+            <TrashIcon />
           </button>
         </form>
         {lineError?.userErrors.length ? (

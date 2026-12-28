@@ -546,8 +546,6 @@ and delete its line here in that PR.
   column is taller than the window, so Add to cart sits below it while the gallery scrolls. A negative sticky `top`
   was tried in release #50 and dropped: it hid focused controls under the header (2.4.11). Likely fix: show the phone's
   sticky Add to cart bar on desktop too while the column's button is off-screen.
-- **§6 forced colours:** the quantity, bin and dropdown icons still drawn with `<img src="/icons/…">` keep their dark
-  stroke, so they vanish in a dark high-contrast theme. Use an inline icon from `Icons.tsx` instead.
 - **§6 large text (house rule, docs/accessibility.md §2.4):**
   - The header's cart badge at "99+" with a 24px default font, at 390px: the page is 394px wide, and the badge
     covers most of the bag icon.

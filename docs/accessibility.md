@@ -488,7 +488,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
 - **Dialogs at 320px:** the menu, search and cart dialogs fit, with nothing scrolling sideways or sticking out.
 - **axe inside each open dialog:** WCAG 2.2 A/AA, best practice and Label in Name. Serious WCAG violations fail.
 - **Local only:** it refuses any URL except localhost, because it changes a cart.
-- **Forced colours:** every tab stop on the home page keeps a solid outline of 2px or more. A `box-shadow` ring alone vanishes in Windows High Contrast.
+- **Forced colours:** every tab stop on the home page keeps a solid outline of 2px or more. A `box-shadow` ring alone vanishes in Windows High Contrast. No control draws its icon from an SVG file (it keeps its own dark lines, so a dark theme hides it), and Add to cart has a border, since its fill is dropped.
 - **Reduced motion:** the drawers open without a transition.
 
 Set `A11Y_REPORT=<file>` to also write the key-by-key table (key, expected, observed, result) as Markdown.

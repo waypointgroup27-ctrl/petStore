@@ -1462,6 +1462,44 @@ async function forcedColours() {
   await forcedColoursQuickAdd();
 }
 
+/**
+ * Forced colours drop a button's fill, so it needs a border, and they can't recolour an SVG file
+ * in an `<img>`, so a dark theme hides its dark lines. Icons are inline (`Icons.tsx`) instead; the
+ * logo swaps its file for forced colours (`Logo.tsx`).
+ */
+async function forcedColoursButtons(productPath) {
+  startScreen("Forced colours, buttons and icons at 1440px");
+  for (const path of ["/collections/all", productPath].filter(Boolean)) {
+    const page = await open(path, 1440);
+    await page.emulateMediaFeatures([{ name: "forced-colors", value: "active" }]);
+    const found = await page.evaluate(() => {
+      const add = document.getElementById("product-add-to-cart");
+      return {
+        files: [...document.querySelectorAll(":is(button, a, summary) img")]
+          .filter((img) => !img.closest("picture")?.querySelector('[media*="forced-colors"]'))
+          .map((img) => new URL(img.src, location.href).pathname)
+          .filter((file) => file.endsWith(".svg")),
+        border: add ? getComputedStyle(add).borderTopWidth : null,
+      };
+    });
+    record(
+      "(state)",
+      `${path}: no control draws its icon from an SVG file`,
+      [...new Set(found.files)].join(", ") || "none",
+      found.files.length === 0,
+    );
+    if (path === productPath) {
+      record(
+        "(state)",
+        "Add to cart has a border, so it still looks like a button",
+        `${found.border} wide`,
+        parseFloat(found.border) >= 1,
+      );
+    }
+    await page.close();
+  }
+}
+
 /** The chosen option opts out of forced colours, so its ring has to use a system colour itself. */
 async function forcedColoursQuickAdd() {
   const page = await open("/collections/all", 390);
@@ -1543,6 +1581,7 @@ await sortWithArrowKeys();
 await arrowGroups(productPath);
 await narrowDialogs();
 await forcedColours();
+await forcedColoursButtons(productPath);
 await reducedMotion();
 await browser.close();
 

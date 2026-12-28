@@ -128,10 +128,6 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
         <h3>Seeing and tapping</h3>
         <ul>
           <li>
-            <strong>High contrast.</strong> With a dark high contrast theme in Windows, some icons
-            can’t be seen: the plus, minus and bin icons in the cart, and some dropdown arrows.
-          </li>
-          <li>
             <strong>Swiping on phones.</strong> Rows of products, the row of category tiles and the
             photos in quick add have no previous or next buttons.
           </li>

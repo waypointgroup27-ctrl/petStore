@@ -100,7 +100,7 @@ analytics, and a consent banner wired up.
   `/account/refresh`, and `/account/logout` handlers, backed by a signed cookie
   session (`app/lib/session.ts`). Needs a real store, `SHOP_ID`,
   `PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID`, `SESSION_SECRET`, and HTTPS.
-- The design tokens in `app/tokens.css` and the icons in `app/components/Icons.tsx` (a few small ones are still files in `public/icons/`).
+- The design tokens in `app/tokens.css` and the icons in `app/components/Icons.tsx`.
 
 ## Run it
 
