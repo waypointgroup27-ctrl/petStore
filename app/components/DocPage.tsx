@@ -37,10 +37,12 @@ export function DocPage({ title, body, headings, children }: DocPageProps) {
             hasContents ? "grid gap-10 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-16" : undefined
           }
         >
+          {/* A long list scrolls on its own in a short window, so a focused link is never off-screen
+              (2.4.7). The 0.25rem padding, cancelled by the margin, leaves room for focus rings. */}
           {hasContents ? (
             <nav
               aria-labelledby="doc-contents-heading"
-              className="md:sticky md:top-24 md:self-start"
+              className="md:sticky md:top-24 md:-m-1 md:max-h-[calc(100dvh-7rem)] md:self-start md:overflow-y-auto md:p-1"
             >
               <h2
                 id="doc-contents-heading"
