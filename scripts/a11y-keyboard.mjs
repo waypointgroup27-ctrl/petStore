@@ -1167,6 +1167,42 @@ async function pageChanges() {
   await dogs.close();
 }
 
+/** A product link in the cart closes the cart, which would otherwise cover the page it opens. */
+async function cartProductLink(productPath) {
+  startScreen("Product link in the cart (1440px)");
+  const page = await open(productPath, 1440);
+  const title = await page.evaluate(() => document.querySelector("main h1").textContent.trim());
+  await page.focus("#product-add-to-cart");
+  await press(page, "Enter");
+  await page
+    .waitForSelector("#cart-drawer[open] [data-testid=cart-line] a", { timeout: 20_000 })
+    .catch(() => {});
+  // Another page, so the link has somewhere to go.
+  await page.goto(`${BASE}/collections/all`, { waitUntil: "networkidle2" });
+  await page.focus('[data-testid="cart-trigger"]');
+  await press(page, "Enter");
+  const link = "#cart-drawer[open] [data-testid=cart-line] a";
+  await page.waitForSelector(link, { timeout: 10_000 }).catch(() => {});
+  await page.evaluate((s) => document.querySelector(s)?.focus(), link);
+  await press(page, "Enter");
+  await page
+    .waitForFunction(() => document.querySelector("[data-product-form]"), { timeout: 20_000 })
+    .catch(() => {});
+  await sleep(500);
+  const after = await page.evaluate(() => ({
+    open: document.querySelector("dialog[open]")?.id ?? null,
+    heading: document.querySelector("main h1")?.textContent.trim(),
+    onHeading: document.activeElement === document.querySelector("main h1"),
+  }));
+  record(
+    "Enter",
+    "The cart closes, and focus goes to the product page's heading",
+    `open: ${after.open ?? "none"}; page: ${after.heading}; focus on its heading: ${after.onHeading}`,
+    after.open === null && after.heading === title && after.onHeading,
+  );
+  await page.close();
+}
+
 async function desktopMenu() {
   startScreen("Desktop menu (1440px)");
   const page = await open("/", 1440);
@@ -1679,8 +1715,10 @@ await pressOutside();
 await bottomSheets();
 await priceSlider();
 await footerMenus();
-if (productPath) await productAndCart(productPath);
-else {
+if (productPath) {
+  await productAndCart(productPath);
+  await cartProductLink(productPath);
+} else {
   startScreen("Product page and cart drawer");
   record("-", "A product with two or more option values on /collections/all", "none found", false);
 }

@@ -105,10 +105,6 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
         <h3>Keyboards and screen readers</h3>
         <ul>
           <li>
-            <strong>Product links in the cart panel.</strong> The page changes, but the panel stays
-            open on top of it. Press Escape to close it.
-          </li>
-          <li>
             <strong>Filters.</strong> On phones, the new number of products isn’t announced when you
             choose a filter. Removing a filter can lose your place on the page.
           </li>

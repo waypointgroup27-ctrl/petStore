@@ -211,6 +211,7 @@ export function CartLineItem({
             <Link
               to={`/products/${product.handle}`}
               className="text-on-surface inline-flex min-h-11 items-center no-underline"
+              onClick={() => closeCartDrawer()}
             >
               {product.title ?? merchandise?.title ?? "Product"}
             </Link>

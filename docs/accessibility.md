@@ -478,6 +478,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - nothing is written to a region the dialog has made inert;
   - a quantity change and a removal are announced from inside the dialog, and focus lands sensibly;
   - Escape returns focus to Add to cart;
+  - a line's product link closes the drawer, and focus goes to the product page's heading;
   - a forced failure (the cart request answered with a 503 in the browser) keeps the drawer shut and focus on the button. It's shown in words under the button and announced from a region a screen reader can reach, and nothing says "added".
 - **Moving between pages:** after a product link, a header link, Back, a click, Try again on an error page and a category tile, focus is where 5.15 says and the page is announced once. Back keeps its place in the list and closes an open cart. If the cart was opened while the page loaded, focus stays in it.
 - **The desktop menu:**
