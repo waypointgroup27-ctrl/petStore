@@ -5,7 +5,6 @@ import { Link, useRouteLoaderData } from "react-router";
 import { publishCartViewed } from "~/components/AnalyticsTrackers";
 import { CartErrorBanner, CartLineItem } from "~/components/CartDrawer";
 import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
-import { ArrowIcon } from "~/components/Icons";
 import { PaymentMethodIcon } from "~/components/PaymentMethodIcon";
 import { CheckoutTurnedOff } from "~/components/StagingNotices";
 import { useCart } from "~/lib/cart";
@@ -70,8 +69,8 @@ export default function CartRoute() {
               ))}
             </ul>
             <p className="mt-6">
-              <Link to="/collections/all" className="pw-link-arrow text-on-surface">
-                Continue shopping <ArrowIcon />
+              <Link to="/collections/all" className="pw-text-link text-on-surface">
+                Continue shopping
               </Link>
             </p>
           </section>

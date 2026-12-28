@@ -1,7 +1,6 @@
 import { gql } from "@shopify/hydrogen";
 import { Link } from "react-router";
 
-import { ArrowIcon } from "~/components/Icons";
 import { PetTiles, type PetPanel } from "~/components/PetTiles";
 import { ProductCarousel } from "~/components/ProductCarousel";
 import { PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
@@ -333,8 +332,8 @@ function SectionHeader({
         {heading}
       </h2>
       {to && linkLabel ? (
-        <Link to={to} prefetch="intent" className="pw-link-arrow text-on-surface shrink-0">
-          {linkLabel} <ArrowIcon />
+        <Link to={to} prefetch="intent" className="pw-text-link text-on-surface shrink-0">
+          {linkLabel}
         </Link>
       ) : null}
     </div>
@@ -450,8 +449,8 @@ function BrandStatement({ statement }: { statement: LoaderData["statement"] }) {
             </p>
           ) : null}
           {statement.linkLabel ? (
-            <Link to={statement.link} prefetch="intent" className="pw-link-arrow text-on-surface">
-              {statement.linkLabel} <ArrowIcon />
+            <Link to={statement.link} prefetch="intent" className="pw-text-link text-on-surface">
+              {statement.linkLabel}
             </Link>
           ) : null}
         </div>

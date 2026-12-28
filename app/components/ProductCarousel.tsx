@@ -4,11 +4,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
-import { ArrowIcon, ChevronIcon } from "~/components/Icons";
+import { ChevronIcon } from "~/components/Icons";
 import { ProductCard, type ProductCardData } from "~/components/ProductCard";
 
 const ARROW_BUTTON =
-  "border-border-control text-on-surface hover:bg-surface-secondary aria-disabled:hover:bg-transparent inline-flex size-icon-target cursor-pointer items-center justify-center rounded-[2px] border aria-disabled:cursor-not-allowed aria-disabled:*:opacity-40";
+  "border-border-control text-on-surface hover:bg-surface-secondary aria-disabled:hover:bg-transparent motion-safe:transition-[color,background-color] inline-flex size-icon-target cursor-pointer items-center justify-center rounded-[2px] border aria-disabled:cursor-not-allowed aria-disabled:*:opacity-40";
 
 export function ProductCarousel({
   heading,
@@ -59,8 +59,8 @@ export function ProductCarousel({
           {heading.text}
         </h2>
         <div className="flex flex-wrap items-center gap-4">
-          <Link to={link.to} prefetch="intent" className="pw-link-arrow text-on-surface">
-            {link.label} <ArrowIcon />
+          <Link to={link.to} prefetch="intent" className="pw-text-link text-on-surface">
+            {link.label}
           </Link>
           {fits ? null : (
             <div className="hidden gap-2 md:flex">

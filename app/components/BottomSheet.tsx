@@ -236,7 +236,7 @@ export function BottomSheet({
             commandfor={id}
             command="close"
             data-sheet-close
-            className="button-icon inline-flex size-icon-target shrink-0 cursor-pointer items-center justify-center rounded motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.97]"
+            className="button-icon inline-flex size-icon-target shrink-0 cursor-pointer items-center justify-center rounded motion-safe:transition-[color,background-color,opacity,transform] motion-safe:active:scale-[0.97]"
             aria-label="Close"
             onClick={() => closeDialog(id)}
           >

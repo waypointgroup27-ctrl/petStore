@@ -25,7 +25,7 @@ import { routeTemplates } from "~/lib/route-templates";
 import type { SearchTile } from "~/lib/search-tiles";
 import type { loader as rootLoader } from "~/root";
 
-import { ArrowIcon, CloseIcon, SearchIcon } from "./Icons";
+import { CloseIcon, SearchIcon } from "./Icons";
 
 const SEARCH_PAGE_PATH = "/search";
 const TITLE_ID = "search-drawer-title";
@@ -114,7 +114,7 @@ function SearchDialog() {
             type="button"
             commandfor={SEARCH_DRAWER_ID}
             command="close"
-            className="button-icon focus-visible:outline-accent inline-flex size-icon-target shrink-0 cursor-pointer items-center justify-center rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
+            className="button-icon focus-visible:outline-accent inline-flex size-icon-target shrink-0 cursor-pointer items-center justify-center rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97]"
             aria-label="Close"
             onClick={() => closeSearchDrawer()}
           >
@@ -352,7 +352,6 @@ function SuggestionGroups({ items, term, stale = false }: SuggestionGroupsProps)
                   className={ROW_LINK}
                   onClick={() => closeSearchDrawer()}
                 >
-                  <ArrowIcon />
                   <span>{collection.title}</span>
                 </Link>
               </li>
