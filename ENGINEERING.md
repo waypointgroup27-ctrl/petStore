@@ -553,6 +553,14 @@ and delete its line here in that PR.
 - **Product stock:** the storefront's token lacks the `unauthenticated_read_product_inventory` scope, so `routes/product.tsx`
   skips `quantityAvailable` (`@include(if: false)`) and the "Only N left" message never shows. Asking for it anyway
   fails every product query and stops the page being cached. Grant the scope in admin, then remove the directive.
+- **Price slider:**
+  - Opened as a page of its own (Load more in a new tab, `?after=`), a price-filtered list scales the slider to the
+    filtered prices, because `unpricedVariables` (`lib/price-range.ts`) skips the full range for any later page. Skip it
+    only for the JSON route. No unit test covers `withFullPriceRange` where the loaders call it (`lib/collection.ts`,
+    `lib/search.ts`).
+  - The full range is asked for in the listing's own query, so an error in that part alone would answer 503 for the list.
+- **Search panel tiles:** the root loader waits for them (`loadSearchTiles` in `root.tsx`) with no time limit, so a slow
+  answer on a cold cache holds up the page for content in a closed dialog. A failure is handled: the menu's tiles show.
 - **§8 security:**
   - The newsletter's rate limit (5 attempts per IP, or per IPv6 /64, in 10 minutes; `lib/newsletter.server.ts`) is
     best effort. The workers have no shared storage, so each isolate counts on its own and starts empty when Oxygen

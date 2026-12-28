@@ -155,7 +155,7 @@ function Shortcuts() {
 const TILE_WIDTHS = [160, 224, 320, 448];
 // Square and eight across in the desktop panel; 4:3 and two across in the side drawer.
 const DESKTOP_TILE = { media: "(min-width: 80rem)", sizes: "10rem", aspect: 1 };
-const DRAWER_TILE = { sizes: "(min-width: 48rem) 14rem, 10rem", aspect: 4 / 3 };
+const DRAWER_TILE = { sizes: "(min-width: 36rem) 14rem, 10rem", aspect: 4 / 3 };
 
 /** The stand-in pet photos, each with the crop that keeps the whole face in a square. */
 const PET_PHOTOS: Partial<Record<string, { url: string; position: string }>> = {

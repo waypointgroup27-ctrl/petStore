@@ -533,6 +533,40 @@ async function priceSlider() {
   const cleared = await priceNow();
   record("Home", "No minimum again", cleared, cleared === "box empty, URL empty");
 
+  // Regression: with the handles close together, pressing one could take hold of the other, and a
+  // price typed in pence was spoken rounded to the pound.
+  for (const [min, max] of [
+    ["20.50", "30"],
+    ["30", "30"],
+  ]) {
+    await page.goto(`${BASE}/collections/all?filter.v.price.gte=${min}&filter.v.price.lte=${max}`, {
+      waitUntil: "networkidle2",
+    });
+    const close = await page.evaluate(() => {
+      const handles = [...document.querySelectorAll("aside .price-slider-handle")];
+      handles[0]?.scrollIntoView({ block: "center" });
+      return handles.map((handle, index) => {
+        const box = handle.getBoundingClientRect();
+        const target = parseFloat(getComputedStyle(handle, "::after").width) * (2.75 / 1.5);
+        const at = Number(handle.style.getPropertyValue("--at"));
+        const centre = box.left + target / 2 + (box.width - target) * at;
+        // A pixel to its own side: with both at one price, each keeps its own half.
+        const hit = document.elementFromPoint(centre + (index ? 1 : -1), box.top + box.height / 2);
+        const input = handle.querySelector("input");
+        return { own: hit === input, says: input.getAttribute("aria-valuetext") };
+      });
+    });
+    record(
+      "(press)",
+      `Handles at £${min} and £${max}: pressing each one takes hold of it, and it says its exact price`,
+      JSON.stringify(close),
+      close.length === 2 &&
+        close.every((handle) => handle.own) &&
+        close[0].says === `£${min}` &&
+        close[1].says === `£${max}`,
+    );
+  }
+
   // Regression: a search filtered down to nothing took the filters away, and focus with them.
   await page.goto(`${BASE}/search?q=bed&filter.v.price.lte=2`, { waitUntil: "networkidle2" });
   await page.evaluate(() => document.querySelectorAll('aside input[type="range"]')[1]?.focus());
