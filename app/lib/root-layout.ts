@@ -4,6 +4,7 @@ import {
   FOOTER_HELP_MENU_HANDLE,
   FOOTER_SHOP_MENU_HANDLE,
   MAIN_MENU_HANDLE,
+  NEW_ARRIVALS_HANDLE,
   normalizeMenu,
   withNewArrivals,
   type NavItem,
@@ -19,6 +20,7 @@ export const ROOT_LAYOUT_QUERY = gql(`
     $mainMenu: String!
     $footerShopMenu: String!
     $footerHelpMenu: String!
+    $newArrivals: String!
   ) @inContext(country: $country, language: $language) {
     shop {
       id
@@ -86,6 +88,14 @@ export const ROOT_LAYOUT_QUERY = gql(`
         ...NavMenuItem
       }
     }
+    # Only to tell whether there are any, for the link added in code.
+    newArrivals: collection(handle: $newArrivals) {
+      products(first: 1) {
+        nodes {
+          id
+        }
+      }
+    }
   }
 
   fragment NavMenuItem on MenuItem {
@@ -134,6 +144,7 @@ export async function loadRootLayout(
       mainMenu: MAIN_MENU_HANDLE,
       footerShopMenu: FOOTER_SHOP_MENU_HANDLE,
       footerHelpMenu: FOOTER_HELP_MENU_HANDLE,
+      newArrivals: NEW_ARRIVALS_HANDLE,
     },
     cache: SHOP_CACHE,
   });
@@ -147,7 +158,9 @@ export async function loadRootLayout(
   // Upstream error details are logged above, not exposed through the boundary.
   if (!layoutResult.data) throw new Error("Root layout data is unavailable.");
 
-  const { shop, localization, mainMenu, footerShopMenu, footerHelpMenu } = layoutResult.data;
+  const { shop, localization, mainMenu, footerShopMenu, footerHelpMenu, newArrivals } =
+    layoutResult.data;
+  const hasNewArrivals = (newArrivals?.products.nodes.length ?? 0) > 0;
   const shopHosts = [shop.primaryDomain.host.toLowerCase()];
   return {
     shopId: shop.id,
@@ -160,7 +173,7 @@ export async function loadRootLayout(
       shop.shippingPolicy,
     ].flatMap((policy) => (policy ? [{ handle: policy.handle, title: policy.title }] : [])),
     menus: {
-      main: withNewArrivals(normalizeMenu(mainMenu?.items, shopHosts)),
+      main: withNewArrivals(normalizeMenu(mainMenu?.items, shopHosts), hasNewArrivals),
       footerShop: normalizeMenu(footerShopMenu?.items, shopHosts),
       footerHelp: normalizeMenu(footerHelpMenu?.items, shopHosts),
     },

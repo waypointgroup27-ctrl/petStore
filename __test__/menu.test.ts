@@ -5,6 +5,7 @@ import test from "node:test";
 
 import {
   findMenuBranch,
+  menuShortcuts,
   NEW_ARRIVALS_PATH,
   normalizeMenu,
   toLinkTarget,
@@ -218,7 +219,7 @@ function topLevel(title: string, to: string): NavItem {
 test("adds New Arrivals just before About", () => {
   const menu = [topLevel("Dogs", "/collections/dogs"), topLevel("About", "/pages/about")];
   assert.deepEqual(
-    withNewArrivals(menu).map((item) => [item.title, item.to]),
+    withNewArrivals(menu, true).map((item) => [item.title, item.to]),
     [
       ["Dogs", "/collections/dogs"],
       ["New Arrivals", NEW_ARRIVALS_PATH],
@@ -228,14 +229,28 @@ test("adds New Arrivals just before About", () => {
 });
 
 test("adds New Arrivals last when the menu has no About link", () => {
-  const titles = withNewArrivals([topLevel("Dogs", "/collections/dogs")]).map((item) => item.title);
+  const titles = withNewArrivals([topLevel("Dogs", "/collections/dogs")], true).map(
+    (item) => item.title,
+  );
   assert.deepEqual(titles, ["Dogs", "New Arrivals"]);
 });
 
 test("leaves an empty menu, or one that already links to New Arrivals, alone", () => {
-  assert.deepEqual(withNewArrivals([]), []);
+  assert.deepEqual(withNewArrivals([], true), []);
   const menu = [topLevel("Just in", NEW_ARRIVALS_PATH), topLevel("About", "/pages/about")];
-  assert.deepEqual(withNewArrivals(menu), menu);
+  assert.deepEqual(withNewArrivals(menu, true), menu);
+});
+
+test("hides New Arrivals while its collection is empty, in the menu and the search shortcuts", () => {
+  const menu = withNewArrivals([topLevel("Dogs", "/collections/dogs")], false);
+  assert.deepEqual(
+    withoutEmptyCollections(menu).map((item) => item.title),
+    ["Dogs"],
+  );
+  assert.deepEqual(
+    menuShortcuts(menu).map((item) => item.title),
+    ["Dogs"],
+  );
 });
 
 test("hides links to collections with no products, and keeps everything else", () => {

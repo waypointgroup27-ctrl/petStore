@@ -41,6 +41,7 @@ const MOCK_SHOP_LAYOUT: RootLayoutQueryResult = {
   mainMenu: null,
   footerShopMenu: null,
   footerHelpMenu: null,
+  newArrivals: null,
 };
 
 const THROTTLED = { data: null, errors: [{ message: "Throttled" }], headers: new Headers() };
@@ -68,9 +69,31 @@ test("root layout exposes the Storefront API localization currency", async () =>
       mainMenu: "pawven-main-menu",
       footerShopMenu: "pawven-footer-shop",
       footerHelpMenu: "pawven-footer-help",
+      newArrivals: "new-trending",
     },
     cache: SHOP_CACHE,
   });
+});
+
+test("New Arrivals is marked empty until its collection has a product", async () => {
+  const layoutWith = async (newArrivals: RootLayoutQueryResult["newArrivals"]) => {
+    const mainMenu = {
+      items: [{ id: "1", title: "About", url: "/pages/about", resource: null, items: [] }],
+    };
+    const data = { ...MOCK_SHOP_LAYOUT, mainMenu, newArrivals };
+    const { menus } = await loadRootLayout(fakeClient({ data, headers: new Headers() }).client);
+    return menus.main.map(({ title, empty }) => [title, empty ?? false]);
+  };
+
+  const stocked = { products: { nodes: [{ id: "gid://shopify/Product/1" }] } };
+  assert.deepEqual(await layoutWith(stocked), [
+    ["New Arrivals", false],
+    ["About", false],
+  ]);
+  const empty = { products: { nodes: [] } };
+  for (const missing of [empty, null]) {
+    assert.deepEqual((await layoutWith(missing))[0], ["New Arrivals", true]);
+  }
 });
 
 test("a failed layout query still fails the request", async (t) => {
