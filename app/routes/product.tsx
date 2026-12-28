@@ -50,7 +50,7 @@ import { useIsStaging } from "~/lib/staging";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
-import { summariseText } from "~/lib/summary";
+import { summariseHtml } from "~/lib/summary";
 import type { loader as rootLoader } from "~/root";
 
 import type { Route } from "./+types/product";
@@ -277,6 +277,7 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
     product,
     origin: new URL(request.url).origin,
     details: {
+      summary: product.summary?.value?.trim() || summariseHtml(product.descriptionHtml, 30),
       benefits: parseList(product.benefits?.value),
       specifications: parseSpecifications(product.specifications?.value),
       faqs: (product.faqs?.references?.nodes ?? []).flatMap((node) =>
@@ -1178,7 +1179,6 @@ function ProductInfo({
   const variantAnnouncement = useVariantAnnouncement(product, selectedVariant);
   const { returnsPolicy } = useDeliveryAndReturns();
   const descriptor = productDescriptor(product);
-  const summary = product.summary?.value?.trim() || summariseText(product.description, 30);
 
   return (
     <div className="flex flex-col gap-6 md:sticky md:top-24 md:self-start">
@@ -1193,9 +1193,9 @@ function ProductInfo({
         <InventoryHint selectedVariant={selectedVariant} />
       </div>
 
-      {summary ? (
+      {details.summary ? (
         <p className="text-on-surface max-w-[52ch] text-base leading-relaxed text-pretty">
-          {summary}
+          {details.summary}
         </p>
       ) : null}
 
