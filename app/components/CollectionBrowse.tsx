@@ -442,8 +442,6 @@ function PriceRangeFacet({
                 key={handle}
                 className="price-slider-handle"
                 style={{ "--at": value / scale.ceiling } as CSSProperties}
-                // Where the handles meet at the top of the track, only the lower one can move.
-                data-on-top={handle === "min" && handles.low > scale.ceiling / 2 ? "" : undefined}
               >
                 <input
                   type="range"
@@ -452,7 +450,7 @@ function PriceRangeFacet({
                   step={1}
                   value={Math.round(value)}
                   aria-label={handle === "min" ? "Minimum price" : "Maximum price"}
-                  aria-valuetext={`${currencySymbol}${Math.round(value)}`}
+                  aria-valuetext={`${currencySymbol}${Number.isInteger(value) ? value : value.toFixed(2)}`}
                   onChange={(event) => {
                     cancelSubmit();
                     setDraft(moveHandle(draft, handle, event.currentTarget.valueAsNumber, scale));

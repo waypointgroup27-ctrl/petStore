@@ -456,7 +456,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - Escape returns focus to Menu;
   - every link is inside the nav.
 - **Search:** focus goes into the field; the suggestion count is announced from inside the dialog; Escape returns focus to the Search link.
-- **The price slider:** arrow keys move a handle and fill its box; the products update, focus stays on the handle and the new count is announced; Home clears the minimum.
+- **The price slider:** arrow keys move a handle and fill its box; the products update, focus stays on the handle and the new count is announced; Home clears the minimum. With the handles close together or at the same price, pressing each one takes hold of it, and it says its exact price.
 - **The product page and cart drawer:**
   - the selected option is `aria-current`;
   - choosing an option keeps focus on it and announces it;

@@ -651,7 +651,8 @@ html {
   pointer-events: none;
 }
 
-.price-slider-handle[data-on-top] {
+/* The dot in use, with its ring, goes over the other one. */
+.price-slider-handle:has(input:focus-visible) {
   z-index: 2;
 }
 
@@ -662,6 +663,7 @@ html {
   height: var(--dot);
   border-radius: 50%;
   background: var(--fill);
+  box-shadow: 0 0 0 2px var(--color-surface); /* keeps two dots apart when they overlap */
 }
 
 /* Round the handle in use, not the whole track, which both inputs share. */
@@ -678,6 +680,20 @@ html {
   appearance: none;
   background: transparent;
   pointer-events: none;
+}
+
+/* Close together, the two targets would overlap. Each input stops halfway between the handles, so
+   a press always takes hold of the nearer one, and either can move when they meet. */
+.price-slider-handle {
+  --halfway: calc(var(--target) / 2 + var(--run) * (var(--price-low) + var(--price-high)) / 2);
+}
+
+.price-slider-handle:first-child input {
+  clip-path: inset(0 calc(100% - var(--halfway)) 0 0);
+}
+
+.price-slider-handle:last-child input {
+  clip-path: inset(0 0 0 var(--halfway));
 }
 
 /* One rule per engine: a selector list with an unknown pseudo-element is dropped whole. */
