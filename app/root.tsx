@@ -110,6 +110,9 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   ]);
 
   return {
+    // For canonical and sharing URLs (lib/seo.ts): wherever this request was served from, so a
+    // custom domain needs no code change.
+    origin: new URL(request.url).origin,
     cartData: cartResult.data,
     shopInfo: layout.shopInfo,
     shopIdentity: resolveShopIdentity(env, layout.shopId),

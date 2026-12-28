@@ -29,26 +29,30 @@ import { categoryLinks, hasActiveFilters, landerHeading } from "~/lib/collection
 import { fixedWidthImage, imageAtWidth, imageSrcSet } from "~/lib/image";
 import { findMenuBranch, type NavItem } from "~/lib/menu";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
-import type { Breadcrumb } from "~/lib/seo";
+import { pageMeta, type Breadcrumb } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 import type { loader as rootLoader } from "~/root";
 
 import type { Route } from "./+types/collection";
 
-export function meta({ data, matches }: Route.MetaArgs) {
-  const shopName = getShopNameFromRootMatch(matches[0]);
-  const collection = data?.collection;
-  // The loader threw: the ErrorBoundary renders its own <title>.
-  if (!collection) return [];
-  const description =
-    collection.seo?.description ||
-    collection.description ||
-    `Shop ${collection.title} at ${shopName}.`;
-  return [
-    { title: collection.seo?.title || formatPageTitle(collection.title, shopName) },
-    { name: "description", content: description.slice(0, 160) },
-  ];
+export function meta({ data, error, matches }: Route.MetaArgs) {
+  // On an error the ErrorBoundary renders its own <title>.
+  if (error || !data) return [];
+  const { collection, products } = data;
+  return pageMeta({
+    rootMatch: matches[0],
+    path: `/collections/${collection.handle}`,
+    title: collection.title,
+    seoTitle: collection.seo?.title,
+    description: {
+      seo: collection.seo?.description,
+      text: collection.description,
+      fallback: `Shop ${collection.title} at ${getShopNameFromRootMatch(matches[0])}.`,
+    },
+    // Without a picture of its own in admin, its first product's, as on its /collections card.
+    image: collection.image ?? products[0]?.featuredImage,
+  });
 }
 
 type MenuBranch = { parent: NavItem; isParent: boolean } | null;

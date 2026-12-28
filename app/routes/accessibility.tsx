@@ -5,7 +5,7 @@
 import { Fragment, type ReactNode } from "react";
 
 import { DocPage } from "~/components/DocPage";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { pageMeta } from "~/lib/seo";
 
 import type { Route } from "./+types/accessibility";
 
@@ -241,14 +241,15 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
 ];
 
 export function meta({ matches }: Route.MetaArgs) {
-  return [
-    { title: formatPageTitle(TITLE, getShopNameFromRootMatch(matches[0])) },
-    {
-      name: "description",
-      content:
+  return pageMeta({
+    rootMatch: matches[0],
+    path: "/pages/accessibility",
+    title: TITLE,
+    description: {
+      fallback:
         "What we’ve done to make our shop accessible, what still isn’t right, and how to get help.",
     },
-  ];
+  });
 }
 
 export default function AccessibilityRoute() {

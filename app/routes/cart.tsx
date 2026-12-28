@@ -10,9 +10,10 @@ import { CheckoutTurnedOff } from "~/components/StagingNotices";
 import { useCart } from "~/lib/cart";
 import { canCheckOut } from "~/lib/cart-line";
 import { formatPrice } from "~/lib/money";
+import { pageMeta } from "~/lib/seo";
 import { useIsStaging } from "~/lib/staging";
 import { buttonClass } from "~/lib/ui";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 import type { loader as rootLoader } from "~/root";
 
 import type { Route } from "./+types/cart";
@@ -20,7 +21,14 @@ import type { Route } from "./+types/cart";
 export function meta({ error, matches }: Route.MetaArgs) {
   // On an error the ErrorBoundary renders its own <title>.
   if (error) return [];
-  return [{ title: formatPageTitle("Cart", getShopNameFromRootMatch(matches[0])) }];
+  // No path: robots.txt keeps the cart out of search engines (routes/robots.ts).
+  return pageMeta({
+    rootMatch: matches[0],
+    title: "Cart",
+    description: {
+      fallback: `See what’s in your ${getShopNameFromRootMatch(matches[0])} cart, change it, or check out.`,
+    },
+  });
 }
 
 export default function CartRoute() {

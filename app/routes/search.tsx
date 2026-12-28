@@ -23,8 +23,9 @@ import { ProductCard, type ProductCardData } from "~/components/ProductCard";
 import { hasActiveFilters } from "~/lib/collection-page";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { loadSearchPage, type SearchPageData } from "~/lib/search";
+import { pageMeta } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 import { buttonClass } from "~/lib/ui";
 
 import type { Route } from "./+types/search";
@@ -32,14 +33,12 @@ import type { Route } from "./+types/search";
 export function meta({ error, matches }: Route.MetaArgs) {
   // On an error the ErrorBoundary renders its own <title>.
   if (error) return [];
-  const shopName = getShopNameFromRootMatch(matches[0]);
-  return [
-    { title: formatPageTitle("Search", shopName) },
-    {
-      name: "description",
-      content: `Search products at ${shopName}.`,
-    },
-  ];
+  // No path: robots.txt keeps search pages out of search engines (routes/robots.ts).
+  return pageMeta({
+    rootMatch: matches[0],
+    title: "Search",
+    description: { fallback: `Search products at ${getShopNameFromRootMatch(matches[0])}.` },
+  });
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {

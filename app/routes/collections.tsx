@@ -1,22 +1,27 @@
 import { CollectionCard, collectionCardImage } from "~/components/CollectionCard";
 import { BreadcrumbJsonLd } from "~/components/JsonLd";
 import { loadCollectionsPage } from "~/lib/collections";
+import { pageMeta } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/collections";
 
-export function meta({ error, matches }: Route.MetaArgs) {
+export function meta({ data, error, matches }: Route.MetaArgs) {
   // On an error the ErrorBoundary renders its own <title>.
-  if (error) return [];
-  const shopName = getShopNameFromRootMatch(matches[0]);
-  return [
-    { title: formatPageTitle("Collections", shopName) },
-    {
-      name: "description",
-      content: `Browse all ${shopName} collections.`,
+  if (error || !data) return [];
+  return pageMeta({
+    rootMatch: matches[0],
+    path: "/collections",
+    title: "Collections",
+    description: {
+      fallback: `Browse all ${getShopNameFromRootMatch(matches[0])} collections.`,
     },
-  ];
+    // The first picture on the page.
+    image: data.collections.nodes.flatMap(
+      ({ image, products }) => image ?? products.nodes[0]?.featuredImage ?? [],
+    )[0],
+  });
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {

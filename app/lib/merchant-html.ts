@@ -104,7 +104,7 @@ function asciiLower(value: string): string {
 }
 
 /** Decodes numeric references and the names in `NAMED_ENTITIES`. Other names stay as written. */
-function decodeEntities(value: string): string {
+export function decodeEntities(value: string): string {
   return value.replace(
     CHARACTER_REFERENCE,
     (whole: string, decimal?: string, hex?: string, name?: string) => {

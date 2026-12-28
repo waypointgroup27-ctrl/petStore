@@ -7,6 +7,7 @@ import { PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/Produc
 import { TrustBar } from "~/components/TrustBar";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { CAT_PHOTO, DOG_PHOTO } from "~/lib/placeholder-photos";
+import { pageMeta } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -123,17 +124,20 @@ function collectionPath(field: ReferenceField, fallback: string): string {
   return `/collections/${reference.handle}`;
 }
 
-export function meta({ error, matches }: Route.MetaArgs) {
+export function meta({ data, error, matches }: Route.MetaArgs) {
   // On an error the ErrorBoundary renders its own <title>.
-  if (error) return [];
+  if (error || !data) return [];
   const shopName = getShopNameFromRootMatch(matches[0]);
-  return [
-    { title: `${shopName} | A better everyday for pets` },
-    {
-      name: "description",
-      content: `${shopName}: thoughtfully selected essentials for dogs, cats and the homes they share. Walking, play, grooming, feeding, beds and more.`,
+  return pageMeta({
+    rootMatch: matches[0],
+    path: "/",
+    title: shopName,
+    seoTitle: `${shopName} | A better everyday for pets`,
+    description: {
+      fallback: `${shopName}: thoughtfully selected essentials for dogs, cats and the homes they share. Walking, play, grooming, feeding, beds and more.`,
     },
-  ];
+    image: heroPhoto(data.hero),
+  });
 }
 
 export async function loader({ context }: Route.LoaderArgs) {

@@ -106,7 +106,8 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - Dialogs: `openDialog` and `closeDialog` (`lib/cart-drawer.ts`), with `lightDismiss` (`lib/light-dismiss.ts`) on the `<dialog>` so a press outside closes it. Sheets that rise from the bottom: `components/BottomSheet.tsx`.
   - Rows of product cards that scroll sideways: `components/ProductCarousel.tsx`.
   - Screen-reader announcements: `announce` (`lib/live-announcer.ts`). It speaks from inside the open dialog. Cart changes go through `recordCartChange` (`lib/cart-announcements.ts`).
-  - Page titles: `formatPageTitle` and `getShopNameFromRootMatch` (`lib/storefront-shop.ts`).
+  - Page titles, descriptions, canonical links and sharing tags: `pageMeta` (`lib/seo.ts`). Breadcrumb and other
+    structured data: `components/JsonLd.tsx`.
   - Menus: `normalizeMenu` and `findMenuBranch` (`lib/menu.ts`).
   - Not found: `missingRecordResponse` (`lib/missing-record.ts`) and `RouteErrorBoundary` (`components/NotFound.tsx`).
 - For anything bigger than a one-file fix, write the plan first: the files, the approach, how you'll verify it.
@@ -206,8 +207,9 @@ Never write "tested" for something you didn't run.
   - Page routes re-export `export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";`.
     It renders inside the layout and tells "not found", "offline" and "unavailable" apart
     (`lib/route-error.ts`), with a Try again link to the current URL.
-  - `meta` uses `formatPageTitle(title, getShopNameFromRootMatch(matches[0]))`. When the loader threw (`error`
-    is set, or `data` is missing), `meta` returns no title: the error boundary renders its own `<title>`.
+  - `meta` returns `pageMeta({ rootMatch: matches[0], … })` (`lib/seo.ts`), with `path` built from the record's
+    handle, never from the requested URL. When the loader threw (`error` is set, or `data` is missing), `meta`
+    returns `[]`: the error boundary renders its own `<title>`, and an error page has no canonical link.
   - The root loader doesn't re-run on navigation, only after an action (`shouldRevalidate` in `root.tsx`). Keep it
     that way: if the root's share of a failed request errors, the root boundary replaces the whole layout.
   - Actions return `data<T>()` with an exported result type that the component imports (`api.newsletter.ts` ↔ `NewsletterForm.tsx`).
@@ -452,7 +454,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   - No third-party font hosts.
 - **Budgets** (gzip; the build prints sizes, so compare before and after when you add a dependency):
   - JS shared by all pages: 155 KB or less (now about 159, over budget: see §12).
-  - JS per storefront page: 170 KB or less (now up to 175, over budget: see §12).
+  - JS per storefront page: 170 KB or less (now up to 179, over budget: see §12).
   - Render-blocking CSS: 25 KB or less (now about 21).
   - Server bundle: 2 MB raw or less (now 1.5).
 - **Core Web Vitals (p75):** LCP 2.5 s or less, CLS 0.1 or less, INP 200 ms or less.
@@ -552,7 +554,7 @@ and delete its line here in that PR.
   - The header's cart badge at "99+" with a 24px default font, at 390px: the page is 394px wide, and the badge
     covers most of the bag icon.
 - **§9 budgets:** shared JS measures about 159 KB (KiB, gzip), 4 over budget; it was 155.5 before the quick add sheet
-  joined the layout. The product, collection and search pages are 174 to 175, against 170. Loading the quick add sheet
+  joined the layout. The product, collection and search pages are 177 to 179, against 170. Loading the quick add sheet
   only when it's first opened would win back most of the difference.
 - **§1 content in code:** the homepage's "Shop by pet" photos are CC0 stand-ins in `app/assets` (`lib/placeholder-photos.ts`),
   at the owner's request. When the shop has its own dog and cat photos, set them as the homepage entry's panel 1 and panel 2

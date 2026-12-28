@@ -3,7 +3,8 @@ import { Link, useNavigation } from "react-router";
 
 import { customerAccountContext } from "~/lib/customer-account";
 import { formatPrice } from "~/lib/money";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { pageMeta } from "~/lib/seo";
+import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/account";
 
@@ -55,7 +56,14 @@ const buttonClass =
 export function meta({ error, matches }: Route.MetaArgs) {
   // On an error the ErrorBoundary renders its own <title>.
   if (error) return [];
-  return [{ title: formatPageTitle("Account", getShopNameFromRootMatch(matches[0])) }];
+  // No path: robots.txt keeps account pages out of search engines (routes/robots.ts).
+  return pageMeta({
+    rootMatch: matches[0],
+    title: "Account",
+    description: {
+      fallback: `Sign in to your ${getShopNameFromRootMatch(matches[0])} account to see your orders.`,
+    },
+  });
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {

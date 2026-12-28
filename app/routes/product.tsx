@@ -34,10 +34,11 @@ import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { ProductProvider, useProductForm } from "~/lib/product";
 import { readProductCards } from "~/lib/product-card-data";
 import { RECENTLY_VIEWED_ENDPOINT } from "~/lib/recently-viewed";
+import { pageMeta } from "~/lib/seo";
 import { useIsStaging } from "~/lib/staging";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 import { productDescriptor, readableLabel } from "~/lib/product-card-data";
 
 import type { Route } from "./+types/product";
@@ -232,25 +233,26 @@ function parseSpecifications(
     });
 }
 
-export function meta({ data, matches }: Route.MetaArgs) {
-  const shopName = getShopNameFromRootMatch(matches[0]);
+export function meta({ data, error, matches }: Route.MetaArgs) {
   const product = data?.product;
-  // The loader threw: the ErrorBoundary renders its own <title>.
-  if (!product) return [];
+  // On an error the ErrorBoundary renders its own <title>.
+  if (error || !product) return [];
   const descriptor = productDescriptor(product);
-  const description =
-    product.seo?.description || product.summary?.value || product.description || "";
-  return [
-    {
-      title:
-        product.seo?.title ||
-        formatPageTitle(descriptor ? `${product.title} – ${descriptor}` : product.title, shopName),
+  return pageMeta({
+    rootMatch: matches[0],
+    path: `/products/${product.handle}`,
+    type: "product",
+    title: descriptor ? `${product.title} – ${descriptor}` : product.title,
+    seoTitle: product.seo?.title,
+    description: {
+      seo: product.seo?.description,
+      text: product.summary?.value,
+      // Not `description`: Shopify's plain text runs a heading into the words after it.
+      html: product.descriptionHtml,
+      fallback: `Shop ${product.title} at ${getShopNameFromRootMatch(matches[0])}.`,
     },
-    { name: "description", content: description.replace(/\s+/g, " ").slice(0, 160) },
-    ...(product.featuredImage
-      ? [{ property: "og:image", content: product.featuredImage.url }]
-      : []),
-  ];
+    image: product.featuredImage,
+  });
 }
 
 export async function loader({ context, params, request }: Route.LoaderArgs) {
