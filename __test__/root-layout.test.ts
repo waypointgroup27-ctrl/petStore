@@ -35,6 +35,7 @@ const MOCK_SHOP_LAYOUT: RootLayoutQueryResult = {
     termsOfService: null,
     refundPolicy: null,
     shippingPolicy: null,
+    subscriptionPolicy: null,
     paymentSettings: { acceptedCardBrands: [], supportedDigitalWallets: [] },
   },
   localization: { country: { currency: { isoCode: "CAD" } } },
@@ -73,6 +74,42 @@ test("root layout exposes the Storefront API localization currency", async () =>
     },
     cache: SHOP_CACHE,
   });
+});
+
+test("menus drop links to policies that aren't published, and get them back once they are", async () => {
+  const REFUND = { handle: "refund-policy", title: "Refund policy" };
+  const withHelpMenu = (refundPolicy: typeof REFUND | null): LayoutResult => ({
+    data: {
+      ...MOCK_SHOP_LAYOUT,
+      shop: { ...MOCK_SHOP_LAYOUT.shop, refundPolicy },
+      footerHelpMenu: {
+        items: [
+          { id: "1", title: "Contact", url: "https://mock.shop/pages/contact", resource: null },
+          {
+            id: "2",
+            title: "Returns",
+            url: "https://mock.shop/policies/refund-policy",
+            resource: null,
+          },
+        ],
+      },
+    },
+    headers: new Headers(),
+  });
+
+  const without = await loadRootLayout(fakeClient(withHelpMenu(null)).client);
+  assert.deepEqual(without.policies, []);
+  assert.deepEqual(
+    without.menus.footerHelp.map((item) => item.title),
+    ["Contact"],
+  );
+
+  const published = await loadRootLayout(fakeClient(withHelpMenu(REFUND)).client);
+  assert.deepEqual(published.policies, [REFUND]);
+  assert.deepEqual(
+    published.menus.footerHelp.map((item) => item.title),
+    ["Contact", "Returns"],
+  );
 });
 
 test("New Arrivals is marked empty until its collection has a product", async () => {

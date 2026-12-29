@@ -162,7 +162,7 @@ export function Footer({
           <p>
             © {year} {shopInfo.name}
           </p>
-          <ul role="list" className="flex flex-wrap gap-x-5 gap-y-1">
+          <ul role="list" className="flex flex-wrap gap-x-5 gap-y-1 empty:hidden">
             {policies.map((policy) => (
               <li key={policy.handle}>
                 <Link

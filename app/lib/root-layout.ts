@@ -9,6 +9,7 @@ import {
   withNewArrivals,
   type NavItem,
 } from "~/lib/menu";
+import { withoutMissingPolicies } from "~/lib/policy";
 import type { CachedStorefrontClient } from "~/lib/storefront";
 import { SHOP_CACHE } from "~/lib/storefront-cache";
 import { normalizeStorefrontShop, type StorefrontShop } from "~/lib/storefront-shop";
@@ -41,6 +42,10 @@ export const ROOT_LAYOUT_QUERY = gql(`
         title
       }
       shippingPolicy {
+        handle
+        title
+      }
+      subscriptionPolicy {
         handle
         title
       }
@@ -131,7 +136,10 @@ type RootLayoutLoaderData = {
   // so the bootstrap needs it up front.
   currency: string;
   menus: LayoutMenus;
-  /** Shop policies that exist (have content) in admin, for footer links. */
+  /**
+   * Shop policies that exist (have content) in admin: the footer lists them, and nothing links to
+   * any other. The menus above already leave out links to the rest.
+   */
   policies: { handle: string; title: string }[];
 };
 
@@ -162,20 +170,24 @@ export async function loadRootLayout(
     layoutResult.data;
   const hasNewArrivals = (newArrivals?.products.nodes.length ?? 0) > 0;
   const shopHosts = [shop.primaryDomain.host.toLowerCase()];
+  const policies = [
+    shop.privacyPolicy,
+    shop.termsOfService,
+    shop.refundPolicy,
+    shop.shippingPolicy,
+    shop.subscriptionPolicy,
+  ].flatMap((policy) => (policy ? [{ handle: policy.handle, title: policy.title }] : []));
+  const menuItems = (menu: typeof footerHelpMenu) =>
+    withoutMissingPolicies(normalizeMenu(menu?.items, shopHosts), policies);
   return {
     shopId: shop.id,
     shopInfo: normalizeStorefrontShop(shop),
     currency: localization.country.currency.isoCode,
-    policies: [
-      shop.privacyPolicy,
-      shop.termsOfService,
-      shop.refundPolicy,
-      shop.shippingPolicy,
-    ].flatMap((policy) => (policy ? [{ handle: policy.handle, title: policy.title }] : [])),
+    policies,
     menus: {
-      main: withNewArrivals(normalizeMenu(mainMenu?.items, shopHosts), hasNewArrivals),
-      footerShop: normalizeMenu(footerShopMenu?.items, shopHosts),
-      footerHelp: normalizeMenu(footerHelpMenu?.items, shopHosts),
+      main: withNewArrivals(menuItems(mainMenu), hasNewArrivals),
+      footerShop: menuItems(footerShopMenu),
+      footerHelp: menuItems(footerHelpMenu),
     },
   };
 }

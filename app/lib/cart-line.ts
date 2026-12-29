@@ -1,9 +1,29 @@
 // Cart line helpers: the accessible names for each line's controls (quantity field, +, − and
-// remove), and what to say when Shopify can't sell a line. Nothing here is edited in admin.
+// remove), the option values shown under its title, and what to say when Shopify can't sell a
+// line. The product page shares the check for a product with no options. Nothing here is edited
+// in admin.
 import type { CartErrorState, CartNetworkEntry, CartWarning } from "@shopify/hydrogen";
 
 /** The option value Shopify gives a product that has no options. It names nothing. */
 const DEFAULT_VARIANT_VALUE = "Default Title";
+
+/**
+ * True for the option Shopify gives a product that has none ("Title: Default Title"), so there's
+ * nothing to choose or show. A real option with a single value ("Color: Black") isn't one.
+ */
+export function isPlaceholderOption(option: { values: readonly { name: string }[] }): boolean {
+  return option.values.length === 1 && option.values[0]?.name === DEFAULT_VARIANT_VALUE;
+}
+
+/** A variant's option values as one label ("M / Red"). Empty for a product without options. */
+export function optionValuesLabel(
+  optionValues: readonly (string | null | undefined)[] = [],
+): string {
+  return optionValues
+    .map((value) => value?.trim())
+    .filter((value) => value && value !== DEFAULT_VARIANT_VALUE)
+    .join(" / ");
+}
 
 /**
  * Names a cart line for its controls: the product title, then the variant's option values,
@@ -15,10 +35,8 @@ export function cartLineName(
   optionValues: readonly (string | null | undefined)[] = [],
 ): string {
   const title = productTitle?.trim() || "item";
-  const options = optionValues
-    .map((value) => value?.trim())
-    .filter((value): value is string => Boolean(value) && value !== DEFAULT_VARIANT_VALUE);
-  return options.length ? `${title}, ${options.join(" / ")}` : title;
+  const options = optionValuesLabel(optionValues);
+  return options ? `${title}, ${options}` : title;
 }
 
 /**
