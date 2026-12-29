@@ -7,7 +7,8 @@
 //   can't place an order.
 // - Account page: it opens and says something useful, signed out. Signing in needs HTTPS and a real
 //   customer, so `__test__/customer-account.test.ts` covers that instead.
-// - Content-Security-Policy: pages send one that only runs scripts carrying this response's nonce.
+// - Content-Security-Policy: pages send one that only runs scripts carrying this response's nonce,
+//   and that lets the newsletter form reach Postbox.
 //
 //   A11Y_BASE_URL  storefront to test, local URLs only (default http://localhost:5173)
 //   CHROME_PATH    Chrome, Chromium or Edge binary (auto-detected if unset)
@@ -15,6 +16,7 @@ import assert from "node:assert/strict";
 
 import puppeteer from "puppeteer-core";
 
+import { NEWSLETTER_ENDPOINT } from "../app/lib/newsletter.ts";
 import { BASE, isLocalUrl, launchOptions, requireRunningApp, stop } from "./a11y-browser.mjs";
 
 /** Searches to try, widest first: the flow needs one with two pages left after a filter. */
@@ -172,10 +174,19 @@ async function contentSecurityPolicy() {
     const policy = response.headers.get("content-security-policy") ?? "";
     const scripts =
       /script-src ([^;]*)/.exec(policy)?.[1] ?? /default-src ([^;]*)/.exec(policy)?.[1];
+    const connect = (/connect-src ([^;]*)/.exec(policy)?.[1] ?? "").split(" ");
     const nonce = /'nonce-([^']+)'/.exec(scripts ?? "")?.[1];
     assert.ok(nonce, `${path} allows scripts by nonce`);
     assert.ok(!nonces.has(nonce), `${path} has a nonce of its own`);
     nonces.add(nonce);
+    assert.ok(
+      connect.includes(NEWSLETTER_ENDPOINT),
+      `${path} lets the newsletter form reach Postbox`,
+    );
+    assert.ok(
+      !connect.includes("*") && !connect.includes("https:"),
+      `${path} doesn't let pages send data anywhere`,
+    );
     assert.doesNotMatch(scripts, /'unsafe-inline'/, `${path} allows no other inline script`);
     const html = await response.text();
     const inline = [...html.matchAll(/<script\b([^>]*)>/g)].map(([, attributes]) => attributes);

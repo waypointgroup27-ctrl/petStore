@@ -5,7 +5,7 @@ import { ServerRouter, type EntryContext, type RouterContextProvider } from "rea
 
 import { NonceProvider } from "~/lib/csp";
 import { envContext } from "~/lib/env";
-import { hasNewsletterOutcomeParam } from "~/lib/newsletter";
+import { NEWSLETTER_ENDPOINT } from "~/lib/newsletter";
 import { getMockShopDomain, getStoreDomain, shouldUseMockShop } from "~/lib/shop";
 
 export default async function handleRequest(
@@ -22,6 +22,8 @@ export default async function handleRequest(
       storeDomain: shouldUseMockShop(env) ? getMockShopDomain(env) : getStoreDomain(env),
       checkoutDomain: env.PUBLIC_CHECKOUT_DOMAIN,
     },
+    // The footer's sign-up form posts from the browser to Postbox: this one URL, not the whole host.
+    directives: { connectSrc: [NEWSLETTER_ENDPOINT] },
   });
 
   const body = await renderToReadableStream(
@@ -44,9 +46,6 @@ export default async function handleRequest(
 
   responseHeaders.set("Content-Type", "text/html");
   csp.applyResponseHeaders(responseHeaders);
-  // A page reached after a sign-up without JavaScript is a copy of the page without
-  // `?newsletter=`. Keep it out of search results (staging's stricter tag replaces this there).
-  if (hasNewsletterOutcomeParam(request.url)) responseHeaders.set("X-Robots-Tag", "noindex");
 
   return new Response(body, {
     headers: responseHeaders,

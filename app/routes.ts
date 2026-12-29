@@ -11,7 +11,6 @@ export default [
   route("pages/accessibility", "routes/accessibility.tsx"),
   route("pages/:handle", "routes/page.tsx"),
   route("policies/:handle", "routes/policy.tsx"),
-  route("api/newsletter", "routes/api.newsletter.ts"),
   route("api/recently-viewed", "routes/api.recently-viewed.ts"),
   route("api/quick-add/:handle", "routes/api.quick-add.ts"),
   route("api/products/*", "routes/api.products.ts"),

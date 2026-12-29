@@ -85,7 +85,7 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   Don't place real orders or sign up real emails from staging. With `APP_ENV=staging` set on that environment,
   `isStaging(env)` (`lib/env.ts`) turns on the safeguards:
   - `noindex` and a block-all robots.txt (`lib/staging.ts`, `server.ts`);
-  - no newsletter writes;
+  - no newsletter sign-ups: the footer form sends nothing (`components/NewsletterForm.tsx`);
   - no checkout buttons, and a 403 for this site's checkout redirects (`/checkout`, `/cart/<id>:<qty>`, `/buy/…`);
   - a "Staging: not the live shop" banner on every page (`components/StagingNotices.tsx`).
 
@@ -128,7 +128,6 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - product with no images or no alt text
   - very long Collective product titles
   - a blank metaobject or metafield in admin
-  - no `PRIVATE_ADMIN_API_TOKEN`
   - logged out
   - slow network or JavaScript not yet loaded
   - 320px width
@@ -216,15 +215,17 @@ Never write "tested" for something you didn't run.
     returns `[]`: the error boundary renders its own `<title>`, and an error page has no canonical link.
   - The root loader doesn't re-run on navigation, only after an action (`shouldRevalidate` in `root.tsx`). Keep it
     that way: if the root's share of a failed request errors, the root boundary replaces the whole layout.
-  - Actions return `data<T>()` with an exported result type that the component imports (`api.newsletter.ts` ↔ `NewsletterForm.tsx`).
+  - Actions return `data<T>()` with an exported result type that the component imports.
     A form that must also work without JavaScript gets a 303 back to its page for a native post (`Accept: text/html`),
-    carrying only a fixed outcome key, never what was typed (`wantsPage` and `newsletterReturnPath` in `lib/newsletter.server.ts`).
+    carrying only a fixed outcome key, never what was typed. The newsletter form has no action: a native post goes to
+    Postbox, which shows its own page (§12).
 - **Errors:**
   - Check GraphQL `errors` and empty `data`. Never render a half-empty page silently.
   - Show the user a clear message. Log server-side without personal data.
   - A part of a page that makes its own request (a widget, a footer form, Load more) must not take the page down
     when that request fails. Use a plain `fetch` in try/catch to an `api.*` route and validate the JSON, as
-    `NewsletterForm.tsx`, "Recently viewed" (`routes/product.tsx`) and `useLoadMore` (`CollectionBrowse.tsx`) do.
+    "Recently viewed" (`routes/product.tsx`) and `useLoadMore` (`CollectionBrowse.tsx`) do. `NewsletterForm.tsx`
+    calls Postbox the same way, and goes by the HTTP status (`readNewsletterAnswer` in `lib/newsletter.ts`).
     A React Router fetcher sends its failures to the route's error boundary, which replaces the page.
 - **Types:**
   - No `any`.
@@ -384,12 +385,18 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   - React escapes text.
   - `dangerouslySetInnerHTML` is only for merchant HTML from Shopify (`descriptionHtml`, page and policy bodies), never user input.
   - The CSP (`app/lib/csp.ts`, `entry.server.tsx`) uses a nonce and blocks inline handlers. Never loosen it without review.
+    Besides Shopify, scripts may send data to one URL: the newsletter's (`NEWSLETTER_ENDPOINT`).
   - Every response gets HSTS (on HTTPS), `nosniff`, a referrer policy and a permissions policy (`app/lib/security-headers.ts`).
 - **Cookies:** `HttpOnly; Secure; SameSite=Lax`, unless client JavaScript must read the cookie. If so, write the reason in a comment.
 - **Personal data:**
   - No emails, names or addresses in logs, analytics, test fixtures or screenshots.
   - Newsletter sign-ups need explicit consent (UK GDPR and PECR). Never re-subscribe someone who unsubscribed.
-- **Abuse:** public write endpoints (`api.newsletter.ts`) need an Origin check and bot or rate protection.
+    Postbox (postbox.help) holds the list and the consent record: the time, the sender's IP and where it came from (our
+    referrer policy tells it the site, not the page). So the form posts to it from the browser (`lib/newsletter.ts`).
+    Don't relay it through our server, which would record the server's IP.
+    A sign-up from `npm run dev` is real.
+- **Abuse:** public write endpoints need an Origin check and bot or rate protection. The newsletter's are Postbox's: its
+  rate limit, and two honeypot fields (`website`, `company`) whose names must not change.
 - **Dependencies:**
   - Never take a release just because it's new. Pick the newest stable version (no alpha, beta, rc, canary or next)
     published 1 to 3 months ago. If nothing falls in that window, leave the package alone.
@@ -583,18 +590,12 @@ and delete its line here in that PR.
 - **Search panel tiles:** the root loader waits for them (`loadSearchTiles` in `root.tsx`) with no time limit, so a slow
   answer on a cold cache holds up the page for content in a closed dialog. A failure is handled: the menu's tiles show.
 - **§8 security:**
-  - The newsletter's rate limit (5 attempts per IP, or per IPv6 /64, in 10 minutes; `lib/newsletter.server.ts`) is
-    best effort. The workers have no shared storage, so each isolate counts on its own and starts empty when Oxygen
-    replaces it. It slows a naive script hitting one isolate, not one spread across isolates or addresses. Closing
-    that needs a shared counter (see "rate-limit counters" in `docs/resilience-and-staging.md`) or a bot challenge.
-  - The newsletter answers no sooner than 2 s after a request arrives (`NEWSLETTER_MIN_RESPONSE_MS`), so the response
-    time doesn't show whether an address is already subscribed (one Admin API call) or new (two), or that the
-    honeypot caught a bot (none). That narrows the timing channel; it doesn't close it. When the Admin API is slower
-    than the floor, a new address still answers later than a subscribed one.
-  - Without JavaScript, a newsletter sign-up comes back to its page as `?newsletter=<outcome>#newsletter-email`.
-    After "invalid email" the typed address is gone, because only a fixed outcome may go in the URL, and the message
-    shows again if the shopper reloads. Screen readers hear it as the description of the email input, which the
-    `#newsletter-email` anchor focuses (checked in Chrome only); nothing announces it on its own.
+  - The newsletter subscribes an address as soon as the form is sent, with no confirmation step, so anyone can sign up
+    someone else's. Postbox answers the same for a new, subscribed or unsubscribed address, so we can't see here whether it puts
+    back someone who unsubscribed. Both are settled in Postbox, not in this code.
+  - Without JavaScript, a sign-up ends on a page hosted by Postbox. A malformed address goes to `postbox.help/s/check?e=1`.
+    On 29 December 2026 the same page without `?e=1` told people to press a confirmation link, which this list isn't
+    meant to send. Only Postbox can change that page.
   - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
 - **§4 code:**
   - `as` casts on external data (`CollectionBrowse.tsx`: the filter JSON in `filterValueInputParamEntries`; `mediaImage` in
