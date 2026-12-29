@@ -39,6 +39,9 @@ npm run flows        # filter, Load more and checkout hand-off in a browser (nee
 | Accessibility statement | In code, not admin: `routes/accessibility.tsx` (`/pages/accessibility`). Update it in the same PR as anything that makes a line of it untrue |
 | Product descriptor, summary, key benefits, specs, FAQs | Product metafields in the `pawven` namespace (FAQs are **Product FAQ** metaobjects) |
 | About page, policies | Online Store › Pages (`/pages/:handle`) and Settings › Policies (`/policies/:handle`). The About page (handle `about`) is laid out with photos: its first paragraph is the intro and each heading starts a section. Its photos come from the homepage entry (statement and "shop by need" tile photos), and it ends with the same dog and cat tiles, using the panels' own photos |
+| Search result titles and descriptions | "Search engine listing" on the product, collection or page. Left blank, the title is its name and the description is the start of its own text. Built in `app/lib/meta-description.ts` and `app/lib/seo.ts`, with the picture shown when a link is shared: the page's own first photo. Dogs and Cats share no picture until each has an image in admin, because their first product can be for the other pet |
+| Sitemap (`/sitemap.xml`) | Every published product, page and policy, and each collection with a product in it, listed by itself. A product or page hidden from search engines in admin is left out |
+| Product brand in search results | In code: `BRANDS_BY_VENDOR` in `app/lib/seo.ts` lists the vendors that are real brands. Add a new supplier there once you've checked that it makes what it sells; until then its products name no brand |
 
 The storefront caches what it reads from Shopify, so an admin edit takes a moment to show: seconds for products, collections and the homepage, about a minute for pages, and up to an hour for menus, policies and shop settings ([ENGINEERING.md](ENGINEERING.md) §9).
 
@@ -71,6 +74,7 @@ Target: WCAG 2.2 AA. Every focusable element gets a visible 2px ring (charcoal o
 | `/cart` | The cart page. Also where the cart drawer leads without JavaScript |
 | `/account` | Sign in, order history, log out. Shopify runs the sign-in itself (`app/lib/customer-account.ts`) |
 | `/pages/:handle`, `/policies/:handle` | Pages and policies from admin. `/pages/accessibility` is in code |
+| `/sitemap.xml`, `/robots.txt` | For search engines |
 | `/api/*` | What the pages call: the newsletter, recently viewed, quick add. The cart and search suggestions use Hydrogen's own handlers |
 
 An address with no page is checked against the URL redirects in admin, then gets the 404 page.

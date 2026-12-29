@@ -18,12 +18,14 @@ import {
   useLoadMore,
 } from "~/components/CollectionBrowse";
 import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
+import { BreadcrumbJsonLd } from "~/components/JsonLd";
 import { ProductCard, type ProductCardData } from "~/components/ProductCard";
 import { hasActiveFilters } from "~/lib/collection-page";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { loadSearchPage, searchCountText, type SearchPageData } from "~/lib/search";
+import { pageMeta } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 import { buttonClass } from "~/lib/ui";
 
 import type { Route } from "./+types/search";
@@ -31,14 +33,12 @@ import type { Route } from "./+types/search";
 export function meta({ error, matches }: Route.MetaArgs) {
   // On an error the ErrorBoundary renders its own <title>.
   if (error) return [];
-  const shopName = getShopNameFromRootMatch(matches[0]);
-  return [
-    { title: formatPageTitle("Search", shopName) },
-    {
-      name: "description",
-      content: `Search products at ${shopName}.`,
-    },
-  ];
+  // No path: robots.txt keeps search pages out of search engines (routes/robots.ts).
+  return pageMeta({
+    rootMatch: matches[0],
+    title: "Search",
+    description: `Search products at ${getShopNameFromRootMatch(matches[0])}.`,
+  });
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {
@@ -65,29 +65,6 @@ function SearchViewedTracker({
   }, [searchTerm, totalCount]);
 
   return null;
-}
-
-function BreadcrumbJsonLd({ origin }: { origin: string }) {
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "Home",
-        item: `${origin}/`,
-      },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: "Search",
-        item: `${origin}/search`,
-      },
-    ],
-  };
-
-  return <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>;
 }
 
 const registerSearchForm = createPredictiveSearchFormRegister();
@@ -287,7 +264,10 @@ export default function SearchRoute({ loaderData }: Route.ComponentProps) {
       ) : null}
       <main className="flex-1" id="main-content" tabIndex={-1}>
         <div className="max-w-page px-margin mx-auto w-full py-8 md:py-12">
-          <BreadcrumbJsonLd origin={loaderData.origin} />
+          <BreadcrumbJsonLd
+            origin={loaderData.origin}
+            trail={[{ name: "Search", path: "/search" }]}
+          />
           <SearchHeader term={loaderData.searchTerm} />
           {loaderData.performed ? <SearchResults loaderData={loaderData} /> : null}
         </div>

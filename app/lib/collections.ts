@@ -16,7 +16,7 @@ export const COLLECTIONS_PER_REQUEST = 50;
 const MAX_REQUESTS = 5;
 
 /** Shopify makes this collection ("Home page") for its own themes. It isn't one to shop. */
-const INTERNAL_COLLECTION_HANDLE = "frontpage";
+export const INTERNAL_COLLECTION_HANDLE = "frontpage";
 
 export const COLLECTIONS_QUERY = gql(
   `

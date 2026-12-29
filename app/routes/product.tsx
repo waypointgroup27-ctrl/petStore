@@ -20,6 +20,7 @@ import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate, useRouteLoaderData } from "react-router";
 
 import { CheckIcon, MinusIcon, PlusIcon } from "~/components/Icons";
+import { JsonLd } from "~/components/JsonLd";
 import { ListPosition } from "~/components/ListPosition";
 import { ProductCarousel } from "~/components/ProductCarousel";
 import { ProductCard, PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
@@ -38,6 +39,7 @@ import {
   isPlaceholderOption,
   isUnavailableLine,
 } from "~/lib/cart-line";
+import { metaDescription } from "~/lib/meta-description";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
@@ -46,10 +48,11 @@ import { ProductProvider, useProductForm } from "~/lib/product";
 import { productDescriptor, readableLabel, readProductCards } from "~/lib/product-card-data";
 import { clampQuantity, MAX_QUANTITY, MIN_QUANTITY, quantityFromText } from "~/lib/quantity";
 import { RECENTLY_VIEWED_ENDPOINT } from "~/lib/recently-viewed";
+import { absoluteUrl, pageMeta, productBrand } from "~/lib/seo";
 import { useIsStaging } from "~/lib/staging";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 import { summariseHtml } from "~/lib/summary";
 import type { loader as rootLoader } from "~/root";
 
@@ -232,25 +235,21 @@ function parseSpecifications(
     });
 }
 
-export function meta({ data, matches }: Route.MetaArgs) {
-  const shopName = getShopNameFromRootMatch(matches[0]);
+export function meta({ data, error, matches }: Route.MetaArgs) {
   const product = data?.product;
-  // The loader threw: the ErrorBoundary renders its own <title>.
-  if (!product) return [];
+  // On an error the ErrorBoundary renders its own <title>.
+  if (error || !product) return [];
   const descriptor = productDescriptor(product);
-  const description =
-    product.seo?.description || product.summary?.value || product.description || "";
-  return [
-    {
-      title:
-        product.seo?.title ||
-        formatPageTitle(descriptor ? `${product.title} – ${descriptor}` : product.title, shopName),
-    },
-    { name: "description", content: description.replace(/\s+/g, " ").slice(0, 160) },
-    ...(product.featuredImage
-      ? [{ property: "og:image", content: product.featuredImage.url }]
-      : []),
-  ];
+  return pageMeta({
+    rootMatch: matches[0],
+    path: `/products/${product.handle}`,
+    type: "product",
+    title: descriptor ? `${product.title} – ${descriptor}` : product.title,
+    seoTitle: product.seo?.title,
+    description:
+      data.description ?? `Shop ${product.title} at ${getShopNameFromRootMatch(matches[0])}.`,
+    image: product.featuredImage,
+  });
 }
 
 export async function loader({ context, params, request }: Route.LoaderArgs) {
@@ -275,6 +274,12 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
 
   return {
     product,
+    description: metaDescription({
+      seo: product.seo?.description,
+      text: product.summary?.value,
+      // Not `description`: Shopify's plain text runs a heading into the words after it.
+      html: product.descriptionHtml,
+    }),
     origin: new URL(request.url).origin,
     details: {
       summary: product.summary?.value?.trim() || summariseHtml(product.descriptionHtml, 30),
@@ -1302,18 +1307,21 @@ function ProductPageContent({
 
 function ProductJsonLd({ product, origin }: { product: ProductData; origin: string }) {
   const variant = product.selectedOrFirstAvailableVariant;
+  const url = absoluteUrl(origin, `/products/${product.handle}`);
+  const brand = productBrand(product.vendor);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.title,
-    description: product.description,
+    description: product.description || undefined,
+    brand: brand ? { "@type": "Brand", name: brand } : undefined,
     image: product.images.nodes.map((image) => image.url),
     sku: variant?.sku || undefined,
     category: readableLabel(product.productType) ?? undefined,
-    url: `${origin}/products/${product.handle}`,
+    url,
     offers: {
       "@type": "Offer",
-      url: `${origin}/products/${product.handle}`,
+      url,
       priceCurrency: product.priceRange.minVariantPrice.currencyCode,
       price: (variant?.price ?? product.priceRange.minVariantPrice).amount,
       availability: variant?.availableForSale
@@ -1321,7 +1329,7 @@ function ProductJsonLd({ product, origin }: { product: ProductData; origin: stri
         : "https://schema.org/OutOfStock",
     },
   };
-  return <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>;
+  return <JsonLd data={jsonLd} />;
 }
 
 const RECENTLY_VIEWED_KEY = "pawven:recently-viewed";
