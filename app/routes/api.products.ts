@@ -17,7 +17,12 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   const storefrontClient = context.get(storefrontClientContext);
   const { products, pageInfo } =
     source.kind === "search"
-      ? await loadSearchPage({ storefrontClient, request })
-      : await loadCollectionPage({ storefrontClient, handle: source.handle, request });
+      ? await loadSearchPage({ storefrontClient, request, loadMore: true })
+      : await loadCollectionPage({
+          storefrontClient,
+          handle: source.handle,
+          request,
+          loadMore: true,
+        });
   return { products, pageInfo };
 }

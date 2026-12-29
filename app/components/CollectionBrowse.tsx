@@ -21,7 +21,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useNavigation } from "react-router";
 
 import { loadedMoreMessage } from "~/lib/announcements";
 import { closeDialog, openDialogFallback } from "~/lib/cart-drawer";
@@ -1059,6 +1059,29 @@ export function useLoadMore(
   return { nodes, pageInfo, announcement, failure, isLoading, loadMore };
 }
 
+/**
+ * A listing's products. While a sort or filter loads new ones, the old ones stay readable (a fade
+ * would take their text below 4.5:1) and a line runs along the top: of the list, or of the window
+ * under the header when the list's top has scrolled away.
+ */
+export function Results({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  const navigation = useNavigation();
+  const isUpdating =
+    navigation.state === "loading" &&
+    navigation.location.pathname === location.pathname &&
+    navigation.location.search !== location.search;
+
+  return (
+    <div aria-busy={isUpdating}>
+      <div className="sticky top-18 z-10" aria-hidden="true">
+        {isUpdating ? <div className="loading-bar" /> : null}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export function LoadMore({
   basePath,
   pageInfo,
@@ -1108,7 +1131,7 @@ export function LoadMore({
             to={href}
             preventScrollReset
             aria-disabled={isLoading}
-            className={`button-outline rounded-button focus-visible:outline-accent inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97] ${isLoading ? "pointer-events-none opacity-50" : ""}`}
+            className={`button-outline rounded-button focus-visible:outline-accent inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97] ${isLoading ? "pointer-events-none" : ""}`}
             onClick={(event) => {
               event.preventDefault();
               if (!isLoading) onLoad(loadMoreEndpoint(basePath, nextSearch));

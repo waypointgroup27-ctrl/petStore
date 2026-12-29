@@ -1504,6 +1504,38 @@ async function loadingStates(productPath) {
     `${shown(cartLine)}; says (updating): ${words}`,
     Boolean(cartLine?.busy) && cartLine.opacity === 1 && words,
   );
+
+  // Ticking a filter part-way down the list: the line has to show in the window, not only at the
+  // top of the list. The desktop sidebar, because the phone's filter sheet covers the list.
+  holdMs = 0;
+  await page.setViewport({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/collections/all`, { waitUntil: "networkidle2" });
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await sleep(300);
+  holdMs = 3000;
+  await page.evaluate(() =>
+    [...document.querySelectorAll('main input[type="checkbox"]')]
+      .find((input) => input.checkVisibility())
+      ?.focus({ preventScroll: true }),
+  );
+  await press(page, "Space");
+  await sleep(600);
+  const products = await faintest('main [aria-busy="true"]');
+  const progress = await page.evaluate(() => {
+    const line = document.querySelector("main .loading-bar")?.getBoundingClientRect();
+    if (!line) return { shows: false, where: "none" };
+    const header = document.querySelector("header").getBoundingClientRect().bottom;
+    return {
+      shows: line.top >= header - 1 && line.top < window.innerHeight,
+      where: `${Math.round(line.top)}px down, header to ${Math.round(header)}px`,
+    };
+  });
+  record(
+    "Space",
+    "Products stay readable while a filter loads, and the line shows under the header",
+    `${shown(products)}; line: ${progress.where}`,
+    Boolean(products?.busy) && products.words > 1 && products.opacity === 1 && progress.shows,
+  );
   await page.close();
 }
 

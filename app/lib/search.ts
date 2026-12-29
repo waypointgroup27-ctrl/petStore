@@ -136,9 +136,12 @@ export type SearchPageData = SearchPageEmptyData | SearchPagePerformedData;
 export async function loadSearchPage({
   storefrontClient,
   request,
+  loadMore = false,
 }: {
   storefrontClient: CachedStorefrontClient;
   request: Request;
+  /** Only the products are wanted: leave out the slider's full range. */
+  loadMore?: boolean;
 }): Promise<SearchPageData> {
   const url = new URL(request.url);
   const searchTerm = (url.searchParams.get("q") ?? "").trim();
@@ -171,7 +174,7 @@ export async function loadSearchPage({
       browse.filters.length > 0 ? (browse.filters as StorefrontApiProductFilter[]) : undefined,
     sortKey,
     reverse: sortKey === "PRICE" ? browse.reverse || undefined : undefined,
-    ...unpricedVariables(browse.filters, after),
+    ...unpricedVariables(browse.filters, loadMore),
   };
 
   const { data, errors } = await storefrontClient.graphql(SEARCH_QUERY, {

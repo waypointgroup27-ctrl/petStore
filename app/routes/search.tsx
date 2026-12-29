@@ -5,7 +5,7 @@ import {
 } from "@shopify/hydrogen";
 import { CollectionProvider } from "@shopify/hydrogen/react";
 import { useEffect } from "react";
-import { Link, useLocation, useNavigate, useNavigation, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { CloseIcon, SearchIcon } from "~/components/Icons";
 import {
@@ -13,6 +13,7 @@ import {
   FacetForm,
   FilterDrawer,
   LoadMore,
+  Results,
   SEARCH_SORT_OPTIONS,
   Toolbar,
   useLoadMore,
@@ -171,12 +172,6 @@ function NoResults({ term }: { term: string }) {
 }
 
 function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
-  const location = useLocation();
-  const navigation = useNavigation();
-  const isUpdating =
-    navigation.state === "loading" &&
-    navigation.location?.pathname === location.pathname &&
-    navigation.location.search !== location.search;
   const countText = (count: number) => `${count} results found for “${loaderData.searchTerm}”`;
   const { nodes, pageInfo, announcement, failure, isLoading, loadMore } = useLoadMore(
     loaderData.products,
@@ -220,10 +215,7 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
             currencyCode={loaderData.currencyCode}
           />
           <h2 className="sr-only">Search results</h2>
-          <div
-            aria-busy={isUpdating}
-            className={`motion-safe:transition-opacity motion-safe:duration-150 ${isUpdating ? "opacity-60" : "opacity-100"}`}
-          >
+          <Results>
             {nodes.length > 0 ? (
               <ProductGrid products={nodes} />
             ) : (
@@ -234,7 +226,7 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
                 Try removing a filter to see more results for “{loaderData.searchTerm}”.
               </EmptyPanel>
             )}
-          </div>
+          </Results>
           <LoadMore
             basePath="/search"
             pageInfo={pageInfo}

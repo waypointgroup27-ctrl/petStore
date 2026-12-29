@@ -528,8 +528,6 @@ and delete its line here in that PR.
     skill says.
   - **Search page:** the heading counts only the loaded page ("9 results" of 12; `routes/search.tsx`).
   - **"Title: Default Title":** shown as an option on products with no options (`routes/product.tsx`, `CartDrawer.tsx`).
-  - **Loading states:** the product grids fade to 60% while a filter or sort loads, which takes their text to about 3.7:1
-    (`isUpdating` in `routes/collection.tsx` and `routes/search.tsx`). See docs/accessibility.md §5.6.
 - **§6 / docs/accessibility.md §5.11:** the phone category row on collection pages (`CategoryNav` in
   `routes/collection.tsx`) scrolls sideways with its scrollbar hidden and no previous or next buttons, by the
   owner's choice (phones swipe). A mouse user who gets the phone layout (a desktop zoomed in past 48rem) can reach
@@ -560,12 +558,9 @@ and delete its line here in that PR.
   skips `quantityAvailable` (`@include(if: false)`) and the "Only N left" message never shows. Asking for it anyway
   fails every product query and stops the page being cached. Grant the scope in admin, then remove the directive.
 - **Price slider:**
-  - Opened as a page of its own (Load more in a new tab, `?after=`), a price-filtered list scales the slider to the
-    filtered prices, because `unpricedVariables` (`lib/price-range.ts`) skips the full range for any later page. Skip it
-    only for the JSON route. No unit test covers `withFullPriceRange` where the loaders call it (`lib/collection.ts`,
-    `lib/search.ts`).
-  - The full range is asked for in the listing's own query, on every first page, so an error in that part alone would
-    answer 503 for the list.
+  - The full range is asked for in the listing's own query, on every page but Load more's, so an error in that part
+    alone would answer 503 for the list.
+  - No unit test covers `withFullPriceRange` where the loaders call it (`lib/collection.ts`, `lib/search.ts`).
 - **Search panel tiles:** the root loader waits for them (`loadSearchTiles` in `root.tsx`) with no time limit, so a slow
   answer on a cold cache holds up the page for content in a closed dialog. A failure is handled: the menu's tiles show.
 - **§8 security:**

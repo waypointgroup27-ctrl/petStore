@@ -45,14 +45,17 @@ test("the cheapest product's price is the bottom of the range: Shopify's filter 
   assert.deepEqual(filter && priceScale(filter), { ceiling: 183, topMin: 182, bottomMax: 5 });
 });
 
-test("the whole range is asked for on the first page, keeping the other filters", () => {
+test("the whole range is asked for on every page but Load more, keeping the other filters", () => {
   const stock = { available: true };
-  assert.deepEqual(unpricedVariables([]), { withPriceRange: true, filtersButPrice: undefined });
-  assert.deepEqual(unpricedVariables([stock, { price: { max: 50 } }]), {
+  assert.deepEqual(unpricedVariables([], false), {
+    withPriceRange: true,
+    filtersButPrice: undefined,
+  });
+  assert.deepEqual(unpricedVariables([stock, { price: { max: 50 } }], false), {
     withPriceRange: true,
     filtersButPrice: [stock],
   });
-  assert.equal(unpricedVariables([{ price: { max: 50 } }], "cursor").withPriceRange, false);
+  assert.equal(unpricedVariables([{ price: { max: 50 } }], true).withPriceRange, false);
 });
 
 test("without an unpriced listing, the filters are left as they are", () => {

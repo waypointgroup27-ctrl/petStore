@@ -211,13 +211,13 @@ export async function loadCollectionPage({
   storefrontClient,
   handle,
   request,
-  withFamily = false,
+  loadMore = false,
 }: {
   storefrontClient: CachedStorefrontClient;
   handle: string;
   request: Request;
-  /** Also load the menu family (category links and counts). Pages only, not Load more. */
-  withFamily?: boolean;
+  /** Only the products are wanted: leave out the menu family and the slider's full range. */
+  loadMore?: boolean;
 }) {
   const url = new URL(request.url);
   const settled = settlePriceParams(url.searchParams);
@@ -233,12 +233,12 @@ export async function loadCollectionPage({
       browse.filters.length > 0 ? (browse.filters as StorefrontApiProductFilter[]) : undefined,
     sortKey: browse.sortKey,
     reverse: browse.reverse || undefined,
-    ...unpricedVariables(browse.filters, after),
+    ...unpricedVariables(browse.filters, loadMore),
   };
 
   const [{ data, errors }, family] = await Promise.all([
     storefrontClient.graphql(COLLECTION_QUERY, { variables, cache: CATALOGUE_CACHE }),
-    withFamily ? loadCollectionFamily(storefrontClient, handle) : null,
+    loadMore ? null : loadCollectionFamily(storefrontClient, handle),
   ]);
 
   if (!data?.collection) throw missingRecordResponse("Collection", errors, { after });

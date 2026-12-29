@@ -1,14 +1,7 @@
 import { AnalyticsEvent, getSortByValue } from "@shopify/hydrogen";
 import { CollectionProvider } from "@shopify/hydrogen/react";
 import { useEffect } from "react";
-import {
-  Link,
-  useLocation,
-  useNavigate,
-  useNavigation,
-  useRouteLoaderData,
-  useSearchParams,
-} from "react-router";
+import { Link, useNavigate, useRouteLoaderData, useSearchParams } from "react-router";
 
 import {
   ActiveFilterChips,
@@ -16,6 +9,7 @@ import {
   FacetForm,
   FilterDrawer,
   LoadMore,
+  Results,
   Toolbar,
   useLoadMore,
 } from "~/components/CollectionBrowse";
@@ -61,7 +55,7 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   if (!handle) throw new Response("Not Found", { status: 404 });
 
   const storefrontClient = context.get(storefrontClientContext);
-  return loadCollectionPage({ storefrontClient, handle, request, withFamily: true });
+  return loadCollectionPage({ storefrontClient, handle, request });
 }
 
 type CollectionData = Route.ComponentProps["loaderData"]["collection"];
@@ -312,12 +306,6 @@ function countText(count: number, hasNextPage: boolean): string {
 }
 
 function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["loaderData"] }) {
-  const location = useLocation();
-  const navigation = useNavigation();
-  const isUpdating =
-    navigation.state === "loading" &&
-    navigation.location?.pathname === location.pathname &&
-    navigation.location.search !== location.search;
   const collectionPath = `/collections/${loaderData.collection.handle}`;
   const { nodes, pageInfo, announcement, failure, isLoading, loadMore } = useLoadMore(
     loaderData.products,
@@ -369,10 +357,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
           clearAllTo={collectionPath}
           currencyCode={loaderData.currencyCode}
         />
-        <div
-          aria-busy={isUpdating}
-          className={`motion-safe:transition-opacity motion-safe:duration-150 ${isUpdating ? "opacity-60" : "opacity-100"}`}
-        >
+        <Results>
           {nodes.length > 0 ? (
             <ProductGrid products={nodes} withSidebar={hasFilters} />
           ) : (
@@ -381,7 +366,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
               filtered={hasActiveFilters(loaderData.dataSearch)}
             />
           )}
-        </div>
+        </Results>
         <LoadMore
           basePath={collectionPath}
           pageInfo={pageInfo}

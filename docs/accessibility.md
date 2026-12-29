@@ -316,7 +316,8 @@ Users may set line height 1.5, paragraph spacing 2em, letter spacing 0.12em and 
 
 - **Text:** 4.5:1, or 3:1 for large text (1.4.3). Logos and brand names are exempt; decorative and disabled text too.
 - **Loading:** never fade text to show it's loading: at 60% opacity, body text drops to about 3.7:1. Say it in words
-  ("(updating)" in the cart, "Loading orders…"), or run `.loading-bar` (`app/app.css`) along the top of the list.
+  ("(updating)" in the cart, "Loading orders…"), or run `.loading-bar` (`app/app.css`) along the top of the list,
+  as the search suggestions and the product lists (`Results` in `CollectionBrowse.tsx`) do.
 - **Non-text (1.4.11):** 3:1 for the parts that identify a control and its state against adjacent colours. That covers input borders, checkbox and radio outlines, the selected swatch or pill, focus rings and the quantity stepper's border.
 - **The palette** meets these. The brand layer in `app/app.css` records its targets.
 
@@ -485,7 +486,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - a line's product link closes the drawer, and focus goes to the product page's heading;
   - a forced failure (the cart request answered with a 503 in the browser) keeps the drawer shut and focus on the button. It's shown in words under the button and announced from a region a screen reader can reach, and nothing says "added".
 - **Moving between pages:** after a product link, a header link, Back, a click, Try again on an error page and a category tile, focus is where 5.15 says and the page is announced once. Back keeps its place in the list and closes an open cart. If the cart was opened while the page loaded, focus stays in it.
-- **Loading:** with the answers held back, the search suggestions and a cart line keep their text at full strength, and a line or "(updating)" shows (5.6).
+- **Loading:** with the answers held back, the search suggestions, a cart line and a filtered product list keep their text at full strength, and a line or "(updating)" shows (5.6).
 - **The desktop menu:**
   - tabbing onto a top-level link with a panel shows the panel;
   - ArrowDown enters the panel, Down and Up move within a column, Right moves across, and ArrowLeft and ArrowRight move between top-level links;

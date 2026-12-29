@@ -65,12 +65,13 @@ export function settlePriceParams(params: URLSearchParams): URLSearchParams | nu
 
 /**
  * The query variables for the listing without its price limits, which gives the slider its scale.
- * Not asked for with a later page (`after`): Load more keeps the filters already on screen.
+ * Not asked for by Load more (`loadMore`), which keeps the filters already on screen. A later page
+ * opened on its own (`?after=`) does ask: it draws its own slider.
  */
-export function unpricedVariables(filters: readonly ProductFilter[], after?: string) {
+export function unpricedVariables(filters: readonly ProductFilter[], loadMore: boolean) {
   const others = filters.filter((filter) => filter.price == null);
   return {
-    withPriceRange: !after,
+    withPriceRange: !loadMore,
     filtersButPrice: others.length > 0 ? (others as StorefrontApiProductFilter[]) : undefined,
   };
 }
