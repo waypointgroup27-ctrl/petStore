@@ -449,13 +449,15 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 - **Parts of the layout that start closed** (the search panel, the quick add sheet) load once the page is idle:
   `lazyPart` and `<WhenIdle>` (`components/WhenIdle.tsx`). Whatever opens one must still work before it arrives, or if
   it never does, so make that control a link to a page that does the same job.
+- **Our own code that every page needs** is built into one `layout` file (`vite.config.ts`). Left alone, the build made ten
+  small ones, which compressed worse. A module joins it by being imported from `root.tsx`, directly or not.
 - **Fonts:**
   - Two families: DM Sans (headings) and Figtree (body), through `@fontsource-variable`, set as `--font-heading` /
     `--font-body` in the brand layer. Don't add a family without removing one.
   - No third-party font hosts.
 - **Budgets** (gzip; the build prints sizes, so compare before and after when you add a dependency):
-  - JS shared by all pages: 155 KB or less (now about 148).
-  - JS per storefront page: 170 KB or less (now up to 167).
+  - JS shared by all pages: 155 KB or less (now about 144).
+  - JS per storefront page: 170 KB or less (now up to 163).
   - Render-blocking CSS: 25 KB or less (now about 21).
   - Server bundle: 2 MB raw or less (now 1.5).
 - **Core Web Vitals (p75):** LCP 2.5 s or less, CLS 0.1 or less, INP 200 ms or less.
