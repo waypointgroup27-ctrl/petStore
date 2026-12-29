@@ -20,6 +20,7 @@ npm run dev          # http://localhost:5173 (the real shop needs a .env: see "R
 npm run check        # everything CI runs: formatting, lint, route types, tsc, tests, build, GraphQL validation
 npm run format       # format every file with Prettier
 npm run a11y         # automated accessibility check (needs `npm run dev` running)
+npm run flows        # filter, Load more and checkout hand-off in a browser (needs `npm run dev` running)
 ```
 
 > On Windows, `npm run typecheck`'s final GraphQL step (`hydrogen gql check`) fails with "fetch failed": gql.tada treats the `C:\` schema path as a URL. It runs fine on Linux/macOS and in CI.
