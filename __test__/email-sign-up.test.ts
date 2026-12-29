@@ -7,18 +7,17 @@ import test, { afterEach, beforeEach, mock } from "node:test";
 
 import type { CustomerAccountDocument } from "@shopify/hydrogen/customer-account";
 
+import type {
+  EMAIL_SIGN_UP_MUTATION,
+  EMAIL_SIGN_UP_QUERY,
+  EMAIL_STOP_MUTATION,
+} from "../app/lib/email-sign-up.server.ts";
 import "./helpers/app-modules.ts";
 
 // Dynamic imports: static imports are linked before the helper's hook is registered.
 const { emailProblem, emailProblemMessage, parseEmailChange, signUpState } =
   await import("../app/lib/email-sign-up.ts");
-const {
-  EMAIL_SIGN_UP_MUTATION,
-  EMAIL_SIGN_UP_QUERY,
-  EMAIL_STOP_MUTATION,
-  changeEmailSignUp,
-  loadEmailSignUp,
-} = await import("../app/lib/email-sign-up.server.ts");
+const { changeEmailSignUp, loadEmailSignUp } = await import("../app/lib/email-sign-up.server.ts");
 
 type ResultOf<Doc> =
   Doc extends CustomerAccountDocument<infer Result, never, string> ? Result : never;
