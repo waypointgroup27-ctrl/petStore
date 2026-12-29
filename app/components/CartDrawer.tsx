@@ -1,4 +1,3 @@
-import { ShopPayButton } from "@shopify/hydrogen/react";
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react";
 import { Link } from "react-router";
 
@@ -28,6 +27,7 @@ import { CloseIcon, MinusIcon, PlusIcon, TrashIcon } from "./Icons";
 import { publishCartViewed } from "./AnalyticsTrackers";
 import { LiveAnnouncer } from "./LiveAnnouncer";
 import { CheckoutTurnedOff } from "./StagingNotices";
+import { lazyPart, WhenIdle } from "./WhenIdle";
 
 /**
  * The cart's errors and warnings, in one alert. Used in the drawer and on `/cart`. Dismiss hides
@@ -335,6 +335,8 @@ function CartLines() {
   );
 }
 
+const ShopPayButton = lazyPart(() => import("./ShopPay").then((module) => module.ShopPayButton));
+
 function CartFooter() {
   const cart = useCart((state) => state.data);
   const pending = useCart((state) => state.pending);
@@ -369,7 +371,10 @@ function CartFooter() {
         ) : cart.checkoutUrl ? (
           // Side by side on phones, where one full-width button above the other looked heavy.
           <div className="grid grid-cols-2 items-center gap-2 md:grid-cols-1 md:gap-3">
-            <ShopPayButton width="100%" borderRadius="2px" />
+            {/* The box keeps the button's place until its code arrives. */}
+            <WhenIdle fallback={<div className="min-h-11" />}>
+              <ShopPayButton width="100%" borderRadius="2px" />
+            </WhenIdle>
             <a
               href={cart.checkoutUrl}
               className="rounded-button button-primary focus-visible:outline-accent inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"

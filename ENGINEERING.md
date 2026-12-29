@@ -462,13 +462,18 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   - Defer below-the-fold data such as recommendations.
   - Mark a fragment in a component file `/* @__PURE__ */ gql(...)`. Only loaders use its text, and without the
     annotation the browser bundle keeps it.
+- **Parts of the layout that start closed** (the search panel, the quick add sheet) load once the page is idle:
+  `lazyPart` and `<WhenIdle>` (`components/WhenIdle.tsx`). Whatever opens one must still work before it arrives, or if
+  it never does, so make that control a link to a page that does the same job.
+- **Our own code that every page needs** is built into one `layout` file (`vite.config.ts`). Left alone, the build made ten
+  small ones, which compressed worse. A module joins it by being imported from `root.tsx`, directly or not.
 - **Fonts:**
   - Two families: DM Sans (headings) and Figtree (body), through `@fontsource-variable`, set as `--font-heading` /
     `--font-body` in the brand layer. Don't add a family without removing one.
   - No third-party font hosts.
 - **Budgets** (gzip; the build prints sizes, so compare before and after when you add a dependency):
-  - JS shared by all pages: 155 KB or less (now about 159, over budget: see §12).
-  - JS per storefront page: 170 KB or less (now up to 179, over budget: see §12).
+  - JS shared by all pages: 155 KB or less (now about 145).
+  - JS per storefront page: 170 KB or less (now up to 166).
   - Render-blocking CSS: 25 KB or less (now about 21).
   - Server bundle: 2 MB raw or less (now 1.5).
 - **Core Web Vitals (p75):** LCP 2.5 s or less, CLS 0.1 or less, INP 200 ms or less.
@@ -562,9 +567,6 @@ and delete its line here in that PR.
 - **§6 large text (house rule, docs/accessibility.md §2.4):**
   - The header's cart badge at "99+" with a 24px default font, at 390px: the page is 394px wide, and the badge
     covers most of the bag icon.
-- **§9 budgets:** shared JS measures about 159 KB (KiB, gzip), 4 over budget; it was 155.5 before the quick add sheet
-  joined the layout. The product, collection and search pages are 177 to 179, against 170. Loading the quick add sheet
-  only when it's first opened would win back most of the difference.
 - **§1 content in code:** the homepage's "Shop by pet" photos are CC0 stand-ins in `app/assets` (`lib/placeholder-photos.ts`),
   at the owner's request. When the shop has its own dog and cat photos, set them as the homepage entry's panel 1 and panel 2
   images, pass those panels to `PetTiles`, use them in the search panel (`SearchDrawer.tsx`) and on the Dogs and Cats cards
