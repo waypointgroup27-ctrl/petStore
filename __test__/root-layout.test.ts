@@ -42,6 +42,7 @@ const MOCK_SHOP_LAYOUT: RootLayoutQueryResult = {
   mainMenu: null,
   footerShopMenu: null,
   footerHelpMenu: null,
+  newArrivals: null,
 };
 
 const THROTTLED = { data: null, errors: [{ message: "Throttled" }], headers: new Headers() };
@@ -64,7 +65,15 @@ test("root layout exposes the Storefront API localization currency", async () =>
   const layout = await loadRootLayout(client);
 
   assert.equal(layout.currency, "CAD");
-  assert.deepEqual(options.get(ROOT_LAYOUT_QUERY), { cache: SHOP_CACHE });
+  assert.deepEqual(options.get(ROOT_LAYOUT_QUERY), {
+    variables: {
+      mainMenu: "pawven-main-menu",
+      footerShopMenu: "pawven-footer-shop",
+      footerHelpMenu: "pawven-footer-help",
+      newArrivals: "new-trending",
+    },
+    cache: SHOP_CACHE,
+  });
 });
 
 test("menus drop links to policies that aren't published, and get them back once they are", async () => {
@@ -75,8 +84,13 @@ test("menus drop links to policies that aren't published, and get them back once
       shop: { ...MOCK_SHOP_LAYOUT.shop, refundPolicy },
       footerHelpMenu: {
         items: [
-          { id: "1", title: "Contact", url: "https://mock.shop/pages/contact" },
-          { id: "2", title: "Returns", url: "https://mock.shop/policies/refund-policy" },
+          { id: "1", title: "Contact", url: "https://mock.shop/pages/contact", resource: null },
+          {
+            id: "2",
+            title: "Returns",
+            url: "https://mock.shop/policies/refund-policy",
+            resource: null,
+          },
         ],
       },
     },
@@ -96,6 +110,27 @@ test("menus drop links to policies that aren't published, and get them back once
     published.menus.footerHelp.map((item) => item.title),
     ["Contact", "Returns"],
   );
+});
+
+test("New Arrivals is marked empty until its collection has a product", async () => {
+  const layoutWith = async (newArrivals: RootLayoutQueryResult["newArrivals"]) => {
+    const mainMenu = {
+      items: [{ id: "1", title: "About", url: "/pages/about", resource: null, items: [] }],
+    };
+    const data = { ...MOCK_SHOP_LAYOUT, mainMenu, newArrivals };
+    const { menus } = await loadRootLayout(fakeClient({ data, headers: new Headers() }).client);
+    return menus.main.map(({ title, empty }) => [title, empty ?? false]);
+  };
+
+  const stocked = { products: { nodes: [{ id: "gid://shopify/Product/1" }] } };
+  assert.deepEqual(await layoutWith(stocked), [
+    ["New Arrivals", false],
+    ["About", false],
+  ]);
+  const empty = { products: { nodes: [] } };
+  for (const missing of [empty, null]) {
+    assert.deepEqual((await layoutWith(missing))[0], ["New Arrivals", true]);
+  }
 });
 
 test("a failed layout query still fails the request", async (t) => {

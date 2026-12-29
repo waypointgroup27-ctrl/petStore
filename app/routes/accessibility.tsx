@@ -117,10 +117,6 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
             choose a filter. Removing a filter can lose your place on the page.
           </li>
           <li>
-            <strong>Search results.</strong> The number of results at the top can be lower than the
-            real total. The right total is at the end of the list.
-          </li>
-          <li>
             <strong>Photo descriptions.</strong> Some product photos have no description of their
             own. Screen readers hear the product name instead.
           </li>

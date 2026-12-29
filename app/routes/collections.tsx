@@ -23,7 +23,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   return loadCollectionsPage({ storefrontClient, request });
 }
 
-type CollectionNode = Route.ComponentProps["loaderData"]["collections"]["nodes"][number];
+type CollectionNode = Route.ComponentProps["loaderData"]["collections"][number];
 
 function BreadcrumbJsonLd({ origin }: { origin: string }) {
   const jsonLd = {
@@ -93,7 +93,7 @@ export default function CollectionsRoute({ loaderData }: Route.ComponentProps) {
         <div className="mb-8">
           <h1 className="type-display text-on-surface">Collections</h1>
         </div>
-        <CollectionsGrid collections={loaderData.collections.nodes} />
+        <CollectionsGrid collections={loaderData.collections} />
       </div>
     </main>
   );

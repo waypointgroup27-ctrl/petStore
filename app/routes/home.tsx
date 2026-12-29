@@ -6,6 +6,7 @@ import { ProductCarousel } from "~/components/ProductCarousel";
 import { PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
 import { TrustBar } from "~/components/TrustBar";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
+import { missingRecordResponse } from "~/lib/missing-record";
 import { CAT_PHOTO, DOG_PHOTO } from "~/lib/placeholder-photos";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
@@ -140,8 +141,11 @@ export async function loader({ context }: Route.LoaderArgs) {
   const storefrontClient = context.get(storefrontClientContext);
   // The metaobject is merchant content, but the query also returns product cards, so it takes
   // the catalogue cache that keeps price and stock fresh. Admin edits show within seconds.
-  const { data } = await storefrontClient.graphql(HOME_QUERY, { cache: CATALOGUE_CACHE });
+  const { data, errors } = await storefrontClient.graphql(HOME_QUERY, { cache: CATALOGUE_CACHE });
   const home = data?.home;
+  // No entry in admin is fine: the fallback headline below shows. A failed query isn't: without
+  // this, an outage looks like a shop with nothing in it.
+  if (!home && errors?.length) throw missingRecordResponse("Homepage", errors);
 
   const dogs: Panel = {
     image: mediaImage(home?.panel1Image),
