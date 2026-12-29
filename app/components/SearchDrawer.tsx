@@ -11,7 +11,7 @@ import {
   usePredictiveSearchActions,
   usePredictiveSearchForm,
 } from "@shopify/hydrogen/react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useNavigate, useRouteLoaderData } from "react-router";
 
 import { SEARCH_DRAWER_ID, closeSearchDrawer } from "~/lib/cart-drawer";
@@ -44,21 +44,29 @@ function SearchDialog() {
   const navigate = useNavigate();
   const { clear } = usePredictiveSearchActions();
   const { formProps, register } = usePredictiveSearchForm();
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Chrome focuses the first field when a dialog opens. WebKit sometimes focuses the dialog itself
+  // (seen with VoiceOver), and typing then goes nowhere. So put focus in the field. A native
+  // listener, because React doesn't attach onToggle to a dialog rendered on the server.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const onToggle = () => {
+      if (dialog?.open && document.activeElement === dialog) inputRef.current?.focus();
+    };
+    dialog?.addEventListener("toggle", onToggle);
+    return () => dialog?.removeEventListener("toggle", onToggle);
+  }, []);
 
   return (
     <dialog
+      ref={dialogRef}
       id={SEARCH_DRAWER_ID}
       className="drawer-right drawer-search bg-surface text-on-surface"
       aria-labelledby={TITLE_ID}
       data-testid="search-drawer"
       {...lightDismiss}
-      onToggle={(event) => {
-        // Chrome focuses the first field when a dialog opens. WebKit sometimes focuses the dialog
-        // itself (seen with VoiceOver), and typing then goes nowhere. So put focus in the field.
-        const dialog = event.currentTarget;
-        if (dialog.open && document.activeElement === dialog) inputRef.current?.focus();
-      }}
       onClose={() => {
         // Assigning through the element keeps React's input value tracker in
         // sync. form.reset() bypasses it, so a later paste of the same term
@@ -240,6 +248,10 @@ function SearchSuggestions() {
           },
         })}
       </p>
+      {/* Over the top edge of the results, so nothing moves as the shopper types. */}
+      <div className="relative shrink-0" aria-hidden="true">
+        {status === "loading" ? <div className="loading-bar" /> : null}
+      </div>
       <div
         id={RESULTS_ID}
         className="grid min-h-0 flex-1 content-start gap-7 overflow-y-auto px-4 pt-5 pb-6"
@@ -284,7 +296,8 @@ function SuggestionsBody({ status, result }: SuggestionsBodyProps) {
       if (found === 0) {
         return <p className="text-on-surface-secondary text-sm">Searching…</p>;
       }
-      return <SuggestionGroups items={items} term={result.term} stale />;
+      // The last term's suggestions stay up, at full strength, until the new ones arrive.
+      return <SuggestionGroups items={items} term={result.term} />;
     case "success":
       if (found === 0) {
         return (
@@ -308,16 +321,15 @@ type SuggestionGroupsProps = {
     products: readonly PredictiveSearchProductItem[];
   };
   term: string;
-  stale?: boolean;
 };
 
 /**
  * Search suggestions, then collections, then products, each under its own heading. Stacked in the
  * side drawer; side by side in the full-width desktop panel, so it stays short.
  */
-function SuggestionGroups({ items, term, stale = false }: SuggestionGroupsProps) {
+function SuggestionGroups({ items, term }: SuggestionGroupsProps) {
   return (
-    <div className={`grid items-start gap-7 xl:grid-cols-3 xl:gap-12 ${stale ? "opacity-60" : ""}`}>
+    <div className="grid items-start gap-7 xl:grid-cols-3 xl:gap-12">
       {items.queries.length > 0 ? (
         <section aria-labelledby="search-drawer-queries">
           <h3 id="search-drawer-queries" className={SECTION_HEADING}>

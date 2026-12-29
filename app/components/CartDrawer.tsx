@@ -201,7 +201,7 @@ export function CartLineItem({
   return (
     <li
       // Wraps the details under the photo when there's no room beside it (a large default font).
-      className={`flex flex-wrap gap-3 py-4 transition-opacity ${pending ? "opacity-60" : ""}`}
+      className="flex flex-wrap gap-3 py-4"
       data-testid="cart-line"
       {...(pending ? { "aria-busy": "true" } : {})}
     >
@@ -223,6 +223,7 @@ export function CartLineItem({
             <Link
               to={`/products/${product.handle}`}
               className="text-on-surface inline-flex min-h-11 items-center no-underline"
+              onClick={() => closeCartDrawer()}
             >
               {product.title ?? merchandise?.title ?? "Product"}
             </Link>
@@ -242,8 +243,10 @@ export function CartLineItem({
           // Shopify keeps a line it can't sell at quantity 0. Say so, rather than show £0.00.
           <p className="text-on-surface mt-2 text-sm font-medium">Unavailable</p>
         ) : (
-          <p className={`text-on-surface mt-2 text-sm ${pending ? "opacity-50" : ""}`}>
+          <p className="text-on-surface mt-2 text-sm">
             {formatPrice(line.cost.totalAmount)}
+            {/* In words, as on the total below: fading the line would make it hard to read. */}
+            {pending ? <span aria-hidden="true"> (updating)</span> : null}
           </p>
         )}
         <form
@@ -264,7 +267,7 @@ export function CartLineItem({
               </button>
               <input
                 {...register("quantity", { value: line.quantity, interactive: true })}
-                className={`number-reset text-on-surface h-12 w-12 rounded-none border-0 bg-transparent p-0 text-center text-base ${pending ? "opacity-50" : ""}`}
+                className="number-reset text-on-surface h-12 w-12 rounded-none border-0 bg-transparent p-0 text-center text-base"
                 aria-label={`Quantity for ${lineName}`}
                 aria-describedby={lineError?.userErrors.length ? errorId : undefined}
                 aria-invalid={lineError?.userErrors.length ? true : undefined}

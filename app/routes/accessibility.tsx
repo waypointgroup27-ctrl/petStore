@@ -105,27 +105,25 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
         <h3>Keyboards and screen readers</h3>
         <ul>
           <li>
-            <strong>Moving between pages.</strong> When you follow a link, screen readers may not
-            say that the page has changed, and your place on the page can be lost.
-          </li>
-          <li>
-            <strong>Product links in the cart panel.</strong> The page changes, but the panel stays
-            open on top of it. Press Escape to close it.
-          </li>
-          <li>
-            <strong>Filters.</strong> On phones, the new number of products isn’t announced when you
-            choose a filter. Removing a filter can lose your place on the page.
-          </li>
-          <li>
             <strong>Photo descriptions.</strong> Some product photos have no description of their
             own. Screen readers hear the product name instead.
+          </li>
+          <li>
+            <strong>Keeping your place.</strong> When you go back to a long list, Tab can start
+            again near the top of the page. On the last page of your orders, a screen reader can
+            lose your place.
+          </li>
+          <li>
+            <strong>Newsletter form.</strong> With JavaScript turned off, it clears an email address
+            that has a mistake, so you have to type it again.
           </li>
         </ul>
         <h3>Seeing and tapping</h3>
         <ul>
           <li>
             <strong>Swiping on phones.</strong> Rows of products, the row of category tiles and the
-            photos in quick add have no previous or next buttons.
+            photos in quick add have no previous or next buttons. It’s the same on a computer if you
+            zoom in a long way.
           </li>
           <li>
             <strong>Labels.</strong> The box in the search panel and the quantity boxes have no
@@ -134,6 +132,10 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
           <li>
             <strong>Very large text.</strong> At very large text sizes, the cart count can cover its
             icon.
+          </li>
+          <li>
+            <strong>Add to cart on a computer.</strong> When a product has a lot of details, you may
+            have to scroll past its photos to reach the button.
           </li>
         </ul>
         <h3>Product details and other companies</h3>
@@ -224,7 +226,7 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
     heading: "About this statement",
     content: (
       <p>
-        Prepared on 23 December 2026 and updated on 28 December 2026. We’ll review it at least every
+        Prepared on 23 December 2026 and updated on 29 December 2026. We’ll review it at least every
         12 months, and when we make major changes to the site.
       </p>
     ),

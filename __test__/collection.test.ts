@@ -83,12 +83,13 @@ const dogsMenu = menu([
   },
 ]);
 
-/** Answers the listing, and the menu too when given one (or an error to throw for it). */
-function fakeClient(listing: Result, family?: FamilyResult | Error) {
+/** Answers the listing and the menu (or throws, when given an error for it). */
+function fakeClient(listing: Result, family: FamilyResult | Error = menu([])) {
   const calls: Options[] = [];
+  let menuCalls = 0;
   const graphql = async (query: unknown, options: Options) => {
     if (query === COLLECTION_FAMILY_QUERY) {
-      assert.ok(family, "asked for the menu");
+      menuCalls += 1;
       if (family instanceof Error) throw family;
       return family;
     }
@@ -97,13 +98,17 @@ function fakeClient(listing: Result, family?: FamilyResult | Error) {
     return listing;
   };
   // The real `graphql` is generic over the document it's given; this fake answers two.
-  return { client: { graphql: graphql as CachedStorefrontClient["graphql"] }, calls };
+  return {
+    client: { graphql: graphql as CachedStorefrontClient["graphql"] },
+    calls,
+    menuCalls: () => menuCalls,
+  };
 }
 
 const load = (
   client: Pick<CachedStorefrontClient, "graphql">,
   query = "",
-  options: { withFamily?: boolean } = {},
+  options: { loadMore?: boolean } = {},
 ) =>
   loadCollectionPage({
     storefrontClient: client,
@@ -128,7 +133,7 @@ test("asks for the page, sort, filters and cursor in the URL", async () => {
         sortKey: "PRICE",
         reverse: true,
         filters: [{ available: true }],
-        priced: false,
+        withPriceRange: true,
         filtersButPrice: [{ available: true }],
       },
       {
@@ -138,7 +143,7 @@ test("asks for the page, sort, filters and cursor in the URL", async () => {
         sortKey: undefined,
         reverse: undefined,
         filters: undefined,
-        priced: false,
+        withPriceRange: true,
         filtersButPrice: undefined,
       },
     ],
@@ -153,20 +158,24 @@ test("a price filter keeps the slider's full range, and sends the browser nothin
       nodes: [],
       pageInfo: { hasNextPage: false, endCursor: null },
     },
-    unpriced: { filters: [{ type: "PRICE_RANGE", values: [{ input: price(0, 153) }] }] },
+    unpriced: {
+      filters: [{ type: "PRICE_RANGE", values: [{ input: price(0, 153) }] }],
+      nodes: [{ priceRange: { minVariantPrice: { amount: "4.5" } } }],
+    },
   });
   const { client, calls } = fakeClient(listing);
 
-  const page = await load(client, "?filter.v.price.gte=20&filter.v.price.lte=50");
+  // Regression: opened as a page of its own, a later page scaled the slider to the prices picked.
+  const page = await load(client, "?filter.v.price.gte=20&filter.v.price.lte=50&after=abc");
 
-  assert.equal(calls[0]?.variables.priced, true);
+  assert.equal(calls[0]?.variables.withPriceRange, true);
   assert.equal(calls[0]?.variables.filtersButPrice, undefined);
-  assert.equal(page.availableFilters[0]?.values[0]?.input, price(0, 153));
+  assert.equal(page.availableFilters[0]?.values[0]?.input, price(4.5, 153));
   assert.equal("unpriced" in page.collection, false);
 });
 
-test("a page gets its menu family with counts; Load more doesn't ask for it", async () => {
-  const page = await load(fakeClient(answer(), dogsMenu).client, "", { withFamily: true });
+test("a page gets its menu family with counts", async () => {
+  const page = await load(fakeClient(answer(), dogsMenu).client);
   assert.deepEqual(page.family, {
     parentHandle: "dogs",
     parent: { handle: "dogs", title: "Dogs", productCount: 23, image: null },
@@ -181,13 +190,20 @@ test("a page gets its menu family with counts; Load more doesn't ask for it", as
       },
     ],
   });
+});
 
-  assert.equal((await load(fakeClient(answer()).client)).family, null);
+test("Load more asks for neither the menu family nor the slider's full range", async () => {
+  const { client, calls, menuCalls } = fakeClient(answer(), dogsMenu);
+  const page = await load(client, "?after=abc", { loadMore: true });
+
+  assert.equal(calls[0]?.variables.withPriceRange, false);
+  assert.equal(menuCalls(), 0);
+  assert.equal(page.family, null);
 });
 
 test("a failed menu leaves the products showing", async () => {
   const { client } = fakeClient(answer(), new Error("Throttled"));
-  const page = await load(client, "", { withFamily: true });
+  const page = await load(client);
   assert.equal(page.collection.title, "Dogs");
   assert.equal(page.family, null);
 });

@@ -58,10 +58,15 @@ function fakeClient(result: Result) {
   return { client: { graphql: graphql as CachedStorefrontClient["graphql"] }, calls };
 }
 
-const search = (client: Pick<CachedStorefrontClient, "graphql">, query: string) =>
+const search = (
+  client: Pick<CachedStorefrontClient, "graphql">,
+  query: string,
+  options: { loadMore?: boolean } = {},
+) =>
   loadSearchPage({
     storefrontClient: client,
     request: new Request(`https://shop.example/search${query}`),
+    ...options,
   });
 
 test("the count is every match, with the right plural", () => {
@@ -132,14 +137,23 @@ test("a price filter keeps the slider's full range", async () => {
           },
         ],
       },
-      { productFilters: [{ type: "PRICE_RANGE", values: [{ input: price(0, 153) }] }] },
+      {
+        productFilters: [{ type: "PRICE_RANGE", values: [{ input: price(0, 153) }] }],
+        nodes: [{ __typename: "Product", priceRange: { minVariantPrice: { amount: "4.5" } } }],
+      },
     ),
   );
 
-  const page = await search(client, "?q=dog&filter.v.price.gte=20&filter.v.price.lte=50");
+  // A later page opened on its own draws its own slider, so it needs the full range too.
+  const url = "?q=dog&filter.v.price.gte=20&filter.v.price.lte=50&after=abc";
+  const page = await search(client, url);
+  await search(client, url, { loadMore: true });
 
-  assert.equal(calls[0]?.variables.priced, true);
-  assert.equal(page.availableFilters[0]?.values[0]?.input, price(0, 153));
+  assert.deepEqual(
+    calls.map(({ variables }) => variables.withPriceRange),
+    [true, false],
+  );
+  assert.equal(page.availableFilters[0]?.values[0]?.input, price(4.5, 153));
 });
 
 test("a failed search is a 503, a broken cursor a 404, and neither logs what was typed", async (t) => {

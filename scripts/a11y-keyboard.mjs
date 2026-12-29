@@ -9,10 +9,12 @@
 //   variant options, the newsletter form), Escape returns it to the opener, and focus never
 //   leaves an open modal dialog
 // - busy buttons use aria-disabled, never disabled, so focus stays on them
+// - moving between pages: the new page's heading takes focus, or its title is announced, once
 // - announcements: cart changes are spoken from the live region inside the open cart dialog,
 //   after focus has moved there; nothing is written to a region the dialog has made inert
 // - failures are shown in words on screen and announced (forced in the browser: the cart and
 //   newsletter requests are answered by this script, so no sign-up ever reaches the server)
+// - loading: text keeps its full strength, and a line or words show that something is loading
 // - axe finds nothing serious inside each open dialog
 // - forced colours: every tab stop on the home page keeps a solid outline of 2px or more
 // - reduced motion: the drawers open without a transition
@@ -449,6 +451,22 @@ async function searchDrawer() {
     "Closes; focus returns to the Search link",
     (f) => f.name === "Search" && !f.dialog,
   );
+  // WebKit sometimes focuses the dialog itself as it opens, where typing is lost. Do the same here.
+  await page.evaluate(() => {
+    document.activeElement.click();
+    const dialog = document.getElementById("search-drawer");
+    dialog.tabIndex = -1;
+    dialog.focus();
+    dialog.removeAttribute("tabindex");
+  });
+  await sleep(300);
+  const field = await page.evaluate(() => document.activeElement?.id);
+  record(
+    "(focus slips)",
+    "Focus that lands on the dialog itself as it opens goes to the search field",
+    `focus on #${field}`,
+    field === "search-drawer-query",
+  );
   await page.close();
 }
 
@@ -573,24 +591,229 @@ async function priceSlider() {
     );
   }
 
+  // What the slider shows and says, the boxes, the chip and the products always agree. Each of
+  // these used to show one range and apply another, or apply one that finds nothing.
+  const agree = () =>
+    page.evaluate(() => {
+      const values = (type) => [...document.querySelectorAll(`aside input[type="${type}"]`)];
+      const url = new URLSearchParams(location.search);
+      return {
+        boxes: values("number").map((input) => input.value),
+        says: values("range").map((input) => input.getAttribute("aria-valuetext")),
+        url: ["gte", "lte"].map((end) => url.get(`filter.v.price.${end}`) ?? ""),
+        chip: document.querySelector('[aria-label="Active filters"] a')?.textContent ?? "",
+        products: document.querySelectorAll("#product-grid > li").length,
+      };
+    });
+  const openAt = (query) =>
+    page.goto(`${BASE}/collections/all?${query}`, { waitUntil: "networkidle2" });
+  const focusField = (type, index) =>
+    page.evaluate(
+      (t, i) => document.querySelectorAll(`aside input[type="${t}"]`)[i]?.focus(),
+      type,
+      index,
+    );
+  /** Waits for the edit to be sent and the products to load. */
+  const applied = async () => {
+    await sleep(600);
+    await page.waitForNetworkIdle({ idleTime: 500, timeout: 15_000 }).catch(() => {});
+    return agree();
+  };
+
+  await openAt("filter.v.price.gte=80&filter.v.price.lte=20");
+  const shared = await agree();
+  record(
+    "(link)",
+    "A link with £80 as the minimum and £20 as the maximum shows £20 to £80 everywhere",
+    JSON.stringify(shared),
+    shared.boxes.join() === "20,80" &&
+      shared.says.join() === "£20,£80" &&
+      shared.url.join() === "20,80" &&
+      /£20.*£80/.test(shared.chip) &&
+      shared.products > 0,
+  );
+
+  await openAt("filter.v.price.lte=20");
+  await focusField("number", 0);
+  await page.keyboard.type("80", { delay: 80 });
+  const typing = await applied();
+  record(
+    "type “80”",
+    "In Min, with £20 in Max: £20 to £80 is applied, and the boxes aren't changed while in use",
+    JSON.stringify(typing),
+    typing.boxes.join() === "80,20" &&
+      typing.says.join() === "£20,£80" &&
+      typing.url.join() === "20,80",
+  );
+  await press(page, "Tab");
+  const between = await agree();
+  await press(page, "Tab");
+  const tidied = await agree();
+  record(
+    "Tab ×2",
+    "The boxes swap once focus has left both of them",
+    `${between.boxes} → ${tidied.boxes}`,
+    between.boxes.join() === "80,20" && tidied.boxes.join() === "20,80",
+  );
+
+  await openAt("filter.v.price.gte=5000");
+  const dear = await agree();
+  record(
+    "(link)",
+    "A minimum above the dearest price is announced as it is, not as the end of the slider",
+    JSON.stringify(dear),
+    dear.boxes[0] === "5000" && dear.says[0] === "£5000" && dear.products === 0,
+  );
+
+  await openAt("filter.v.price.gte=20.50");
+  await focusField("range", 0);
+  await press(page, "ArrowRight");
+  const step = await applied();
+  record(
+    "ArrowRight",
+    "From £20.50, the next stop is £21",
+    JSON.stringify(step),
+    step.boxes[0] === "21" && step.url[0] === "21",
+  );
+
+  await openAt("");
+  await focusField("range", 1);
+  await press(page, "Home");
+  const cheapest = await applied();
+  record(
+    "Home",
+    "On the maximum: it stops at the cheapest price, which still finds a product",
+    JSON.stringify(cheapest),
+    Number(cheapest.boxes[1]) > 0 && cheapest.boxes[1] === cheapest.url[1] && cheapest.products > 0,
+  );
+
   // Regression: a search filtered down to nothing took the filters away, and focus with them.
-  await page.goto(`${BASE}/search?q=bed&filter.v.price.lte=2`, { waitUntil: "networkidle2" });
-  await page.evaluate(() => document.querySelectorAll('aside input[type="range"]')[1]?.focus());
+  await page.goto(`${BASE}/search?q=bed&filter.v.price.lte=1`, { waitUntil: "networkidle2" });
+  await focusField("range", 1);
   const emptied = await now(page);
-  await press(page, "ArrowLeft");
+  await press(page, "ArrowRight");
   await page
-    .waitForFunction(() => location.search.includes("price.lte=1"), { timeout: 10_000 })
+    .waitForFunction(() => location.search.includes("price.lte=2"), { timeout: 10_000 })
     .catch(() => {});
   await sleep(ANNOUNCE_WAIT_MS);
   const kept = await focusNow(page);
   const heard = await announcements(page, emptied);
   record(
-    "ArrowLeft",
+    "ArrowRight",
     "On a search with nothing in that price range, focus stays and the count is announced",
     `${describe(kept)}; ${JSON.stringify(heard.map((a) => a.text))}`,
     kept.name === "Maximum price" && heard.some((a) => /^0 results/.test(a.text)),
   );
   await page.close();
+}
+
+/**
+ * Choosing and removing filters: the new count is announced once, from the open sheet on phones,
+ * and removing a filter never drops focus, although it takes the pressed chip away.
+ */
+async function filters() {
+  startScreen("Choosing and removing filters (390px and 1440px)");
+  const texts = (said) => JSON.stringify(said.map((a) => `${a.text} (${a.dialog ?? "page"})`));
+  /** Presses `key` on the focused control and waits for the list to change and be announced. */
+  const change = async (page, key) => {
+    const since = await now(page);
+    const before = await page.evaluate(() => location.search);
+    await press(page, key);
+    await page
+      .waitForFunction((search) => location.search !== search, { timeout: 20_000 }, before)
+      .catch(() => {});
+    await sleep(ANNOUNCE_WAIT_MS);
+    return announcements(page, since);
+  };
+  const isCount = (a) => /product|Showing|result/.test(a.text);
+  const focusOn = (page, selector, text) =>
+    page.evaluate(
+      (s, t) =>
+        [...document.querySelectorAll(s)].find((el) => !t || el.textContent.trim() === t)?.focus(),
+      selector,
+      text,
+    );
+  const CHIPS = '[role="region"][aria-label="Active filters"] a';
+
+  const phone = await open("/collections/all", 390);
+  await focusOn(phone, 'main button[command="show-modal"]');
+  await press(phone, "Enter");
+  await focusOn(phone, "#collection-filter-drawer input[type=checkbox]");
+  const chosen = await change(phone, "Space");
+  const kept = await focusNow(phone);
+  record(
+    "Space",
+    "Ticking a filter in the sheet: focus stays, and the count is announced once, from the sheet",
+    `${describe(kept)}; ${texts(chosen)}`,
+    kept.role === "checkbox" &&
+      chosen.length === 1 &&
+      isCount(chosen[0]) &&
+      chosen[0].dialog === "collection-filter-drawer",
+  );
+  await press(phone, "Escape");
+  await focusOn(phone, CHIPS);
+  const removed = await change(phone, "Enter");
+  const onFilter = await focusNow(phone);
+  record(
+    "Enter",
+    "Removing the only filter: focus goes to the Filter button, and the count is announced once",
+    `${describe(onFilter)}; ${texts(removed)}`,
+    /^Filter/.test(onFilter.name) &&
+      onFilter.role === "button" &&
+      removed.length === 1 &&
+      isCount(removed[0]),
+  );
+  await phone.close();
+
+  const desktop = await open(
+    "/collections/all?filter.v.availability=1&filter.v.price.gte=1&filter.v.price.lte=100",
+    1440,
+  );
+  const clear = await desktop.evaluate((s) => {
+    const link = [...document.querySelectorAll(s)].find((a) => a.textContent === "Clear all");
+    const { width, height } = link.getBoundingClientRect();
+    return { width, height };
+  }, CHIPS);
+  record(
+    "(size)",
+    "Clear all is at least 44px each way",
+    `${clear.width} × ${clear.height}`,
+    clear.width >= 44 && clear.height >= 44,
+  );
+  await focusOn(desktop, CHIPS);
+  const one = await change(desktop, "Enter");
+  const next = await focusNow(desktop);
+  record(
+    "Enter",
+    "Removing one of two filters: focus goes to the other's chip, and the count is announced once",
+    `${describe(next)}; ${texts(one)}`,
+    /^Remove .* filter$/.test(next.name) && one.length === 1 && isCount(one[0]),
+  );
+  await focusOn(desktop, CHIPS, "Clear all");
+  const all = await change(desktop, "Enter");
+  const start = await desktop.evaluate(() => {
+    const el = document.activeElement;
+    return el === document.querySelector("aside summary") ? "first group" : el.outerHTML;
+  });
+  record(
+    "Enter",
+    "Clear all: focus goes to the start of the filters, and the count is announced once",
+    `${start.slice(0, 80)}; ${texts(all)}`,
+    start === "first group" && all.length === 1 && isCount(all[0]),
+  );
+  await desktop.goto(`${BASE}/collections/all?filter.v.price.gte=100000`, {
+    waitUntil: "networkidle2",
+  });
+  await focusOn(desktop, "main a", "Clear all filters");
+  await change(desktop, "Enter");
+  const fromEmpty = await focusNow(desktop);
+  record(
+    "Enter",
+    "Clear all filters, with nothing found: focus goes to the start of the filters too",
+    describe(fromEmpty),
+    fromEmpty.tag === "summary",
+  );
+  await desktop.close();
 }
 
 async function bottomSheets() {
@@ -1015,6 +1238,381 @@ async function productAndCart(productPath) {
     JSON.stringify(reachable.map((a) => a.text)),
     reachable.some((a) => /wrong|try again/i.test(a.text)) &&
       !spoken.some((a) => /added to your cart/.test(a.text)),
+  );
+  await page.close();
+}
+
+/**
+ * Following a link swaps the page without a page load, so the app has to say so and give focus a
+ * place (lib/page-focus.ts): on the new page's heading, or left alone with the title announced.
+ */
+async function pageChanges() {
+  startScreen("Moving between pages (1440px)");
+  let failProduct = false;
+  let holdProduct = null;
+  const page = await open("/collections/all", 1440, {
+    setup: {
+      intercept: (request) => {
+        // React Router's request for a product page's data.
+        if (!/^\/products\/.*\.data$/.test(new URL(request.url()).pathname)) return false;
+        if (failProduct) {
+          request.respond({ status: 503, contentType: "text/plain", body: "Service Unavailable" });
+          return true;
+        }
+        if (!holdProduct) return false;
+        void holdProduct.then(() => request.continue());
+        return true;
+      },
+    },
+  });
+  const CARD = "#product-grid a.card-link";
+  const facts = () =>
+    page.evaluate(() => {
+      const heading = document.querySelector("main h1");
+      return {
+        path: location.pathname,
+        y: Math.round(scrollY),
+        title: document.title,
+        heading: heading?.textContent.trim(),
+        onHeading: document.activeElement === heading,
+        onMain: document.activeElement?.id === "main-content",
+        onBody: document.activeElement === document.body,
+        ring: getComputedStyle(document.activeElement).outlineStyle !== "none",
+        dialog: document.querySelector("dialog[open]")?.id ?? null,
+      };
+    });
+  /** Does `act`, waits for the page to change, and returns where things are and what was said. */
+  const follow = async (act) => {
+    const from = await page.evaluate(() => location.pathname);
+    const since = await now(page);
+    await act();
+    await page
+      .waitForFunction((path) => location.pathname !== path, { timeout: 20_000 }, from)
+      .catch(() => {});
+    await sleep(ANNOUNCE_WAIT_MS);
+    const said = (await announcements(page, since)).map((a) => a.text);
+    return { ...(await facts()), said };
+  };
+  const focusCard = (index) =>
+    page.evaluate((s, i) => document.querySelectorAll(s)[i]?.focus(), CARD, index);
+  const show = (f) =>
+    `${f.path} at ${f.y}px; focus: ${f.onHeading ? "h1" : f.onMain ? "main" : f.onBody ? "<body>" : "elsewhere"}; ring: ${f.ring}; said: ${JSON.stringify(f.said)}`;
+
+  const first = await facts();
+  record("(load)", "The first load leaves focus at the top", show(first), first.onBody);
+
+  await focusCard(0);
+  const product = await follow(() => press(page, "Enter"));
+  record(
+    "Enter",
+    "A product link: focus goes to the new page's heading, with a ring, and nothing else is said",
+    show(product),
+    product.path.startsWith("/products/") &&
+      product.onHeading &&
+      product.ring &&
+      product.y === 0 &&
+      product.said.length === 0,
+  );
+  await step(
+    page,
+    "Tab",
+    "Goes on from the heading, not from the top of the page",
+    (f) => f.tag !== "body" && f.name !== "Skip to content",
+  );
+
+  await page.focus('header a[href="/collections/all"]');
+  const list = await follow(() => press(page, "Enter"));
+  record(
+    "Enter",
+    "A header link, which stays on the page: focus still goes to the new heading",
+    show(list),
+    list.path === "/collections/all" && list.onHeading && list.said.length === 0,
+  );
+
+  // Far enough down that the heading is out of view.
+  await focusCard(12);
+  const left = await page.evaluate(() => Math.round(scrollY));
+  await follow(() => press(page, "Enter"));
+  const back = await follow(() => page.evaluate(() => history.back()));
+  record(
+    "(Back)",
+    "Goes back to the same place in the list, and says the page's title once",
+    `left at ${left}px; ${show(back)}`,
+    left > 600 &&
+      Math.abs(back.y - left) <= 2 &&
+      back.said.length === 1 &&
+      back.said[0] === back.title,
+  );
+
+  // Back with the cart open: it's in the layout, so it would stay open over the other page.
+  await focusCard(0);
+  await follow(() => press(page, "Enter"));
+  await page.focus('[data-testid="cart-trigger"]');
+  await press(page, "Enter");
+  const opened = (await facts()).dialog;
+  const behind = await follow(() => page.evaluate(() => history.back()));
+  record(
+    "(Back)",
+    "Closes the cart, which would cover the other page",
+    `opened: ${opened}; open after Back: ${behind.dialog ?? "none"}`,
+    opened === "cart-drawer" && behind.dialog === null,
+  );
+
+  const clicked = await follow(() =>
+    page
+      .evaluate((s) => document.querySelector(s).scrollIntoView({ block: "center" }), CARD)
+      .then(() => page.click(CARD)),
+  );
+  record(
+    "(mouse)",
+    "A clicked link: focus goes to the heading, with no ring",
+    show(clicked),
+    clicked.onHeading && !clicked.ring,
+  );
+
+  // The shopper opens the cart while the next page is still loading.
+  await page.goto(`${BASE}/collections/all`, { waitUntil: "networkidle2" });
+  let release = () => {};
+  holdProduct = new Promise((resolve) => (release = resolve));
+  await focusCard(0);
+  await press(page, "Enter");
+  await page.focus('[data-testid="cart-trigger"]');
+  await press(page, "Enter");
+  const during = await follow(() => release());
+  const inside = await page.evaluate(() => Boolean(document.activeElement.closest("#cart-drawer")));
+  holdProduct = null;
+  record(
+    "(open dialog)",
+    "The page changes behind an open cart: focus stays in the cart, and the title is said once",
+    `${show(during)}; focus in the cart: ${inside}`,
+    during.dialog === "cart-drawer" &&
+      inside &&
+      during.said.length === 1 &&
+      during.said[0] === during.title,
+  );
+
+  // A page that can't load, then Try again.
+  await page.goto(`${BASE}/collections/all`, { waitUntil: "networkidle2" });
+  failProduct = true;
+  await focusCard(0);
+  const failed = await follow(() => press(page, "Enter"));
+  record(
+    "Enter",
+    "Forced failure (503): the error page takes focus",
+    `${show(failed)}; ${failed.heading}`,
+    failed.onMain,
+  );
+  failProduct = false;
+  await page.evaluate(() =>
+    [...document.querySelectorAll("main a")].find((a) => a.textContent === "Try again")?.focus(),
+  );
+  await press(page, "Enter");
+  await page
+    .waitForFunction(() => document.querySelector("[data-product-form]"), { timeout: 20_000 })
+    .catch(() => {});
+  await sleep(500);
+  const retried = { ...(await facts()), said: [] };
+  record(
+    "Enter",
+    "Try again works: focus goes to the page's heading",
+    show(retried),
+    retried.onHeading,
+  );
+  await page.close();
+
+  const dogs = await open("/collections/dogs", 1440);
+  const TILE = 'nav[aria-label$=" categories"] a:not([aria-current])';
+  const tile = await dogs.evaluate((s) => {
+    const link = document.querySelector(s);
+    link?.focus();
+    return link?.getAttribute("href") ?? null;
+  }, TILE);
+  if (!tile) {
+    record("-", "The Dogs page has a category row", "none", false);
+  } else {
+    const since = await now(dogs);
+    await press(dogs, "Enter");
+    await dogs
+      .waitForFunction((path) => location.pathname === path, { timeout: 20_000 }, tile)
+      .catch(() => {});
+    await sleep(ANNOUNCE_WAIT_MS);
+    const after = await dogs.evaluate(() => ({
+      href: document.activeElement?.getAttribute("href"),
+      title: document.title,
+    }));
+    const said = (await announcements(dogs, since)).map((a) => a.text);
+    record(
+      "Enter",
+      "A category tile stays on the page: focus stays on it, and the new page is announced once",
+      `focus: ${after.href}; said: ${JSON.stringify(said)}`,
+      after.href === tile && said.length === 1 && said[0] === after.title,
+    );
+  }
+  await dogs.close();
+}
+
+/** A product link in the cart closes the cart, which would otherwise cover the page it opens. */
+async function cartProductLink(productPath) {
+  startScreen("Product link in the cart (1440px)");
+  const page = await open(productPath, 1440);
+  const title = await page.evaluate(() => document.querySelector("main h1").textContent.trim());
+  await page.focus("#product-add-to-cart");
+  await press(page, "Enter");
+  await page
+    .waitForSelector("#cart-drawer[open] [data-testid=cart-line] a", { timeout: 20_000 })
+    .catch(() => {});
+  // Another page, so the link has somewhere to go.
+  await page.goto(`${BASE}/collections/all`, { waitUntil: "networkidle2" });
+  await page.focus('[data-testid="cart-trigger"]');
+  await press(page, "Enter");
+  const link = "#cart-drawer[open] [data-testid=cart-line] a";
+  await page.waitForSelector(link, { timeout: 10_000 }).catch(() => {});
+  await page.evaluate((s) => document.querySelector(s)?.focus(), link);
+  await press(page, "Enter");
+  await page
+    .waitForFunction(() => document.querySelector("[data-product-form]"), { timeout: 20_000 })
+    .catch(() => {});
+  await sleep(500);
+  const after = await page.evaluate(() => ({
+    open: document.querySelector("dialog[open]")?.id ?? null,
+    heading: document.querySelector("main h1")?.textContent.trim(),
+    onHeading: document.activeElement === document.querySelector("main h1"),
+  }));
+  record(
+    "Enter",
+    "The cart closes, and focus goes to the product page's heading",
+    `open: ${after.open ?? "none"}; page: ${after.heading}; focus on its heading: ${after.onHeading}`,
+    after.open === null && after.heading === title && after.onHeading,
+  );
+  await page.close();
+}
+
+/**
+ * While something loads, its text stays at full strength (a fade takes it below 4.5:1) and
+ * another sign shows. The answers are held back, so the loading state lasts long enough to look at.
+ */
+async function loadingStates(productPath) {
+  startScreen("Loading states (390px)");
+  let holdMs = 0;
+  const page = await open(productPath, 390, {
+    setup: {
+      intercept: (request) => {
+        if (!holdMs || !["fetch", "xhr"].includes(request.resourceType())) return false;
+        setTimeout(() => request.continue().catch(() => {}), holdMs);
+        return true;
+      },
+    },
+  });
+  // The faintest text inside an element, with every ancestor's opacity multiplied in.
+  const faintest = (selector) =>
+    page.evaluate((selector) => {
+      const root = document.querySelector(selector);
+      if (!root) return null;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let least = { opacity: 1, text: "" };
+      let words = 0;
+      while (walker.nextNode()) {
+        const text = walker.currentNode.textContent.trim();
+        if (!text) continue;
+        words += 1;
+        let opacity = 1;
+        for (let el = walker.currentNode.parentElement; el; el = el.parentElement)
+          opacity *= Number(getComputedStyle(el).opacity);
+        if (opacity < least.opacity) least = { opacity, text };
+      }
+      return { ...least, words, busy: Boolean(root.closest('[aria-busy="true"]')) };
+    }, selector);
+  const shown = (state) =>
+    state
+      ? `loading: ${state.busy}; ${state.words} texts, faintest at ${state.opacity}${state.text ? ` ("${state.text}")` : ""}`
+      : "nothing there";
+
+  await page.evaluate(() =>
+    [...document.querySelectorAll('header a[aria-label="Search"]')]
+      .find((a) => a.offsetParent)
+      ?.focus(),
+  );
+  await press(page, "Enter");
+  await page.keyboard.type("dog", { delay: 80 });
+  const results = "#search-drawer [aria-busy]";
+  await page
+    .waitForSelector(`${results}[aria-busy="false"] h3`, { timeout: 20_000 })
+    .catch(() => {});
+  holdMs = 3000;
+  await page.keyboard.type(" b", { delay: 80 });
+  await page.waitForSelector(`${results}[aria-busy="true"]`, { timeout: 5000 }).catch(() => {});
+  await sleep(300);
+  const suggestions = await faintest(results);
+  const bar = await page.evaluate(() => {
+    const bar = document.querySelector("#search-drawer .loading-bar");
+    return bar ? getComputedStyle(bar, "::before").borderTopWidth : "none";
+  });
+  record(
+    "type “ b”",
+    "The last suggestions stay readable while the next ones load, under a moving line",
+    `${shown(suggestions)}; line: ${bar}`,
+    Boolean(suggestions?.busy) &&
+      suggestions.words > 1 &&
+      suggestions.opacity === 1 &&
+      bar === "3px",
+  );
+  holdMs = 0;
+  await sleep(3500);
+  await press(page, "Escape");
+
+  await page.focus("#product-add-to-cart");
+  await press(page, "Enter");
+  const line = "#cart-drawer[open] [data-testid=cart-line]";
+  await page.waitForSelector(`${line}:not([aria-busy])`, { timeout: 20_000 }).catch(() => {});
+  holdMs = 3000;
+  await page.evaluate(
+    (line) => document.querySelector(`${line} button[value="increase"]`)?.focus(),
+    line,
+  );
+  await press(page, "Enter");
+  await sleep(500);
+  const cartLine = await faintest(line);
+  const words = await page.evaluate(
+    (line) => document.querySelector(line)?.textContent.includes("(updating)") ?? false,
+    line,
+  );
+  record(
+    "Enter",
+    "A cart line stays readable while its quantity changes, and says it's updating",
+    `${shown(cartLine)}; says (updating): ${words}`,
+    Boolean(cartLine?.busy) && cartLine.opacity === 1 && words,
+  );
+
+  // Ticking a filter part-way down the list: the line has to show in the window, not only at the
+  // top of the list. The desktop sidebar, because the phone's filter sheet covers the list.
+  holdMs = 0;
+  await page.setViewport({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/collections/all`, { waitUntil: "networkidle2" });
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await sleep(300);
+  holdMs = 3000;
+  await page.evaluate(() =>
+    [...document.querySelectorAll('main input[type="checkbox"]')]
+      .find((input) => input.checkVisibility())
+      ?.focus({ preventScroll: true }),
+  );
+  await press(page, "Space");
+  await sleep(600);
+  const products = await faintest('main [aria-busy="true"]');
+  const progress = await page.evaluate(() => {
+    const line = document.querySelector("main .loading-bar")?.getBoundingClientRect();
+    if (!line) return { shows: false, where: "none" };
+    const header = document.querySelector("header").getBoundingClientRect().bottom;
+    return {
+      shows: line.top >= header - 1 && line.top < window.innerHeight,
+      where: `${Math.round(line.top)}px down, header to ${Math.round(header)}px`,
+    };
+  });
+  record(
+    "Space",
+    "Products stay readable while a filter loads, and the line shows under the header",
+    `${shown(products)}; line: ${progress.where}`,
+    Boolean(products?.busy) && products.words > 1 && products.opacity === 1 && progress.shows,
   );
   await page.close();
 }
@@ -1567,13 +2165,18 @@ await mobileMenu();
 await searchDrawer();
 await pressOutside();
 await bottomSheets();
+await filters();
 await priceSlider();
 await footerMenus();
-if (productPath) await productAndCart(productPath);
-else {
+if (productPath) {
+  await productAndCart(productPath);
+  await cartProductLink(productPath);
+  await loadingStates(productPath);
+} else {
   startScreen("Product page and cart drawer");
   record("-", "A product with two or more option values on /collections/all", "none found", false);
 }
+await pageChanges();
 await desktopMenu();
 await newsletter();
 await quickAddPhonesOnly();

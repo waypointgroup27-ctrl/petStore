@@ -213,11 +213,7 @@ function Orders({ orders }: { orders: Customer["orders"] }) {
           </Link>
         </div>
       ) : (
-        <ul
-          role="list"
-          aria-busy={isPaging}
-          className={`divide-border divide-y ${isPaging ? "opacity-50" : ""}`}
-        >
+        <ul role="list" aria-busy={isPaging} className="divide-border divide-y">
           {orders.nodes.map((order) => (
             <li key={order.id} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 py-4">
               <a
@@ -240,7 +236,7 @@ function Orders({ orders }: { orders: Customer["orders"] }) {
         </ul>
       )}
       {pageInfo.hasPreviousPage || pageInfo.hasNextPage ? (
-        <nav aria-label="Orders pagination" className="mt-6 flex justify-between gap-4">
+        <nav aria-label="Orders pagination" className="mt-6 flex flex-wrap justify-between gap-4">
           {pageInfo.hasPreviousPage && pageInfo.startCursor ? (
             <Link
               to={`?before=${encodeURIComponent(pageInfo.startCursor)}`}
@@ -261,6 +257,13 @@ function Orders({ orders }: { orders: Customer["orders"] }) {
               Older orders
             </Link>
           ) : null}
+          {/* Under the button just pressed. The line is always there, so nothing moves. */}
+          <p
+            role="status"
+            className="text-on-surface-secondary min-h-lh basis-full text-center text-sm"
+          >
+            {isPaging ? "Loading orders…" : ""}
+          </p>
         </nav>
       ) : null}
     </section>
