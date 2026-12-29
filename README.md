@@ -12,16 +12,16 @@ Shopify store: isav7f-d5.myshopify.com · Oxygen storefront ID 1000186713.
 
 ## Quick start
 
+Needs Node.js 22.18 or later in the 22 line, or 24.
+
 ```bash
 npm install
-npm run dev          # http://localhost:5173 (uses .env from `npx shopify hydrogen env pull`)
+npm run dev          # http://localhost:5173 (the real shop needs a .env: see "Running it locally")
 npm run check        # everything CI runs: formatting, lint, route types, tsc, tests, build, GraphQL validation
 npm run format       # format every file with Prettier
 npm run a11y         # automated accessibility check (needs `npm run dev` running)
 npm run flows        # filter, Load more and checkout hand-off in a browser (needs `npm run dev` running)
 ```
-
-To use a demo catalog instead of the real store, set `MOCK_SHOP=1` in `.env`.
 
 > On Windows, `npm run typecheck`'s final GraphQL step (`hydrogen gql check`) fails with "fetch failed": gql.tada treats the `C:\` schema path as a URL. It runs fine on Linux/macOS and in CI.
 
@@ -58,151 +58,78 @@ The *PAWVEN design settings* metaobject in admin is no longer read and can be de
 
 Target: WCAG 2.2 AA. Every focusable element gets a visible 2px ring (charcoal on light surfaces, cream on dark) from the base layer in `app/app.css`; control borders use `--color-border-control` (3.7:1). The desktop mega menu follows the WAI-ARIA disclosure pattern (link + `aria-expanded` button): it opens on hover and when focus reaches its link, the arrow keys move into and around the panel and between top-level items, and Escape closes it. The arrow keys also move between items in groups such as the category row, product options and filter chips (`data-arrow-group`, `lib/arrow-groups.ts`); Tab still reaches each one. 404s render inside the layout. After UI changes, run `npm run a11y` and the manual keyboard and screen-reader checks in [ENGINEERING.md](ENGINEERING.md) §6.
 
-## Environment
-
-Oxygen injects the Storefront API variables for the linked storefront. One optional extra:
-
-- `PRIVATE_ADMIN_API_TOKEN`: Admin API token from a custom app with `write_customers`, used only by the footer newsletter (`/api/newsletter`). Without it the form tells visitors sign-up isn't available yet.
-
----
-
-# Hydrogen React Router template
-
-
-A React Router 7 (framework mode, SSR) storefront built on
-[`@shopify/hydrogen`](https://www.npmjs.com/package/@shopify/hydrogen) and the
-Oxygen runtime through Vite and Mini Oxygen. It's a starting point you can clone
-and build your store on top of — five pages on a shared layout, with a real cart,
-analytics, and a consent banner wired up.
-
 ## Pages
 
-- `/` — home (editorial hero, new arrivals, shop by category)
-- `/products/:handle` — product detail (gallery, variants, add to cart, Shop Pay)
-- `/collections` — all collections
-- `/collections/:handle` — collection with filters, sort, and pagination
-- `/search` — product search with the same filtering (also the no-JS fallback for the
-  predictive search drawer)
-- `/cart` — cart with Shop Pay (also the no-JS fallback for the cart drawer)
-- `/account` — Customer Account sign-in, log out, and order history
+| Address | What it is |
+| --- | --- |
+| `/` | Homepage |
+| `/collections` | Every collection that has products |
+| `/collections/:handle` | A collection, with filters, sort and Load more. `/collections/all` is every product |
+| `/products/:handle` | A product: photos, options, Add to cart, Shop Pay |
+| `/search` | Search results, with the same filters. Also where the search panel leads without JavaScript |
+| `/cart` | The cart page. Also where the cart drawer leads without JavaScript |
+| `/account` | Sign in, order history, log out. Shopify runs the sign-in itself (`app/lib/customer-account.ts`) |
+| `/pages/:handle`, `/policies/:handle` | Pages and policies from admin. `/pages/accessibility` is in code |
+| `/api/*` | What the pages call: the newsletter, recently viewed, quick add. The cart and search suggestions use Hydrogen's own handlers |
 
-## What it demonstrates
+An address with no page is checked against the URL redirects in admin, then gets the 404 page.
 
-- Server `loader`s as the data path; each route owns its GraphQL query (typed via
-  `gql.tada`).
-- A real cart: storefront client + request handlers + `/api/cart` + an accessible
-  cart drawer wired to Shopify Standard Actions.
-- A shared layout (header with mobile nav, footer, optional announcement bar).
-- Predictive search: Hydrogen's `/api/predictive-search` handler + an accessible
-  search drawer that suggests products as you type and falls back to the
-  `/search` page without JavaScript.
-- Analytics + a consent banner.
-- Customer Accounts: Hydrogen's `/account/login`, `/account/authorize`,
-  `/account/refresh`, and `/account/logout` handlers, backed by a signed cookie
-  session (`app/lib/session.ts`). Needs a real store, `SHOP_ID`,
-  `PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID`, `SESSION_SECRET`, and HTTPS.
-- The design tokens in `app/tokens.css` and the icons in `app/components/Icons.tsx` (a few small ones are still files in `public/icons/`).
+## Running it locally
 
-## Run it
+The tests rely on Node reading TypeScript, which versions before 22.18 don't do without a flag.
 
-Requires Node.js 22 (22.12 or later) or Node.js 24.
+To see the real shop, link the Hydrogen storefront once and pull its settings into `.env`:
 
 ```bash
-npm install
-```
-
-**Zero-config demo** — runs against `mock.shop` (a public mock Storefront API, no
-account or token needed):
-
-```bash
-cp .env.example .env
-# uncomment MOCK_SHOP=1 in .env
+npx shopify hydrogen link
+npx shopify hydrogen env pull
 npm run dev
 ```
 
-`mock.shop` is a catalog of fictional stores, each on its own host. The default at
-`mock.shop` sells apparel basics; the directory at
-[mock.shop/llms.txt](https://mock.shop/llms.txt) lists every other store with what it
-sells. To build against one of them, set `PUBLIC_STORE_DOMAIN` to its host (for
-example `pets.mock.shop`) and leave the token empty.
+If `env pull` lists secret values it couldn't fetch, add those to `.env` by hand. `.env` is gitignored: never commit it.
 
-**Against a real store** — link a Hydrogen storefront and pull its environment
-variables into `.env`, then run normally:
+Without `PRIVATE_STOREFRONT_API_TOKEN` the site shows [mock.shop](https://mock.shop), Shopify's public demo catalogue, instead of our products. If you see clothes, the token is missing. `MOCK_SHOP=1` does the same on purpose.
 
-```bash
-npx shopify hydrogen link       # skip if the project is already linked
-npx shopify hydrogen env pull   # writes the storefront's variables to .env
-npm run dev                     # Vite/Mini Oxygen loads .env into the worker environment
-```
+### Environment variables
 
-Oxygen creates `PUBLIC_STORE_DOMAIN`, `PUBLIC_STOREFRONT_ID`, and
-`PRIVATE_STOREFRONT_API_TOKEN` for a linked storefront, so you don't copy them by
-hand. If `env pull` reports secret values it couldn't pull, set those in `.env`. To
-use an existing **private** Storefront API token without linking, copy `.env.example`
-to `.env` and set `PUBLIC_STORE_DOMAIN` and `PRIVATE_STOREFRONT_API_TOKEN`.
-`PUBLIC_STOREFRONT_ID` is optional; providing it enables Shopify analytics for real
-stores.
+Oxygen sets the Storefront API and customer account ones on a linked storefront. `.env.example` lists what to set locally.
 
-Customer Account OAuth requires trusted local HTTPS. Run:
+| Variable | Needed for |
+| --- | --- |
+| `PUBLIC_STORE_DOMAIN` | Which store to read. Defaults to ours (`app/lib/shop.ts`) |
+| `PRIVATE_STOREFRONT_API_TOKEN` | Reading the real store. Without it, the demo catalogue shows |
+| `PUBLIC_STOREFRONT_ID` | Shopify analytics. Optional |
+| `PUBLIC_CHECKOUT_DOMAIN` | Lets the page's security policy (CSP) allow the checkout domain. Optional |
+| `SHOP_ID`, `PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID`, `SESSION_SECRET` | `/account`. All three are needed; `SESSION_SECRET` signs the session cookie and should be at least 32 random characters |
+| `PRIVATE_ADMIN_API_TOKEN` | The footer's newsletter form. An Admin API token from a custom app with `write_customers`. Without it, the form says sign-up isn't available yet |
+| `APP_ENV` | `staging` turns on the staging safeguards ([ENGINEERING.md](ENGINEERING.md) §1). Leave it unset everywhere else |
+| `MOCK_SHOP` | `1` shows the demo catalogue even with a token |
+
+### Customer accounts
+
+Sign-in only works over HTTPS, so it needs its own command:
 
 ```bash
 npm run dev:https
 ```
 
-Open <https://local.tryhydrogen.dev:5173>.
+Then open <https://local.tryhydrogen.dev:5173>. The first run installs a local certificate and may ask for your password. It also adds this address to the storefront's Customer Account API settings in Shopify.
 
-The local HTTPS plugin provisions and reuses a trusted certificate under `~/.shopify/hydrogen/certs/` (on first run, it may prompt to install the local certificate authority), links an unlinked Hydrogen storefront, and pushes the Customer Account callback, JavaScript origin, and logout URLs. See the `hydrogen-local-https` skill for CI and manual fallback behavior.
+## Announcement bar
 
-Mode is **auto-detected**: when a `PRIVATE_STOREFRONT_API_TOKEN` is present the
-app talks to the real store (`PUBLIC_STORE_DOMAIN`, falling back to the default in
-`app/lib/shop.ts`); with none it falls back to the `mock.shop` demo, so a fresh
-deploy always renders. **On Oxygen, a linked storefront injects these env vars
-automatically** — the deployed site connects to your store with no extra config
-(and shows the `mock.shop` demo until it's linked). `MOCK_SHOP=1` forces mock, and so
-does a `mock.shop` host in `PUBLIC_STORE_DOMAIN`.
-(`mock.shop` and the Hydrogen Preview store are different data sources.)
+The line above the header is `ANNOUNCEMENTS` in `app/components/AnnouncementBar.tsx`. An empty list hides the bar. Each entry's `content` is a React element, so it can hold a link. Keep it factual: no countdowns, invented offers or delivery promises.
 
-## Announcement bar (optional)
+## Other commands
 
-Add entries to `ANNOUNCEMENTS` in `app/components/AnnouncementBar.tsx`. An empty
-list hides the bar. Each entry's `content` is a React element, so it can include links:
+[ENGINEERING.md](ENGINEERING.md) §1 has the full list. These two aren't in it:
 
-```tsx
-import { Link } from "react-router";
-
-const ANNOUNCEMENTS: Announcement[] = [
-  {
-    content: (
-      <p>
-        Discover our <Link to="/collections" className="underline">latest collections</Link>.
-      </p>
-    ),
-  },
-];
-```
-
-You can connect metafields or a CMS later with your own data loading and rendering.
-No specific metafield format is required.
-
-## Scripts
-
-| Script | Does |
+| Command | Does |
 | --- | --- |
-| `npm run dev` | Start the Vite dev server with Mini Oxygen. |
-| `npm run dev:https` | Start the Vite dev server with trusted local HTTPS. |
-| `npm run build` | Production React Router build for Oxygen. |
-| `npm run preview` | Build and preview locally with Vite and Mini Oxygen. |
-| `npm run deploy` | Deploy to Oxygen with the Shopify CLI. |
-| `npm run typecheck` | React Router typegen + TypeScript + Hydrogen GraphQL checks. |
+| `npm run dev:https` | The dev server over HTTPS, for customer accounts |
+| `npm run typecheck` | Route types, `tsc` and the GraphQL check, without the rest of `npm run check` |
 
-## Where to start
+Merging deploys the site, so there is no deploy step to run by hand: `staging` goes to the staging environment and `main` to production ([ENGINEERING.md](ENGINEERING.md) §1).
 
-- Swap the store in `app/lib/shop.ts` + `.env`.
-- Routes live in `app/routes/`; shared UI in `app/components/`; data/query helpers
-  in `app/lib/`.
-- The design is yours to change — `app/tokens.css` holds the design tokens; the
-  components use them via semantic classes.
+## Licence
 
-## License
-
-MIT — see [LICENSE](./LICENSE).
+The code started from Shopify's Hydrogen React Router template, which is under the MIT licence in [LICENSE](LICENSE).
