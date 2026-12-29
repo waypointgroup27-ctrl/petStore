@@ -5,12 +5,37 @@
 import assert from "node:assert/strict";
 import test, { afterEach, beforeEach, mock } from "node:test";
 
+import type { CustomerAccountDocument } from "@shopify/hydrogen/customer-account";
+
 import "./helpers/app-modules.ts";
 
 // Dynamic imports: static imports are linked before the helper's hook is registered.
 const { emailProblem, emailProblemMessage, parseEmailChange, signUpState } =
   await import("../app/lib/email-sign-up.ts");
-const { changeEmailSignUp, loadEmailSignUp } = await import("../app/lib/email-sign-up.server.ts");
+const {
+  EMAIL_SIGN_UP_MUTATION,
+  EMAIL_SIGN_UP_QUERY,
+  EMAIL_STOP_MUTATION,
+  changeEmailSignUp,
+  loadEmailSignUp,
+} = await import("../app/lib/email-sign-up.server.ts");
+
+type ResultOf<Doc> =
+  Doc extends CustomerAccountDocument<infer Result, never, string> ? Result : never;
+type Page = ResultOf<typeof EMAIL_SIGN_UP_QUERY>;
+type SignedUp = ResultOf<typeof EMAIL_SIGN_UP_MUTATION>;
+type Stopped = ResultOf<typeof EMAIL_STOP_MUTATION>;
+type Address = NonNullable<NonNullable<Page["customer"]>["emailAddress"]>;
+type SignUpErrors = NonNullable<SignedUp["customerEmailMarketingSubscribe"]>["userErrors"];
+
+/**
+ * What Shopify answers, typed from the page's own queries so a changed query fails here. The schema
+ * says there is always a customer; the page doesn't count on it.
+ */
+type Answer = {
+  data: Page | SignedUp | Stopped | { customer: null } | null;
+  errors?: { message: string }[];
+};
 
 type Account = NonNullable<Parameters<typeof loadEmailSignUp>[2]>;
 
@@ -26,7 +51,7 @@ beforeEach(() => {
 afterEach(() => mock.restoreAll());
 
 /** A signed-in (or, with no token, signed-out) customer whose requests get `answer`. */
-function account(answer: () => unknown, accessToken: string | null = TOKEN) {
+function account(answer: () => Answer, accessToken: string | null = TOKEN) {
   const asked: { operation: string; accessToken: string }[] = [];
   const stand = {
     client: {
@@ -43,10 +68,13 @@ function account(answer: () => unknown, accessToken: string | null = TOKEN) {
   return { account: stand as unknown as Account, asked };
 }
 
-const customer = (marketingState: string, emailAddress: string | null = EMAIL) => ({
+const customer = (
+  marketingState: Address["marketingState"],
+  emailAddress: string | null = EMAIL,
+): { data: Page } => ({
   data: { customer: { emailAddress: { emailAddress, marketingState } } },
 });
-const subscribed = (codes: (string | null)[]) => ({
+const subscribed = (codes: SignUpErrors[number]["code"][]): { data: SignedUp } => ({
   data: { customerEmailMarketingSubscribe: { userErrors: codes.map((code) => ({ code })) } },
 });
 

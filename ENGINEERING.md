@@ -304,7 +304,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 - Respect `prefers-reduced-motion`: animate with `motion-safe:` classes. The global fallback is in `app/app.css`.
 
 **Testing.** Automated checks are the floor, not proof.
-1. `npm run a11y` (with `npm run dev` running) covers 22 page views (desktop and mobile). It runs:
+1. `npm run a11y` (with `npm run dev` running) covers 24 page views (desktop and mobile). It runs:
    - axe WCAG 2.2 A/AA and 2.5.3 Label in Name: serious or critical violations fail; best-practice rules only warn
    - structure: one h1, heading order, one `<main>`, named navs, alt attributes, lang, title
    - a keyboard sweep: every tab stop must look visibly different focused than unfocused
@@ -576,7 +576,9 @@ and delete its line here in that PR.
   images, pass those panels to `PetTiles`, use them in the search panel (`SearchDrawer.tsx`) and on the Dogs and Cats cards
   at `/collections` (`CollectionCard.tsx`), and delete the stand-ins.
 - **§6 email sign-up:** nobody has signed in, signed up and stopped the emails on `/emails` with a real customer. It needs
-  HTTPS (`npm run dev:https`) and an account. The tests use a stand-in for Shopify's answers.
+  HTTPS (`npm run dev:https`) and an account. The tests use a stand-in for Shopify's answers. `npm run a11y` runs over
+  HTTP, so on `/emails`, as on `/account`, it only ever sees "isn't available right now": check the other states by hand
+  after changing them.
 - **§9 images:**
   - The full-bleed photos (the homepage and About heroes) and the dog and cat tiles (`components/PetTiles.tsx`) sit in
     boxes whose shape follows the screen, so they need a `<picture>` with one cropped source per shape.

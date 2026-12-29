@@ -36,7 +36,7 @@ export function meta({ data, matches }: Route.MetaArgs) {
   return pageMeta({
     rootMatch: matches[0],
     // The page loads afresh after a press, so its title is the first thing a screen reader says.
-    title: TITLES[data.status] ?? "Email sign-up",
+    title: data.problem ? "Check your email sign-up" : (TITLES[data.status] ?? "Email sign-up"),
     description: `Get emails from ${getShopNameFromRootMatch(matches[0])} about new arrivals and life with pets, and stop them whenever you like.`,
     path: EMAILS_PATH,
   });
@@ -140,9 +140,11 @@ function SignUp({ data }: { data: Route.ComponentProps["loaderData"] }) {
         <>
           <Heading>Not confirmed yet</Heading>
           <Text>
-            You asked for our emails at <Address>{data.email}</Address>, but the address hasn&apos;t
-            been confirmed. If you have an email asking you to confirm it, use the link inside.
+            <Address>{data.email}</Address> is waiting to be confirmed before we send our emails to
+            it. If you have an email asking you to confirm it, use the link inside. If not, press
+            &ldquo;Send me the emails&rdquo;.
           </Text>
+          <ChangeForm change="sign-up" />
           <ChangeForm change="stop" />
         </>
       );

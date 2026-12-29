@@ -440,7 +440,7 @@ Never do two of them: the page would be announced twice. Back also closes the ca
 
 Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every release PR.
 
-**`scripts/a11y-check.mjs`** covers 22 page views in full (desktop and mobile), then every linked page for targets and text size. It checks:
+**`scripts/a11y-check.mjs`** covers 24 page views in full (desktop and mobile), then every linked page for targets and text size. It checks:
 
 - axe-core for WCAG 2.2 A/AA, plus 2.5.3 Label in Name (axe's experimental `label-content-name-mismatch`). Serious or critical violations fail; best-practice rules only warn.
 - Page structure: one h1, heading order, one `<main>`, named navs, alt attributes, `lang` and title.
@@ -495,7 +495,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - Enter and Space toggle it from the button;
   - Tab enters the panel;
   - Escape returns focus to the button, with `aria-expanded` already false for at least a frame.
-- **Email sign-up, signed out:** Enter on the footer's link opens the page with focus on its heading, and a change that failed says so in words.
+- **Email sign-up:** Enter on the footer's link opens the page with focus on its heading, and a change that failed says so in words. Customer accounts need HTTPS, so the page says sign-up isn't available: "Sign in" and the two buttons aren't covered.
 - **The sort menu:** ArrowDown picks the next order, which applies, with focus kept on the select.
 - **Arrow keys in groups:** on the Dogs page's category row, Right and Left (wrapping) move between categories without leaving the page, and Shift+Tab still steps back one. On a product page, Right moves to the next value of an option without choosing it.
 - **Pressing outside:** the phone menu, search and cart close with a tap on the page beside them, level with the header's buttons and halfway down. The tap opens nothing else, stays on the page and returns focus to the opener. A tap inside leaves them open.

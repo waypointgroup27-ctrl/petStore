@@ -2,6 +2,7 @@
 // form sends, what Shopify's marketing state means to a shopper, and what the page says when a
 // change didn't work. The requests to Shopify are in lib/email-sign-up.server.ts.
 
+/** Where the page is. Its form posts here, and Shopify's sign-in comes back here. */
 export const EMAILS_PATH = "/emails";
 /** The form field that says which button was pressed. */
 export const EMAIL_CHANGE_FIELD = "change";
@@ -18,9 +19,8 @@ export function parseEmailChange(value: unknown): EmailChange | null {
 
 /**
  * Whether a customer gets the emails. `stopped` is someone who no longer wants them, so a press of
- * "Stop the emails" comes back to a page that says so. `pending` means Shopify is waiting for them
- * to confirm, which happens only if "Marketing double opt-in" is on in admin (Settings ›
- * Notifications).
+ * "Stop the emails" comes back to a page that says so. `pending` means Shopify is waiting for the
+ * address to be confirmed ("Marketing double opt-in" in admin, Settings › Notifications).
  */
 export type SignUpState = "signed-up" | "pending" | "stopped" | "not-signed-up";
 
@@ -45,6 +45,7 @@ const PROBLEMS = {
   staging: "Email sign-up is turned off on staging.",
 } as const;
 
+/** What went wrong with the last press of the page's button. */
 export type EmailProblem = keyof typeof PROBLEMS;
 
 /**

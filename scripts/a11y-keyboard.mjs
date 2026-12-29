@@ -1764,7 +1764,7 @@ async function desktopMenu() {
   await page.close();
 }
 
-/** Signed out: signing in needs HTTPS and a real customer, so this never reaches a sign-up. */
+/** Customer accounts need HTTPS, so the page says sign-up isn't available and nothing can change. */
 async function emailSignUp() {
   startScreen("Email sign-up (footer link, 390px)");
   const page = await open("/", 390);

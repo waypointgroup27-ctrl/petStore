@@ -27,7 +27,7 @@ import {
 } from "~/lib/email-sign-up";
 import { isStaging, type Env } from "~/lib/env";
 
-const EMAIL_SIGN_UP_QUERY = gql(`
+export const EMAIL_SIGN_UP_QUERY = gql(`
   query EmailSignUp {
     customer {
       emailAddress {
@@ -38,7 +38,7 @@ const EMAIL_SIGN_UP_QUERY = gql(`
   }
 `);
 
-const EMAIL_SIGN_UP_MUTATION = gql(`
+export const EMAIL_SIGN_UP_MUTATION = gql(`
   mutation EmailSignUpStart {
     customerEmailMarketingSubscribe {
       userErrors {
@@ -48,7 +48,7 @@ const EMAIL_SIGN_UP_MUTATION = gql(`
   }
 `);
 
-const EMAIL_STOP_MUTATION = gql(`
+export const EMAIL_STOP_MUTATION = gql(`
   mutation EmailSignUpStop {
     customerEmailMarketingUnsubscribe {
       userErrors {
@@ -75,7 +75,7 @@ export async function loadEmailSignUp(
   const problem = emailProblem(new URL(request.url).searchParams.get(EMAIL_PROBLEM_PARAM));
   if (!account) return { status: "unavailable", problem };
   // Reading the token marks the response as personalized, so it is never cached.
-  const accessToken = await token(account);
+  const accessToken = await readAccessToken(account);
   // No "Sign in" on staging: a first sign-in there would make a customer in the live shop.
   if (!accessToken) return { status: isStaging(env) ? "staging" : "signed-out", problem };
 
@@ -103,15 +103,17 @@ export async function changeEmailSignUp(
   env: Pick<Env, "APP_ENV">,
   account: Account | null,
 ): Promise<Response> {
-  const change = parseEmailChange(await field(request));
+  const change = parseEmailChange(await readChange(request));
   if (!change || !account) return backToPage("failed");
   // Staging reads the live shop's customers: never change them from it.
   if (isStaging(env)) return backToPage("staging");
 
   try {
     // None when they have signed out since the page loaded, and when Shopify couldn't renew it.
-    const accessToken = await token(account);
-    const failure = accessToken ? await send(change, account, accessToken) : "no access token";
+    const accessToken = await readAccessToken(account);
+    const failure = accessToken
+      ? await askShopify(change, account, accessToken)
+      : "no access token";
     if (failure === null) return backToPage(null);
     console.error(`Email sign-up change failed: ${failure}`);
   } catch (error) {
@@ -120,8 +122,8 @@ export async function changeEmailSignUp(
   return backToPage("failed");
 }
 
-/** Makes the change. Answers `null` when it worked, else what to log, which names no customer. */
-async function send(
+/** Asks for the change. Answers `null` when it worked, else what to log, which names no customer. */
+async function askShopify(
   change: EmailChange,
   { client }: Account,
   accessToken: string,
@@ -145,11 +147,11 @@ function failureOf(
   return real.length > 0 ? (real[0]?.code ?? "unknown error") : null;
 }
 
-function token({ session, sessionManager, requestContext }: Account) {
+function readAccessToken({ session, sessionManager, requestContext }: Account) {
   return session.getOrRefreshAccessToken(sessionManager, requestContext);
 }
 
-async function field(request: Request): Promise<unknown> {
+async function readChange(request: Request): Promise<unknown> {
   try {
     return (await request.formData()).get(EMAIL_CHANGE_FIELD);
   } catch {
