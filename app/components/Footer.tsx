@@ -1,13 +1,13 @@
 import { Link } from "react-router";
 
 import type { LayoutMenus } from "~/lib/root-layout";
+import { EMAILS_PATH } from "~/lib/email-sign-up";
 import { withoutEmptyCollections, type NavItem } from "~/lib/menu";
 import type { StorefrontShop } from "~/lib/storefront-shop";
 
 import { PlusIcon } from "./Icons";
 import { Wordmark } from "./Logo";
 import { ListPosition } from "./ListPosition";
-import { NewsletterForm } from "./NewsletterForm";
 import { PaymentMethodIcon } from "./PaymentMethodIcon";
 
 const linkClass =
@@ -94,12 +94,12 @@ export function Footer({
   return (
     <footer className="bg-surface-inverse text-on-inverse mt-auto w-full">
       <section
-        aria-labelledby="newsletter-heading"
+        aria-labelledby="emails-invite-heading"
         className="max-w-page px-margin mx-auto grid w-full gap-8 pt-16 pb-12 md:grid-cols-2 md:items-end md:gap-16 md:pt-20"
       >
         <div className="max-w-xl">
           <h2
-            id="newsletter-heading"
+            id="emails-invite-heading"
             className="font-heading text-[clamp(1.75rem,0.675rem_+_2.25vw,2.5rem)] leading-[1.05] font-semibold tracking-tight text-balance"
           >
             Join the <span className="whitespace-nowrap">Skye & Yogi</span> community.
@@ -108,7 +108,13 @@ export function Footer({
             Discover new arrivals, thoughtful finds and a little inspiration for life with pets.
           </p>
         </div>
-        <NewsletterForm />
+        {/* A link, not a form here: signing up needs a sign-in first (routes/emails.tsx). */}
+        <Link
+          to={EMAILS_PATH}
+          className="bg-surface text-on-surface hover:bg-surface-secondary focus-visible:outline-on-inverse inline-flex min-h-12 items-center justify-center justify-self-start rounded-[2px] px-6 text-[0.9375rem] font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 max-sm:justify-self-stretch motion-safe:transition-[color,background-color] md:justify-self-end"
+        >
+          Sign up for emails
+        </Link>
       </section>
 
       <div className="max-w-page px-margin mx-auto w-full">

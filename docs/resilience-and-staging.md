@@ -15,6 +15,10 @@ does", and confirm the important rows with DevTools offline mode before fixing t
 code or docs is marked *(inferred)*. Statements about Oxygen come from shopify.dev *(docs)* and from running
 the read-only `npx shopify hydrogen env list`.
 
+> **Since then (29 December 2026):** the footer's newsletter form is gone. Its button leads to `/emails`, where a
+> signed-in customer signs up or stops with an ordinary form (`lib/email-sign-up.server.ts`). What this document says
+> about the newsletter form, its endpoint, its rate limit and `PRIVATE_ADMIN_API_TOKEN` is history.
+
 ---
 
 ## Executive summary
@@ -492,7 +496,7 @@ All of these sit behind `APP_ENV === "staging"`:
 > **Status (2026-12-03):** 1 to 5 and 7 are done. 6 is a working practice, not code.
 >
 > - `isStaging` is in `lib/env.ts` (#16), and the root loader passes `staging` to the client.
-> - The newsletter guard is in `lib/newsletter.server.ts` (#16).
+> - The guard on email sign-ups is in `lib/email-sign-up.server.ts`.
 > - `X-Robots-Tag` is set in `server.ts`, so it covers every response the worker sends, including redirects and
 >   errors. The staging robots body is in `lib/staging.ts`.
 > - No checkout: the cart drawer, `/cart` and the product page show "Checkout is turned off on staging." in

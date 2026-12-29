@@ -22,7 +22,6 @@ import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
 import { BreadcrumbJsonLd } from "~/components/JsonLd";
 import { ProductCard, type ProductCardData } from "~/components/ProductCard";
 import { hasActiveFilters } from "~/lib/collection-page";
-import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { loadSearchPage, searchCountText, type SearchPageData } from "~/lib/search";
 import { pageMeta } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
@@ -234,9 +233,7 @@ export default function SearchRoute({ loaderData }: Route.ComponentProps) {
       data={{ handle: `search:${loaderData.searchTerm}`, dataSearch: loaderData.dataSearch }}
       urlSearch={searchParams.toString()}
       onChange={(search) => {
-        const nextParams = withoutNewsletterOutcome(
-          new URLSearchParams(search.startsWith("?") ? search.slice(1) : search),
-        );
+        const nextParams = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
         if (loaderData.searchTerm && !nextParams.has("q"))
           nextParams.set("q", loaderData.searchTerm);
         nextParams.delete("after");

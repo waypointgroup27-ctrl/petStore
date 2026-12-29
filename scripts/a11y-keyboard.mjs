@@ -6,14 +6,14 @@
 //
 // It fails on what a machine can prove (docs/accessibility.md §6.1):
 // - focus: each key moves it where the pattern says (dialogs, disclosure menus, the cart,
-//   variant options, the newsletter form), Escape returns it to the opener, and focus never
+//   variant options), Escape returns it to the opener, and focus never
 //   leaves an open modal dialog
 // - busy buttons use aria-disabled, never disabled, so focus stays on them
 // - moving between pages: the new page's heading takes focus, or its title is announced, once
 // - announcements: cart changes are spoken from the live region inside the open cart dialog,
 //   after focus has moved there; nothing is written to a region the dialog has made inert
-// - failures are shown in words on screen and announced (forced in the browser: the cart and
-//   newsletter requests are answered by this script, so no sign-up ever reaches the server)
+// - failures are shown in words on screen and announced (forced in the browser: this
+//   script answers the cart requests)
 // - loading: text keeps its full strength, and a line or words show that something is loading
 // - axe finds nothing serious inside each open dialog
 // - forced colours: every tab stop on the home page keeps a solid outline of 2px or more
@@ -106,9 +106,7 @@ async function open(path, width, { setup } = {}) {
   await page.setRequestInterception(true);
   page.on("request", (request) => {
     if (setup?.intercept?.(request)) return;
-    // Never let a newsletter sign-up leave the browser.
     const { pathname } = new URL(request.url());
-    if (pathname === "/api/newsletter") return request.abort("failed");
     if (pathname.startsWith("/api/quick-add/")) return answerInTurn(request);
     return request.continue();
   });
@@ -1766,94 +1764,21 @@ async function desktopMenu() {
   await page.close();
 }
 
-async function newsletter() {
-  startScreen("Newsletter (footer, 1440px)");
-  let reply = null;
-  const page = await open("/", 1440, {
-    setup: {
-      intercept: (request) => {
-        if (new URL(request.url()).pathname !== "/api/newsletter") return false;
-        if (reply) request.respond(reply);
-        else request.abort("failed");
-        return true;
-      },
-    },
-  });
-  const field = "#newsletter-email";
-  await page.focus(field);
-  const fieldState = () =>
-    page.evaluate((s) => {
-      const input = document.querySelector(s);
-      const ids = (input.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
-      return {
-        invalid: input.getAttribute("aria-invalid"),
-        described: ids.map((id) => document.getElementById(id)?.textContent?.trim()).join(" "),
-      };
-    }, field);
-  await step(
-    page,
-    "Enter",
-    "Empty submit: focus stays in the field",
-    (f) => f.id === "newsletter-email",
-  );
-  let shown = await visibleText(page, 'footer form [role="alert"]');
-  let state = await fieldState();
-  record(
-    "(error)",
-    "The error is on screen in words, and the field is invalid and described by it",
-    `"${shown}", aria-invalid=${state.invalid}, described by "${state.described}"`,
-    /enter your email/i.test(shown) && state.invalid === "true" && state.described === shown,
-  );
-  const againAt = await now(page);
+/** Signed out: signing in needs HTTPS and a real customer, so this never reaches a sign-up. */
+async function emailSignUp() {
+  startScreen("Email sign-up (footer link, 390px)");
+  const page = await open("/", 390);
+  await page.focus('footer a[href="/emails"]');
   await press(page, "Enter");
-  const again = (await announcements(page, againAt)).find((a) => /enter your email/i.test(a.text));
-  record(
-    "Enter",
-    "Submitting empty again says the error again (the region still changes)",
-    again ? JSON.stringify(again.text) : "nothing new",
-    Boolean(again),
-  );
-  await page.keyboard.type("not-an-address");
-  await step(
-    page,
-    "Enter",
-    "Malformed address: focus stays in the field",
-    (f) => f.id === "newsletter-email",
-  );
-  shown = await visibleText(page, 'footer form [role="alert"]');
-  record("(error)", "Asks for a valid address, on screen", shown, /valid email/i.test(shown));
-  await page.evaluate((s) => (document.querySelector(s).value = ""), field);
-  await page.keyboard.type("a11y.check@example.com");
-  reply = { status: 503, contentType: "text/plain", body: "Service Unavailable" };
-  await step(
-    page,
-    "Enter",
-    "Forced failure (answered in the browser): focus stays in the field",
-    (f) => f.id === "newsletter-email",
-  );
-  await sleep(1_000);
-  shown = await visibleText(page, 'footer form [role="alert"]');
-  state = await fieldState();
-  record(
-    "(error)",
-    "The failure is on screen in words; a failure that isn't about the address doesn't describe the field",
-    `"${shown}", described by "${state.described}"`,
-    /wrong|try again/i.test(shown) && state.described === "",
-  );
-  reply = {
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ ok: true, message: "Thanks for signing up." }),
-  };
-  await step(
-    page,
-    "Enter",
-    "Success (answered in the browser)",
-    (f) => f.id === "newsletter-email",
-  );
-  await sleep(1_000);
-  shown = await visibleText(page, 'footer form [role="status"]');
-  record("(status)", "The confirmation is on screen", shown, /thanks/i.test(shown));
+  await page
+    .waitForFunction(() => location.pathname === "/emails", { timeout: 20_000 })
+    .catch(() => {});
+  await sleep(ANNOUNCE_WAIT_MS);
+  const focus = await focusNow(page);
+  record("Enter", "Opens the page, with focus on its heading", describe(focus), focus.tag === "h1");
+  await page.goto(`${BASE}/emails?problem=failed`, { waitUntil: "load" });
+  const shown = await visibleText(page, 'main [role="alert"]');
+  record("(error)", "A change that failed says so on screen", shown, /can't be sure/i.test(shown));
   await page.close();
 }
 
@@ -2178,7 +2103,7 @@ if (productPath) {
 }
 await pageChanges();
 await desktopMenu();
-await newsletter();
+await emailSignUp();
 await quickAddPhonesOnly();
 await sortWithArrowKeys();
 await arrowGroups(productPath);

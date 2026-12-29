@@ -163,7 +163,7 @@ N/A means it doesn't apply to anything on the site today. Re-check when that cha
 | [1.3.2](https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html) | Meaningful Sequence | A | Reading order in the code makes sense. | DOM order matches visual order; no CSS `order` that reorders meaning. |
 | [1.3.3](https://www.w3.org/WAI/WCAG22/Understanding/sensory-characteristics.html) | Sensory Characteristics | A | Instructions don't rely only on shape, position, size or sound. | Never "tap the icon on the right"; name the control. |
 | [1.3.4](https://www.w3.org/WAI/WCAG22/Understanding/orientation.html) | Orientation | AA | Works in portrait and landscape. | Never lock orientation. |
-| [1.3.5](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html) | Identify Input Purpose | AA | Fields about the user say what they are (`autocomplete`). | Newsletter email has `autocomplete="email"` and `type="email"`. |
+| [1.3.5](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html) | Identify Input Purpose | AA | Fields about the user say what they are (`autocomplete`). | N/A today: no field of ours asks about the user. Shopify's sign-in and checkout do. |
 | [1.3.6](https://www.w3.org/WAI/WCAG22/Understanding/identify-purpose.html) | Identify Purpose | AAA | The purpose of icons and regions can be determined. | AAA. Landmarks and named icon buttons cover most of it. |
 | [1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) | Use of Color | A | Colour isn't the only way to show something. | Sale, sold out and selected states also use text, borders or icons. |
 | [1.4.2](https://www.w3.org/WAI/WCAG22/Understanding/audio-control.html) | Audio Control | A | Audio that plays by itself can be stopped. | N/A: no autoplay audio. |
@@ -224,9 +224,9 @@ N/A means it doesn't apply to anything on the site today. Re-check when that cha
 | [3.2.4](https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification.html) | Consistent Identification | AA | Things that do the same job are named the same. | "Add to cart" everywhere; same icon names everywhere. |
 | [3.2.5](https://www.w3.org/WAI/WCAG22/Understanding/change-on-request.html) | Change on Request | AAA | Context changes happen only on request. | AAA. |
 | [3.2.6](https://www.w3.org/WAI/WCAG22/Understanding/consistent-help.html) | Consistent Help | A | Help (contact details, help pages) appears in the same relative order on every page. | Contact and delivery/returns links live in the shared footer. |
-| [3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html) | Error Identification | A | Input errors are identified and described in text. | Newsletter and cart errors in text, `role="alert"`. |
+| [3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html) | Error Identification | A | Input errors are identified and described in text. | Cart errors in text, `role="alert"`. A failed email sign-up says so on the page. |
 | [3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html) | Labels or Instructions | A | Inputs have labels or instructions. | Visible labels (or a visible heading plus `aria-label`) on every field. |
-| [3.3.3](https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html) | Error Suggestion | AA | Errors come with a suggestion for fixing them. | e.g. "Enter an email address like name@example.com". |
+| [3.3.3](https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html) | Error Suggestion | AA | Errors come with a suggestion for fixing them. | A field that can be wrong says how to put it right, e.g. "Enter an email address like name@example.com". |
 | [3.3.4](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html) | Error Prevention (Legal, Financial, Data) | AA | Legal/financial submissions can be reversed, checked or confirmed. | Checkout is Shopify's; the cart lets people review and change lines. |
 | [3.3.5](https://www.w3.org/WAI/WCAG22/Understanding/help.html) | Help | AAA | Context-sensitive help is available. | AAA. |
 | [3.3.6](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-all.html) | Error Prevention (All) | AAA | All submissions can be reversed, checked or confirmed. | AAA. |
@@ -338,8 +338,8 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
 - Errors are text, near the field, tied with `aria-describedby`, announced with `role="alert"`, and say how to fix them.
 - Success is `role="status"`.
 - **Tie only the field's own error to it.** A result that isn't about the field (a server failure, a success) is spoken by its live region alone. When NVDA's focus was in the field, a live region that also described the field was read twice.
-- **Check the field yourself, with `noValidate` on the form.** Chrome's validation bubble disappears after a few seconds, so the error isn't left on screen in words. After a failed submit, NVDA also read the bubble's message again on every keystroke. Show your own message in the `role="alert"` under the field, set `aria-invalid`, and keep focus in the field (`NewsletterForm.tsx`). Without JavaScript the server checks it.
-- **A repeat of the same message must still change the region,** or it isn't read again. The newsletter form adds a no-break space on every other submit.
+- **Check the field yourself, with `noValidate` on the form.** Chrome's validation bubble disappears after a few seconds, so the error isn't left on screen in words. After a failed submit, NVDA also read the bubble's message again on every keystroke. Show your own message in the `role="alert"` under the field, set `aria-invalid`, and keep focus in the field. Without JavaScript the server checks it.
+- **A repeat of the same message must still change the region,** or it isn't read again. `markRepeat` (`lib/live-announcer.ts`) adds a no-break space to it.
 - Never disable a focused button. Use `aria-disabled` and guard the handler (ENGINEERING.md §6). NVDA then says "unavailable" while it's busy, and focus stays put.
 
 ### 5.9 Dialogs and drawers (WAI-ARIA APG: Dialog (Modal))
@@ -495,11 +495,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - Enter and Space toggle it from the button;
   - Tab enters the panel;
   - Escape returns focus to the button, with `aria-expanded` already false for at least a frame.
-- **The newsletter form:**
-  - empty and malformed addresses get an on-screen error that describes the field, and a second empty submit says it again;
-  - a forced failure and a forced success are shown in words.
-
-  Every request to `/api/newsletter` is answered in the browser, so no sign-up reaches the server.
+- **Email sign-up, signed out:** Enter on the footer's link opens the page with focus on its heading, and a change that failed says so in words.
 - **The sort menu:** ArrowDown picks the next order, which applies, with focus kept on the select.
 - **Arrow keys in groups:** on the Dogs page's category row, Right and Left (wrapping) move between categories without leaving the page, and Shift+Tab still steps back one. On a product page, Right moves to the next value of an option without choosing it.
 - **Pressing outside:** the phone menu, search and cart close with a tap on the page beside them, level with the header's buttons and halfway down. The tap opens nothing else, stays on the page and returns focus to the opener. A tap inside leaves them open.
@@ -593,7 +589,7 @@ To update guidepup, change the versions in `scripts/nvda/tools/package.json` and
 GUIDEPUP_DIR=<scratch folder> node scripts/nvda/flows.mjs http://localhost:5173 <out-prefix> [flows]
 ```
 
-The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` expects the line `product` adds, so run them in that order.
+The flows are `product`, `cart`, `menu` and `desktopNav`. `cart` expects the line `product` adds, so run them in that order.
 
 **Rules the script keeps:**
 
@@ -601,7 +597,7 @@ The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` e
   - Never find the window by its title. The owner's own Chrome may have the same page, and the same title, open.
   - The shell launches Chrome with its window hidden, so the script shows and raises it through `scripts/nvda/foreground.ps1`. That uses Windows calls only and sends no keys.
   - A system prompt in front, such as Windows Security, stops the run until someone closes it.
-- **Cart and newsletter failures are forced in the browser.** Requests are answered by the script, so no sign-up ever reaches the server. It never goes near checkout.
+- **Cart failures are forced in the browser.** The script answers those requests. It never goes near checkout.
 - **NVDA speaks aloud** while it runs. It takes the keyboard for the run.
 
 **What it checks:**
@@ -620,7 +616,6 @@ The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` e
   - typing reads "3 suggestions for <term>";
   - Escape returns focus to the opener.
 - **The desktop menu:** focus on the button opens the panel, so Enter reads "collapsed" and Enter again "expanded"; Tab reaches the panel's first link; Escape from the panel reads "Dogs categories, button, collapsed".
-- **The newsletter form:** an empty submit reads "Please enter your email address."; a failure and a success are each read once.
 
 **Quirks to look for:**
 
@@ -645,7 +640,7 @@ The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` e
 
 - **The tools** come from the lockfile in `scripts/voiceover/tools`. Update them as 6.3 says for NVDA.
 - **What VoiceOver said:** each step records the phrases guidepup captures for the key, then polls VoiceOver's last phrase for a few seconds. That catches live-region speech that no key asked for, such as "added to your cart".
-- **Newsletter requests** are answered in the browser, so no sign-up reaches the server. Any navigation away from the local site is blocked, so a stray VO+Space on the cart's Checkout or Shop Pay link goes nowhere.
+- **Any navigation away from the local site** is blocked, so a stray VO+Space on the cart's Checkout or Shop Pay link goes nowhere.
 - **Each step also records the open dialog and any live-region text,** so the report tells "nothing was said" apart from "nothing happened". VoiceOver's usage hints ("You are currently on a button…") are kept in the log but ignored by the checks.
 - **Checks are on words, not exact phrases,** because VoiceOver's wording ("web dialog", "dimmed") differs from NVDA's. Read the quoted phrases in the report, not only pass and fail.
 - **Announcements warn when VoiceOver stays silent, and fail when the page wrote nothing.** On the runner, VoiceOver with WebKit speaks live-region announcements in some runs and not others. Affected: the cart's added, quantity and removed messages, and the search suggestion count.
@@ -662,7 +657,6 @@ The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` e
 
 - **The product page and cart:** the first heading is the product name; Add to cart is a button; VO+Space on it opens the cart and "<product> added to your cart." is spoken; VO+Space on Increase gives "quantity 2" and on Remove gives "removed"; Escape returns to Add to cart. Buttons are pressed with VO+Space, as VoiceOver users do.
 - **The menu and search (1024px wide):** Menu is a button; VO+Space opens the Menu dialog and Escape returns to Menu; the search dialog opens, typing announces the number of suggestions, and Escape returns to Search.
-- **The newsletter form:** an empty submit speaks "Please enter your email address."; a success speaks its message.
 
 **Not covered:** VoiceOver on iOS (the CI runner can't run it). WebKit with VoiceOver on macOS is the closest automated stand-in; a person with an iPhone still needs to swipe through once before a big release (ENGINEERING.md §6).
 

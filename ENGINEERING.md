@@ -85,7 +85,7 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   Don't place real orders or sign up real emails from staging. With `APP_ENV=staging` set on that environment,
   `isStaging(env)` (`lib/env.ts`) turns on the safeguards:
   - `noindex` and a block-all robots.txt (`lib/staging.ts`, `server.ts`);
-  - no newsletter writes;
+  - no change to a customer's email sign-up (`lib/email-sign-up.server.ts`), and no "Sign in" on that page;
   - no checkout buttons, and a 403 for this site's checkout redirects (`/checkout`, `/cart/<id>:<qty>`, `/buy/…`);
   - a "Staging: not the live shop" banner on every page (`components/StagingNotices.tsx`).
 
@@ -128,7 +128,6 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - product with no images or no alt text
   - very long Collective product titles
   - a blank metaobject or metafield in admin
-  - no `PRIVATE_ADMIN_API_TOKEN`
   - logged out
   - slow network or JavaScript not yet loaded
   - 320px width
@@ -216,15 +215,15 @@ Never write "tested" for something you didn't run.
     returns `[]`: the error boundary renders its own `<title>`, and an error page has no canonical link.
   - The root loader doesn't re-run on navigation, only after an action (`shouldRevalidate` in `root.tsx`). Keep it
     that way: if the root's share of a failed request errors, the root boundary replaces the whole layout.
-  - Actions return `data<T>()` with an exported result type that the component imports (`api.newsletter.ts` ↔ `NewsletterForm.tsx`).
-    A form that must also work without JavaScript gets a 303 back to its page for a native post (`Accept: text/html`),
-    carrying only a fixed outcome key, never what was typed (`wantsPage` and `newsletterReturnPath` in `lib/newsletter.server.ts`).
+  - A form that changes something posts natively, so it works without JavaScript. Its action answers with a 303 back to
+    the page, carrying only a fixed word for what went wrong, never what was typed or who sent it (`routes/emails.tsx`,
+    `lib/email-sign-up.server.ts`).
 - **Errors:**
   - Check GraphQL `errors` and empty `data`. Never render a half-empty page silently.
   - Show the user a clear message. Log server-side without personal data.
-  - A part of a page that makes its own request (a widget, a footer form, Load more) must not take the page down
+  - A part of a page that makes its own request (a widget, Load more) must not take the page down
     when that request fails. Use a plain `fetch` in try/catch to an `api.*` route and validate the JSON, as
-    `NewsletterForm.tsx`, "Recently viewed" (`routes/product.tsx`) and `useLoadMore` (`CollectionBrowse.tsx`) do.
+    "Recently viewed" (`routes/product.tsx`) and `useLoadMore` (`CollectionBrowse.tsx`) do.
     A React Router fetcher sends its failures to the route's error boundary, which replaces the page.
 - **Types:**
   - No `any`.
@@ -315,7 +314,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
    - text size: no visible text or form field under 12px
    - every page linked from the header, footer, `/collections` and `/collections/all` (each collection and product), at 390px and 1440px, for target size and text size
    - keyboard and announcement flows (`a11y-keyboard.mjs`): real key presses through the menus, search, filter and quick add sheets, footer link groups, moving between pages, product page, cart drawer
-     and newsletter, checking focus after every key, that announcements come from inside the open dialog, that failures show in
+     and the footer's email sign-up link, checking focus after every key, that announcements come from inside the open dialog, that failures show in
      words, forced colours and reduced motion. See docs/accessibility.md §6.1.
 
    `KNOWN_NO_FOCUS_RING` in the script lists temporary exceptions, each with a reason and a fix.
@@ -329,7 +328,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
      2. VO+U opens the rotor. Check the Headings list (one h1, sensible order), Landmarks (banner, navigation, main, contentinfo) and Links (no "click here", no duplicates without context).
      3. Tab to the variant picker, change a size, and hear the new price.
      4. Activate "Add to cart". Hear the cart update, land in the drawer, then Escape back to the button.
-     5. Submit the newsletter form empty, then with an email, and hear the error and the result.
+     5. Follow the footer's "Sign up for emails" and hear the new page's heading.
    - **VoiceOver, iOS (Safari):** Settings › Accessibility › VoiceOver. Swipe right through the home, collection and product pages.
      Use the rotor (two-finger twist) for Headings. Double-tap to open the menu, search and cart. Check nothing is read twice or skipped.
    - **NVDA, Windows (Firefox or Chrome):** run `scripts/nvda/flows.mjs` (docs/accessibility.md §6.3). It records
@@ -337,7 +336,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
      1. Insert+F7 lists links, headings and landmarks.
      2. H and Shift+H move by heading, D by landmark.
      3. Tab through forms in focus mode.
-     4. Repeat the add-to-cart and newsletter flows above.
+     4. Repeat the add-to-cart and email sign-up steps above.
 
    Record what you tested, and with which screen reader and browser, in the PR. If you couldn't run one, say so.
 
@@ -388,8 +387,13 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 - **Cookies:** `HttpOnly; Secure; SameSite=Lax`, unless client JavaScript must read the cookie. If so, write the reason in a comment.
 - **Personal data:**
   - No emails, names or addresses in logs, analytics, test fixtures or screenshots.
-  - Newsletter sign-ups need explicit consent (UK GDPR and PECR). Never re-subscribe someone who unsubscribed.
-- **Abuse:** public write endpoints (`api.newsletter.ts`) need an Origin check and bot or rate protection.
+  - Any sign-up for marketing email needs explicit consent (UK GDPR and PECR). Never re-subscribe someone who unsubscribed.
+    The one sign-up (`/emails`, `lib/email-sign-up.server.ts`) works only for a signed-in customer and their own address,
+    whose own press is the consent. Don't add a form that takes any address: Shopify sends its confirmation email only for
+    the Online Store's own form, never for a customer an app creates.
+- **Abuse:** a public write endpoint needs an Origin check and bot or rate protection. We have none of our own: the writes
+  are the cart and signing out (Hydrogen's handlers) and the email sign-up, which needs a signed-in customer. React Router refuses a
+  page action whose `Origin` isn't ours, and the session cookie is `SameSite=Lax`.
 - **Dependencies:**
   - Never take a release just because it's new. Pick the newest stable version (no alpha, beta, rc, canary or next)
     published 1 to 3 months ago. If nothing falls in that window, leave the package alone.
@@ -423,7 +427,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   | `CATALOGUE_CACHE` (`Cache.short()`) | 1 s, then 9 s | product page (`routes/product.tsx`), collection page (`lib/collection.ts`), `/collections` (`lib/collections.ts`), search (`lib/search.ts`), recently viewed (`routes/api.recently-viewed.ts`), quick add (`routes/api.quick-add.ts`), homepage (`routes/home.tsx`) | Price and stock must stay fresh. The homepage query returns product cards as well as the homepage metaobject, so it takes this stricter strategy, not `CONTENT_CACHE` |
   | `CONTENT_CACHE` (`Cache({ maxAge: 60, staleWhileRevalidate: 600 })`) | 60 s, then 10 min | pages (`routes/page.tsx`), sitemap (`lib/sitemap.ts`) | Content merchants edit in admin. An edit reaches shoppers within about a minute |
   | `SHOP_CACHE` (`Cache.long()`) | 1 h, then 23 h | shop settings, menus and the policy list (`ROOT_LAYOUT_QUERY` in `lib/root-layout.ts`), the search panel's photo tiles (`lib/search-tiles.ts`), policy page (`routes/policy.tsx`) | Rarely changes. A menu or policy edit can take up to an hour to show |
-  | none | | cart and predictive search (Hydrogen's handlers), customer account (`routes/account.tsx`, Customer Account API), the redirect lookup on a 404 (Hydrogen) | Buyer-specific, or managed by Hydrogen |
+  | none | | cart and predictive search (Hydrogen's handlers), customer account and email sign-up (`routes/account.tsx`, `routes/emails.tsx`, Customer Account API), the redirect lookup on a 404 (Hydrogen) | Buyer-specific, or managed by Hydrogen |
 
   Never cache a query whose answer depends on who asks (a customer access token,
   a cart ID, `buyer` in `@inContext`): give it no strategy.
@@ -571,6 +575,8 @@ and delete its line here in that PR.
   at the owner's request. When the shop has its own dog and cat photos, set them as the homepage entry's panel 1 and panel 2
   images, pass those panels to `PetTiles`, use them in the search panel (`SearchDrawer.tsx`) and on the Dogs and Cats cards
   at `/collections` (`CollectionCard.tsx`), and delete the stand-ins.
+- **§6 email sign-up:** nobody has signed in, signed up and stopped the emails on `/emails` with a real customer. It needs
+  HTTPS (`npm run dev:https`) and an account. The tests use a stand-in for Shopify's answers.
 - **§9 images:**
   - The full-bleed photos (the homepage and About heroes) and the dog and cat tiles (`components/PetTiles.tsx`) sit in
     boxes whose shape follows the screen, so they need a `<picture>` with one cropped source per shape.
@@ -583,18 +589,6 @@ and delete its line here in that PR.
 - **Search panel tiles:** the root loader waits for them (`loadSearchTiles` in `root.tsx`) with no time limit, so a slow
   answer on a cold cache holds up the page for content in a closed dialog. A failure is handled: the menu's tiles show.
 - **§8 security:**
-  - The newsletter's rate limit (5 attempts per IP, or per IPv6 /64, in 10 minutes; `lib/newsletter.server.ts`) is
-    best effort. The workers have no shared storage, so each isolate counts on its own and starts empty when Oxygen
-    replaces it. It slows a naive script hitting one isolate, not one spread across isolates or addresses. Closing
-    that needs a shared counter (see "rate-limit counters" in `docs/resilience-and-staging.md`) or a bot challenge.
-  - The newsletter answers no sooner than 2 s after a request arrives (`NEWSLETTER_MIN_RESPONSE_MS`), so the response
-    time doesn't show whether an address is already subscribed (one Admin API call) or new (two), or that the
-    honeypot caught a bot (none). That narrows the timing channel; it doesn't close it. When the Admin API is slower
-    than the floor, a new address still answers later than a subscribed one.
-  - Without JavaScript, a newsletter sign-up comes back to its page as `?newsletter=<outcome>#newsletter-email`.
-    After "invalid email" the typed address is gone, because only a fixed outcome may go in the URL, and the message
-    shows again if the shopper reloads. Screen readers hear it as the description of the email input, which the
-    `#newsletter-email` anchor focuses (checked in Chrome only); nothing announces it on its own.
   - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
 - **§4 code:**
   - `as` casts on external data (`CollectionBrowse.tsx`: the filter JSON in `filterValueInputParamEntries`; `mediaImage` in

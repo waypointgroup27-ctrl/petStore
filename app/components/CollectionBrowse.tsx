@@ -29,7 +29,6 @@ import { withListPosition } from "~/lib/list-position";
 import { announce } from "~/lib/live-announcer";
 import { loadMoreEndpoint, loadMoreFailureMessage, readLoadMorePage } from "~/lib/load-more";
 import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
-import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { pageKey } from "~/lib/page-focus";
 import {
   draftFromPrice,
@@ -1110,7 +1109,7 @@ export function LoadMore({
 }) {
   const location = useLocation();
   const endCursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
-  const params = withoutNewsletterOutcome(new URLSearchParams(location.search));
+  const params = new URLSearchParams(location.search);
   if (endCursor) params.set("after", endCursor);
   const nextSearch = params.toString();
   // Without JavaScript, the link opens the next page on its own.

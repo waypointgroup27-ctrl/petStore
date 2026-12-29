@@ -8,8 +8,7 @@
 // - Local URLs only, so it never runs against the live shop. macOS only.
 // - It sends real keystrokes to the Mac, so run it on a CI runner (the "Screen reader (VoiceOver)"
 //   workflow), never on a Mac someone is using.
-// - Newsletter requests are answered here, so no sign-up reaches the server. Nothing goes near
-//   checkout.
+// - Nothing goes near checkout.
 //
 // Set-up (the workflow does this): copy scripts/voiceover/tools/package.json and package-lock.json
 // to a folder outside the repo, then `npm ci`, `npx playwright install webkit` and
@@ -424,49 +423,6 @@ async function menuAndSearch(context) {
   await page.close();
 }
 
-async function newsletter(context) {
-  const page = await context.newPage();
-  // Answer every sign-up here, so nothing reaches the server.
-  await page.route("**/api/newsletter**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ ok: true, message: "Thanks for signing up." }),
-    }),
-  );
-  await openPage(page, "/");
-  const screen = "Newsletter";
-  await focusOn(
-    page,
-    screen,
-    "footer input[type=email]",
-    "the email field is read with its label",
-    has("email"),
-  );
-  await step(
-    page,
-    screen,
-    "Enter (empty)",
-    'the error is spoken: "Please enter your email address."',
-    () => voiceOver.press("Enter"),
-    has("enter your email address"),
-    3000,
-  );
-  await step(
-    page,
-    screen,
-    "type, Enter",
-    'the answer is spoken: "Thanks for signing up."',
-    async () => {
-      await voiceOver.type("someone@example.com");
-      await voiceOver.press("Enter");
-    },
-    has("thanks for signing up"),
-    5000,
-  );
-  await page.close();
-}
-
 const browser = await webkit.launch({ headless: false });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 // Never leave the local shop. VO+Space acts on VoiceOver's cursor, not keyboard focus, and the cart
@@ -482,7 +438,7 @@ await context.route("**/*", (route) => {
 });
 await voiceOver.start({ capture: "initial" });
 try {
-  for (const flow of [productAndCart, menuAndSearch, newsletter]) {
+  for (const flow of [productAndCart, menuAndSearch]) {
     try {
       await flow(context);
     } catch (cause) {

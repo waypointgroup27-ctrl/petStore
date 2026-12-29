@@ -7,15 +7,14 @@
 // - Before every key, the window in front must belong to the Chrome this script launched
 //   (checked by process ID, never by title). If not, the run stops, so keys never land in
 //   another app.
-// - Cart and newsletter failures are forced in the browser. Every newsletter request is
-//   answered here, so no sign-up reaches the server. Nothing goes near checkout.
+// - Cart failures are forced in the browser. Nothing goes near checkout.
 //
 // Set-up, once, outside the repo: copy scripts/nvda/tools/package.json and package-lock.json there, then
 //   npm ci && npx guidepup install nvda
 // Run:
 //   GUIDEPUP_DIR=<that folder> node scripts/nvda/flows.mjs http://localhost:5173 <out-prefix> [flows]
 // Writes <out-prefix>.json (every step and every speech event) and <out-prefix>.md (a table per
-// screen: key, expected, observed, result). Flows: product, cart, menu, desktopNav, newsletter.
+// screen: key, expected, observed, result). Flows: product, cart, menu, desktopNav.
 // `cart` expects the line `product` adds.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -107,14 +106,10 @@ const browser = await puppeteer.launch({
 chromePid = browser.process().pid;
 const [page] = await browser.pages();
 let failCart = false;
-let newsletterReply = null; // null: abort the request
 await page.setRequestInterception(true);
 page.on("request", (request) => {
   const url = new URL(request.url());
   if (request.isNavigationRequest() && url.origin !== BASE) return request.abort();
-  if (url.pathname === "/api/newsletter") {
-    return newsletterReply ? request.respond(newsletterReply) : request.abort("failed");
-  }
   if (failCart && url.pathname === "/api/cart" && request.method() === "POST") {
     return request.respond({ status: 503, contentType: "text/plain", body: "Service Unavailable" });
   }
@@ -439,33 +434,6 @@ const flows = {
       rejectSpeech: /button, expanded/i,
       expectFocus: /categories/,
     });
-  },
-
-  async newsletter() {
-    screen = "Newsletter (footer)";
-    await goto("/");
-    await focusOn("#newsletter-email", "newsletter email field");
-    await step("Enter", "“Please enter your email address.”; focus stays in the field", {
-      expectSpeech: /enter your email address/i,
-      expectFocus: /newsletter-email/,
-    });
-    await step("type address", "Typing is echoed, with no error read on every key", {
-      act: () => typeChecked("nvda.check@example.com"),
-      rejectSpeech: /please include|is missing/i,
-    });
-    newsletterReply = { status: 503, contentType: "text/plain", body: "Service Unavailable" };
-    await step("Enter", "Forced failure: “Something went wrong …”, said once", {
-      expectSpeech: /^[^|]*(wrong|try again)[^|]*$/i,
-    });
-    newsletterReply = {
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ ok: true, message: "Thanks for signing up." }),
-    };
-    await step("Enter", "Success (answered in the browser): said once", {
-      expectSpeech: /^[^|]*Thanks for signing up\.[^|]*$/,
-    });
-    newsletterReply = null;
   },
 };
 

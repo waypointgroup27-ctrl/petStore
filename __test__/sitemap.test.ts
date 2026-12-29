@@ -117,6 +117,7 @@ test("lists the fixed pages and what's published in admin, as cacheable XML", as
   assert.deepEqual(await sitemapPaths(response), [
     "/",
     "/collections",
+    "/emails",
     "/pages/accessibility",
     "/collections/dogs",
     "/products/rich-earth-lead-collar",

@@ -622,6 +622,8 @@ const pages = [
   ["Privacy policy", "/policies/privacy-policy", 1440],
   ["Accessibility statement", "/pages/accessibility", 1440],
   ["Accessibility statement (mobile)", "/pages/accessibility", 390],
+  ["Email sign-up", "/emails", 1440],
+  ["Email sign-up (mobile)", "/emails", 390],
 ];
 
 for (const [label, path, width] of pages) {
@@ -654,7 +656,14 @@ for (const [label, path, width] of pages) {
     ],
   );
 }
-for (const path of ["/", "/collections/all", "/collections", "/cart", ...product([productPath])]) {
+for (const path of [
+  "/",
+  "/collections/all",
+  "/collections",
+  "/cart",
+  "/emails",
+  ...product([productPath]),
+]) {
   report(`Reflow at 320px ${path}`, await reflowAt320(path), []);
 }
 

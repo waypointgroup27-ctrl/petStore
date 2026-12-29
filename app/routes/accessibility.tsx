@@ -113,10 +113,6 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
             again near the top of the page. On the last page of your orders, a screen reader can
             lose your place.
           </li>
-          <li>
-            <strong>Newsletter form.</strong> With JavaScript turned off, it clears an email address
-            that has a mistake, so you have to type it again.
-          </li>
         </ul>
         <h3>Seeing and tapping</h3>
         <ul>
@@ -160,8 +156,7 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
         <ul>
           <li>Automated accessibility checks on our main types of page, before each release.</li>
           <li>
-            Automated tests that press real keys in the menus, search, product pages, cart and
-            newsletter form.
+            Automated tests that press real keys in the menus, search, product pages and cart.
           </li>
           <li>Checks with large text, extra text spacing and narrow screens.</li>
           <li>

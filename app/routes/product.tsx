@@ -42,7 +42,6 @@ import {
 import { metaDescription } from "~/lib/meta-description";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
-import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { deliveryAndReturns } from "~/lib/policy";
 import { ProductProvider, useProductForm } from "~/lib/product";
 import { productDescriptor, readableLabel, readProductCards } from "~/lib/product-card-data";
@@ -659,10 +658,7 @@ function VariantOptions({
   const { options, register } = useProductForm();
   const swatches = useMemo(() => buildSwatchLookup(product), [product]);
   const location = useLocation();
-  const baseParams = useMemo(
-    () => withoutNewsletterOutcome(new URLSearchParams(location.search)),
-    [location.search],
-  );
+  const baseParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const choosable = options.filter((option) => !isPlaceholderOption(option));
   if (choosable.length === 0) return null;
 
@@ -1442,7 +1438,7 @@ export default function ProductRoute({ loaderData }: Route.ComponentProps) {
           product,
           result.selectedOptions,
           result.selectedVariant?.product?.handle,
-          withoutNewsletterOutcome(new URLSearchParams(location.search)),
+          new URLSearchParams(location.search),
         );
         void navigate(url, {
           replace: true,

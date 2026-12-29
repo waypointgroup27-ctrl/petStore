@@ -13,7 +13,7 @@ import type { CachedStorefrontClient } from "~/lib/storefront";
 import { CONTENT_CACHE } from "~/lib/storefront-cache";
 
 /** Pages this app has whatever is in admin. */
-const FIXED_PATHS = ["/", "/collections", "/pages/accessibility"];
+const FIXED_PATHS = ["/", "/collections", "/emails", "/pages/accessibility"];
 
 /**
  * The most requests for one kind of page. It stops a list that never says it has ended, and at 250

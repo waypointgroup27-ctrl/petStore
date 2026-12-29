@@ -73,9 +73,10 @@ Target: WCAG 2.2 AA. Every focusable element gets a visible 2px ring (charcoal o
 | `/search` | Search results, with the same filters. Also where the search panel leads without JavaScript |
 | `/cart` | The cart page. Also where the cart drawer leads without JavaScript |
 | `/account` | Sign in, order history, log out. Shopify runs the sign-in itself (`app/lib/customer-account.ts`) |
+| `/emails` | Sign up for the shop's emails, or stop them. Needs a sign-in, so nobody can sign up someone else |
 | `/pages/:handle`, `/policies/:handle` | Pages and policies from admin. `/pages/accessibility` is in code |
 | `/sitemap.xml`, `/robots.txt` | For search engines |
-| `/api/*` | What the pages call: the newsletter, recently viewed, quick add. The cart and search suggestions use Hydrogen's own handlers |
+| `/api/*` | What the pages call: Load more, recently viewed, quick add. The cart and search suggestions use Hydrogen's own handlers |
 
 An address with no page is checked against the URL redirects in admin, then gets the 404 page.
 
@@ -105,8 +106,7 @@ Oxygen sets the Storefront API and customer account ones on a linked storefront.
 | `PRIVATE_STOREFRONT_API_TOKEN` | Reading the real store. Without it, the demo catalogue shows |
 | `PUBLIC_STOREFRONT_ID` | Shopify analytics. Optional |
 | `PUBLIC_CHECKOUT_DOMAIN` | Lets the page's security policy (CSP) allow the checkout domain. Optional |
-| `SHOP_ID`, `PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID`, `SESSION_SECRET` | `/account`. All three are needed; `SESSION_SECRET` signs the session cookie and should be at least 32 random characters |
-| `PRIVATE_ADMIN_API_TOKEN` | The footer's newsletter form. An Admin API token from a custom app with `write_customers`. Without it, the form says sign-up isn't available yet |
+| `SHOP_ID`, `PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID`, `SESSION_SECRET` | `/account` and `/emails`. All three are needed; `SESSION_SECRET` signs the session cookie and should be at least 32 random characters |
 | `APP_ENV` | `staging` turns on the staging safeguards ([ENGINEERING.md](ENGINEERING.md) §1). Leave it unset everywhere else |
 | `MOCK_SHOP` | `1` shows the demo catalogue even with a token |
 
