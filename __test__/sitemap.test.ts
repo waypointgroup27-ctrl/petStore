@@ -1,22 +1,13 @@
 // /sitemap.xml, run through Hydrogen's real client with a stubbed Storefront API.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { afterEach, mock } from "node:test";
 
 import { RouterContextProvider } from "react-router";
 
 import routes from "../app/routes.ts";
+import "./helpers/app-modules.ts";
 
-// Resolve the app's `~/*` alias so the route module can run under `node --test`.
-const APP_ROOT = new URL("../app/", import.meta.url);
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (!specifier.startsWith("~/")) return nextResolve(specifier, context);
-    return nextResolve(new URL(`${specifier.slice(2)}.ts`, APP_ROOT).href, context);
-  },
-});
-
-// Dynamic imports: static imports are linked before this module body registers the hook.
+// Dynamic imports: static imports are linked before the helper's hook is registered.
 const { loader } = await import("../app/routes/sitemap.ts");
 const { envContext } = await import("../app/lib/env.ts");
 const { sitemapXml } = await import("../app/lib/sitemap.ts");

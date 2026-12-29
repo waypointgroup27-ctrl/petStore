@@ -7,7 +7,7 @@ import { CART_DRAWER_ID, SEARCH_DRAWER_ID, openDialogFromLinkClick } from "~/lib
 import type { NavItem } from "~/lib/menu";
 import type { StorefrontShop } from "~/lib/storefront-shop";
 
-import { ArrowIcon, BagIcon, SearchIcon, UserIcon } from "./Icons";
+import { ArrowIcon, BagIcon, ChevronDownIcon, SearchIcon, UserIcon } from "./Icons";
 import { ListPosition } from "./ListPosition";
 import { Wordmark } from "./Logo";
 import { MobileNav, MobileNavTrigger } from "./MobileNav";
@@ -297,10 +297,7 @@ function DesktopNavDisclosure({ item, position }: { item: NavItem; position: Pos
         // The chevron sits at the start of its 48px target, right beside the word it belongs to.
         className="text-on-surface focus-visible:outline-accent inline-flex size-12 cursor-pointer items-center justify-start self-center rounded-[2px] hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0"
       >
-        <img
-          src="/icons/icon-chevron-down.svg"
-          alt=""
-          aria-hidden="true"
+        <ChevronDownIcon
           className={`size-3.5 motion-safe:transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>

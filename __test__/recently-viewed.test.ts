@@ -3,11 +3,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  loadRecentlyViewed,
-  parseRecentlyViewedHandles,
-  RECENTLY_VIEWED_MAX_HANDLES,
-} from "../app/lib/recently-viewed.ts";
+import "./helpers/app-modules.ts";
+
+const { loadRecentlyViewed, parseRecentlyViewedHandles, RECENTLY_VIEWED_MAX_HANDLES } =
+  await import("../app/lib/recently-viewed.ts");
 
 type Product = { handle: string; title: string };
 
@@ -26,10 +25,16 @@ test("anything that isn't a product handle is dropped", () => {
   assert.deepEqual(parseRecentlyViewedHandles(""), []);
   assert.deepEqual(
     parseRecentlyViewedHandles(
-      `lead,,-lead,lead harness,lead/../x,lead:1,handle:x OR title:y,${"a".repeat(256)}`,
+      `lead,,lead harness,lead/../x,<b>,lead?x=1,handle:x OR title:y,${"a".repeat(256)}`,
     ),
     ["lead"],
   );
+});
+
+test("a supplier's handle with a symbol in it is kept", () => {
+  // Regression: only a-z, 0-9 and hyphens passed, so this harness never showed in the row.
+  const handle = "oak-forest-plaid-supaw-strong-lite™-dog-harness";
+  assert.deepEqual(parseRecentlyViewedHandles(`lead,${handle}`), ["lead", handle]);
 });
 
 test("at most eight handles are looked up", () => {

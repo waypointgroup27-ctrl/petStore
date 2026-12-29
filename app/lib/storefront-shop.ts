@@ -24,7 +24,11 @@ export type StorefrontShop = {
   paymentMethods: PaymentMethodLabel[];
 };
 
-export type StorefrontShopQueryData = RootLayoutQueryResult["shop"];
+/** The part of the root query's `shop` this file reads. */
+export type StorefrontShopQueryData = Pick<
+  RootLayoutQueryResult["shop"],
+  "name" | "brand" | "paymentSettings"
+>;
 
 /** The `paymentSettings` selection, typed with the Storefront API enums. */
 type PaymentSettingsData = {

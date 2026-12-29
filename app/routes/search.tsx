@@ -22,7 +22,7 @@ import { BreadcrumbJsonLd } from "~/components/JsonLd";
 import { ProductCard, type ProductCardData } from "~/components/ProductCard";
 import { hasActiveFilters } from "~/lib/collection-page";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
-import { loadSearchPage, type SearchPageData } from "~/lib/search";
+import { loadSearchPage, searchCountText, type SearchPageData } from "~/lib/search";
 import { pageMeta } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
 import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -154,11 +154,11 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
     navigation.state === "loading" &&
     navigation.location?.pathname === location.pathname &&
     navigation.location.search !== location.search;
-  const countText = (count: number) => `${count} results found for “${loaderData.searchTerm}”`;
+  const countText = searchCountText(loaderData.totalCount, loaderData.searchTerm);
   const { nodes, pageInfo, announcement, failure, isLoading, loadMore } = useLoadMore(
     loaderData.products,
     loaderData.pageInfo,
-    countText(loaderData.products.length),
+    countText,
   );
   const defaultSortValue = getSortByValue("RELEVANCE", false);
   const searchPath = `/search?q=${encodeURIComponent(loaderData.searchTerm)}`;
@@ -184,7 +184,7 @@ function SearchResults({ loaderData }: { loaderData: PerformedSearchData }) {
         </aside>
         <div>
           <Toolbar
-            countText={countText(nodes.length)}
+            countText={countText}
             sortOptions={SEARCH_SORT_OPTIONS}
             defaultSortValue={defaultSortValue}
             extraHiddenInputs={hiddenQuery}

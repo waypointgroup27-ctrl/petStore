@@ -7,15 +7,13 @@
 // of the request as its `updatedAt`. Search engines stop trusting dates that turn out to be false.
 import { gql } from "@shopify/hydrogen";
 
+import { INTERNAL_COLLECTION_HANDLE } from "~/lib/collections";
 import { absoluteUrl } from "~/lib/seo";
 import type { CachedStorefrontClient } from "~/lib/storefront";
 import { CONTENT_CACHE } from "~/lib/storefront-cache";
 
 /** Pages this app has whatever is in admin. */
 const FIXED_PATHS = ["/", "/collections", "/pages/accessibility"];
-
-/** Shopify's built-in "Home page" collection: for theme homepages, not a page for shoppers. */
-const INTERNAL_COLLECTIONS = new Set(["frontpage"]);
 
 /**
  * The most requests for one kind of page. It stops a list that never says it has ended, and at 250
@@ -126,7 +124,7 @@ async function loadCollections(storefrontClient: CachedStorefrontClient): Promis
   });
   return nodes
     .filter(
-      ({ handle, products }) => products.nodes.length > 0 && !INTERNAL_COLLECTIONS.has(handle),
+      ({ handle, products }) => products.nodes.length > 0 && handle !== INTERNAL_COLLECTION_HANDLE,
     )
     .map(({ handle }) => `/collections/${handle}`);
 }

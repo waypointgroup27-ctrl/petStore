@@ -117,20 +117,12 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
             choose a filter. Removing a filter can lose your place on the page.
           </li>
           <li>
-            <strong>Search results.</strong> The number of results at the top can be lower than the
-            real total. The right total is at the end of the list.
-          </li>
-          <li>
             <strong>Photo descriptions.</strong> Some product photos have no description of their
             own. Screen readers hear the product name instead.
           </li>
         </ul>
         <h3>Seeing and tapping</h3>
         <ul>
-          <li>
-            <strong>High contrast.</strong> With a dark high contrast theme in Windows, some icons
-            can’t be seen: the plus, minus and bin icons in the cart, and some dropdown arrows.
-          </li>
           <li>
             <strong>Swiping on phones.</strong> Rows of products, the row of category tiles and the
             photos in quick add have no previous or next buttons.
@@ -148,8 +140,7 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
         <ul>
           <li>
             <strong>Option names.</strong> Some come from our suppliers and aren’t clear, for
-            example “Upgraded BGrey Pink”. Some products with nothing to choose show “Default
-            Title”.
+            example “Upgraded BGrey Pink”.
           </li>
           <li>
             <strong>Checkout, sign-in and the cookie message.</strong> These are run by Shopify. We

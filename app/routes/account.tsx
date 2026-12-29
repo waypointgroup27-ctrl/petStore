@@ -84,14 +84,17 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   try {
     const { data, errors } = await client.graphql(ACCOUNT_QUERY, { accessToken, variables });
     if (errors || !data.customer) {
-      return { status: "error", message: errors?.[0]?.message ?? "Customer not found." } as const;
+      console.error(
+        `Account query failed: ${errors?.map(({ message }) => message).join("; ") ?? "no customer"}`,
+      );
+      return { status: "error" } as const;
     }
     return { status: "signed-in", customer: data.customer } as const;
-  } catch {
-    return {
-      status: "error",
-      message: "We couldn't load your account. Try again later.",
-    } as const;
+  } catch (error) {
+    console.error(
+      `Account query failed: ${error instanceof Error ? error.message : "unknown error"}`,
+    );
+    return { status: "error" } as const;
   }
 }
 
@@ -108,7 +111,7 @@ export default function AccountRoute({ loaderData }: Route.ComponentProps) {
       {loaderData.status === "error" ? (
         <>
           <p role="alert" className="border-border bg-surface-secondary rounded border p-4">
-            {loaderData.message}
+            We couldn&apos;t load your account. Try again later.
           </p>
           <LogoutForm />
         </>
@@ -118,17 +121,24 @@ export default function AccountRoute({ loaderData }: Route.ComponentProps) {
   );
 }
 
+/** Shown when `createRequestCustomerAccount` finds a setting missing, or over plain HTTP. */
 function Unavailable() {
   return (
     <section className="border-border rounded border p-8" aria-labelledby="unavailable-heading">
       <h2 id="unavailable-heading" className="type-heading-md text-on-surface mb-3">
-        Customer Accounts aren&apos;t set up
+        Sign-in isn&apos;t available right now
       </h2>
       <p className="text-on-surface-secondary max-w-xl">
-        Customer Accounts need a real store, <code>SHOP_ID</code>,{" "}
-        <code>PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID</code>, <code>SESSION_SECRET</code>, and HTTPS
-        (use <code>npm run dev:https</code> locally).
+        Please try again later. The rest of the shop still works as usual.
       </p>
+      {/* Vite drops this from the production build, so shoppers never see it. */}
+      {import.meta.env.DEV ? (
+        <p className="text-on-surface-secondary mt-4 max-w-xl text-sm">
+          Developers: Customer Accounts need a real store, <code>SHOP_ID</code>,{" "}
+          <code>PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID</code>, <code>SESSION_SECRET</code>, and HTTPS
+          (use <code>npm run dev:https</code> locally).
+        </p>
+      ) : null}
     </section>
   );
 }

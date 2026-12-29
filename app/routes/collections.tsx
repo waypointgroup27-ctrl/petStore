@@ -16,7 +16,7 @@ export function meta({ data, error, matches }: Route.MetaArgs) {
     title: "Collections",
     description: `Browse all ${getShopNameFromRootMatch(matches[0])} collections.`,
     // The first collection that has one.
-    image: data.collections.nodes.flatMap(
+    image: data.collections.flatMap(
       (collection) =>
         collectionShareImage(collection, collection.products.nodes[0]?.featuredImage) ?? [],
     )[0],
@@ -28,7 +28,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   return loadCollectionsPage({ storefrontClient, request });
 }
 
-type CollectionNode = Route.ComponentProps["loaderData"]["collections"]["nodes"][number];
+type CollectionNode = Route.ComponentProps["loaderData"]["collections"][number];
 
 function CollectionsGrid({ collections }: { collections: readonly CollectionNode[] }) {
   if (collections.length === 0) {
@@ -78,7 +78,7 @@ export default function CollectionsRoute({ loaderData }: Route.ComponentProps) {
         <div className="mb-8">
           <h1 className="type-display text-on-surface">Collections</h1>
         </div>
-        <CollectionsGrid collections={loaderData.collections.nodes} />
+        <CollectionsGrid collections={loaderData.collections} />
       </div>
     </main>
   );

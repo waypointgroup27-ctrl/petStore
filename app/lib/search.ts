@@ -95,6 +95,11 @@ type SearchFilters = SearchQueryResult["search"]["productFilters"];
 type SearchPageInfo = SearchQueryResult["search"]["pageInfo"];
 type SearchCurrencyCode = SearchQueryResult["shop"]["paymentSettings"]["currencyCode"];
 
+/** "26 results found for “dog”". `total` is every match, not just the page that's loaded. */
+export function searchCountText(total: number, term: string): string {
+  return `${total} ${total === 1 ? "result" : "results"} found for “${term}”`;
+}
+
 type SearchPageEmptyData = {
   performed: false;
   searchTerm: string;
