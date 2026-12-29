@@ -751,6 +751,41 @@ shop-pay-wallet-button:focus-within {
   outline-offset: 2px;
 }
 
+/* A line along the top of a list while new results load, so the text under it needn't fade below
+ * 4.5:1. It runs from side to side, or stays still and full width for people who ask for less
+ * motion. A border, not a background: forced colours keep borders. */
+.loading-bar {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.loading-bar::before {
+  content: "";
+  display: block;
+  border-block-start: 3px solid var(--color-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loading-bar::before {
+    inline-size: 40%;
+    animation: loading-bar 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes loading-bar {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
 /* Safety net for any motion not already gated behind motion-safe. */
 @media (prefers-reduced-motion: reduce) {
   *,

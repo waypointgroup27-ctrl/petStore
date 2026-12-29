@@ -14,6 +14,7 @@
 //   after focus has moved there; nothing is written to a region the dialog has made inert
 // - failures are shown in words on screen and announced (forced in the browser: the cart and
 //   newsletter requests are answered by this script, so no sign-up ever reaches the server)
+// - loading: text keeps its full strength, and a line or words show that something is loading
 // - axe finds nothing serious inside each open dialog
 // - forced colours: every tab stop on the home page keeps a solid outline of 2px or more
 // - reduced motion: the drawers open without a transition
@@ -1408,6 +1409,104 @@ async function cartProductLink(productPath) {
   await page.close();
 }
 
+/**
+ * While something loads, its text stays at full strength (a fade takes it below 4.5:1) and
+ * another sign shows. The answers are held back, so the loading state lasts long enough to look at.
+ */
+async function loadingStates(productPath) {
+  startScreen("Loading states (390px)");
+  let holdMs = 0;
+  const page = await open(productPath, 390, {
+    setup: {
+      intercept: (request) => {
+        if (!holdMs || !["fetch", "xhr"].includes(request.resourceType())) return false;
+        setTimeout(() => request.continue().catch(() => {}), holdMs);
+        return true;
+      },
+    },
+  });
+  // The faintest text inside an element, with every ancestor's opacity multiplied in.
+  const faintest = (selector) =>
+    page.evaluate((selector) => {
+      const root = document.querySelector(selector);
+      if (!root) return null;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let least = { opacity: 1, text: "" };
+      let words = 0;
+      while (walker.nextNode()) {
+        const text = walker.currentNode.textContent.trim();
+        if (!text) continue;
+        words += 1;
+        let opacity = 1;
+        for (let el = walker.currentNode.parentElement; el; el = el.parentElement)
+          opacity *= Number(getComputedStyle(el).opacity);
+        if (opacity < least.opacity) least = { opacity, text };
+      }
+      return { ...least, words, busy: Boolean(root.closest('[aria-busy="true"]')) };
+    }, selector);
+  const shown = (state) =>
+    state
+      ? `loading: ${state.busy}; ${state.words} texts, faintest at ${state.opacity}${state.text ? ` ("${state.text}")` : ""}`
+      : "nothing there";
+
+  await page.evaluate(() =>
+    [...document.querySelectorAll('header a[aria-label="Search"]')]
+      .find((a) => a.offsetParent)
+      ?.focus(),
+  );
+  await press(page, "Enter");
+  await page.keyboard.type("dog", { delay: 80 });
+  const results = "#search-drawer [aria-busy]";
+  await page
+    .waitForSelector(`${results}[aria-busy="false"] h3`, { timeout: 20_000 })
+    .catch(() => {});
+  holdMs = 3000;
+  await page.keyboard.type(" b", { delay: 80 });
+  await page.waitForSelector(`${results}[aria-busy="true"]`, { timeout: 5000 }).catch(() => {});
+  await sleep(300);
+  const suggestions = await faintest(results);
+  const bar = await page.evaluate(() => {
+    const bar = document.querySelector("#search-drawer .loading-bar");
+    return bar ? getComputedStyle(bar, "::before").borderTopWidth : "none";
+  });
+  record(
+    "type “ b”",
+    "The last suggestions stay readable while the next ones load, under a moving line",
+    `${shown(suggestions)}; line: ${bar}`,
+    Boolean(suggestions?.busy) &&
+      suggestions.words > 1 &&
+      suggestions.opacity === 1 &&
+      bar === "3px",
+  );
+  holdMs = 0;
+  await sleep(3500);
+  await press(page, "Escape");
+
+  await page.focus("#product-add-to-cart");
+  await press(page, "Enter");
+  const line = "#cart-drawer[open] [data-testid=cart-line]";
+  await page.waitForSelector(`${line}:not([aria-busy])`, { timeout: 20_000 }).catch(() => {});
+  holdMs = 3000;
+  await page.evaluate(
+    (line) => document.querySelector(`${line} button[value="increase"]`)?.focus(),
+    line,
+  );
+  await press(page, "Enter");
+  await sleep(500);
+  const cartLine = await faintest(line);
+  const words = await page.evaluate(
+    (line) => document.querySelector(line)?.textContent.includes("(updating)") ?? false,
+    line,
+  );
+  record(
+    "Enter",
+    "A cart line stays readable while its quantity changes, and says it's updating",
+    `${shown(cartLine)}; says (updating): ${words}`,
+    Boolean(cartLine?.busy) && cartLine.opacity === 1 && words,
+  );
+  await page.close();
+}
+
 async function desktopMenu() {
   startScreen("Desktop menu (1440px)");
   const page = await open("/", 1440);
@@ -1924,6 +2023,7 @@ await footerMenus();
 if (productPath) {
   await productAndCart(productPath);
   await cartProductLink(productPath);
+  await loadingStates(productPath);
 } else {
   startScreen("Product page and cart drawer");
   record("-", "A product with two or more option values on /collections/all", "none found", false);

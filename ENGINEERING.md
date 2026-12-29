@@ -528,7 +528,8 @@ and delete its line here in that PR.
     skill says.
   - **Search page:** the heading counts only the loaded page ("9 results" of 12; `routes/search.tsx`).
   - **"Title: Default Title":** shown as an option on products with no options (`routes/product.tsx`, `CartDrawer.tsx`).
-  - **Loading states:** faded text falls below 4.5:1 (`SearchDrawer.tsx`, `routes/account.tsx`).
+  - **Loading states:** the product grids fade to 60% while a filter or sort loads, which takes their text to about 3.7:1
+    (`isUpdating` in `routes/collection.tsx` and `routes/search.tsx`). See docs/accessibility.md §5.6.
 - **§6 / docs/accessibility.md §5.11:** the phone category row on collection pages (`CategoryNav` in
   `routes/collection.tsx`) scrolls sideways with its scrollbar hidden and no previous or next buttons, by the
   owner's choice (phones swipe). A mouse user who gets the phone layout (a desktop zoomed in past 48rem) can reach
