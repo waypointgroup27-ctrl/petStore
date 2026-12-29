@@ -29,7 +29,7 @@ import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
 import { withoutNewsletterOutcome } from "~/lib/newsletter";
 import { handlePositions, moveHandle, priceScale, type PriceDraft } from "~/lib/price-range";
 
-import { CloseIcon, FilterIcon } from "./Icons";
+import { ChevronDownIcon, CloseIcon, FilterIcon } from "./Icons";
 import { BottomSheet } from "./BottomSheet";
 import { ListPosition } from "./ListPosition";
 import type { ProductCardData } from "./ProductCard";
@@ -258,7 +258,7 @@ function FacetGroup({
           className="inline-flex size-4 shrink-0 items-center justify-center group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-(--disclosure-duration) motion-safe:ease-ui"
           aria-hidden="true"
         >
-          <img src="/icons/icon-chevron-down.svg" alt="" className="size-4" />
+          <ChevronDownIcon />
         </span>
       </summary>
       <div>

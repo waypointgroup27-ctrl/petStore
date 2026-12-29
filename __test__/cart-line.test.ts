@@ -13,8 +13,10 @@ import {
   cartNetworkMessage,
   cartWarningMessage,
   dismissCartBannerMessages,
+  isPlaceholderOption,
   isUnavailableLine,
   NOTHING_DISMISSED,
+  optionValuesLabel,
   visibleCartBannerMessages,
 } from "../app/lib/cart-line.ts";
 
@@ -31,6 +33,26 @@ test("adds the variant's option values, so two sizes of one product get differen
 test("leaves out Shopify's placeholder for products without options, and blank values", () => {
   assert.equal(cartLineName("Rope Toy", ["Default Title"]), "Rope Toy");
   assert.equal(cartLineName("Harness", ["", "  ", null, undefined, "M"]), "Harness, M");
+});
+
+test("shows a line's option values, and nothing for a product without options", () => {
+  assert.equal(optionValuesLabel(["M", "Red"]), "M / Red");
+  assert.equal(optionValuesLabel(["Black"]), "Black");
+  assert.equal(optionValuesLabel(["Default Title"]), "");
+  assert.equal(optionValuesLabel([]), "");
+  assert.equal(optionValuesLabel(undefined), "");
+});
+
+test("only Shopify's lone placeholder value counts as having no options", () => {
+  assert.equal(isPlaceholderOption({ values: [{ name: "Default Title" }] }), true);
+  // One real value still tells the shopper something.
+  assert.equal(isPlaceholderOption({ values: [{ name: "Black" }] }), false);
+  // A second value makes it a choice, even if the first was never renamed.
+  assert.equal(
+    isPlaceholderOption({ values: [{ name: "Default Title" }, { name: "Large" }] }),
+    false,
+  );
+  assert.equal(isPlaceholderOption({ values: [] }), false);
 });
 
 test("falls back to 'item' when there's no title", () => {

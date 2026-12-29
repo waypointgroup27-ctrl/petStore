@@ -107,6 +107,8 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - Dialogs: `openDialog` and `closeDialog` (`lib/cart-drawer.ts`), with `lightDismiss` (`lib/light-dismiss.ts`) on the `<dialog>` so a press outside closes it. Sheets that rise from the bottom: `components/BottomSheet.tsx`.
   - Rows of product cards that scroll sideways: `components/ProductCarousel.tsx`.
   - Screen-reader announcements: `announce` (`lib/live-announcer.ts`). It speaks from inside the open dialog. Cart changes go through `recordCartChange` (`lib/cart-announcements.ts`).
+  - Merchant HTML as plain text: `textFromHtml` (`lib/html-text.ts`), or `summariseHtml` (`lib/summary.ts`) for its
+    first words. Call them in a loader. Don't use Shopify's plain `description`: it runs headings into the text.
   - Page titles: `formatPageTitle` and `getShopNameFromRootMatch` (`lib/storefront-shop.ts`).
   - Menus: `normalizeMenu` and `findMenuBranch` (`lib/menu.ts`).
   - Not found: `missingRecordResponse` (`lib/missing-record.ts`) and `RouteErrorBoundary` (`components/NotFound.tsx`).
@@ -539,7 +541,6 @@ and delete its line here in that PR.
   - **Search page:** the heading counts only the loaded page ("9 results" of 12; `routes/search.tsx`). The sidebar
     sticks at `top-8`, under the header.
   - **"On this page" list:** taller than a short window (13 links at 600px high), so focus can go off-screen (`DocPage.tsx`, 2.4.7).
-  - **"Title: Default Title":** shown as an option on products with no options (`routes/product.tsx`, `CartDrawer.tsx`).
   - **Loading states:** faded text falls below 4.5:1 (`SearchDrawer.tsx`, `routes/account.tsx`).
 - **§6 / docs/accessibility.md §5.11:** the phone category row on collection pages (`CategoryNav` in
   `routes/collection.tsx`) scrolls sideways with its scrollbar hidden and no previous or next buttons, by the
@@ -553,8 +554,6 @@ and delete its line here in that PR.
   column is taller than the window, so Add to cart sits below it while the gallery scrolls. A negative sticky `top`
   was tried in release #50 and dropped: it hid focused controls under the header (2.4.11). Likely fix: show the phone's
   sticky Add to cart bar on desktop too while the column's button is off-screen.
-- **§6 forced colours:** the quantity, bin and dropdown icons still drawn with `<img src="/icons/…">` keep their dark
-  stroke, so they vanish in a dark high-contrast theme. Use an inline icon from `Icons.tsx` instead.
 - **§6 large text (house rule, docs/accessibility.md §2.4):**
   - The header's cart badge at "99+" with a 24px default font, at 390px: the page is 394px wide, and the badge
     covers most of the bag icon.

@@ -114,9 +114,14 @@
   }
 }
 
-/* Forced colours drop backgrounds and shadows, which is all that marked the chosen option and the
- * sheet's top edge. */
+/* Forced colours drop backgrounds and shadows, which is all that marked the chosen option, the
+ * sheet's top edge and the edges of a filled button ("Add to cart", "Checkout", Shop Pay). */
 @media (forced-colors: active) {
+  .button-primary,
+  hydrogen-shop-pay-button {
+    border: 1px solid;
+  }
+
   .drawer-bottom {
     border-block-start: 1px solid CanvasText;
   }
