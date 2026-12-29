@@ -13,7 +13,7 @@
 // - announcements: cart changes are spoken from the live region inside the open cart dialog,
 //   after focus has moved there; nothing is written to a region the dialog has made inert
 // - failures are shown in words on screen and announced (forced in the browser: the cart and
-//   newsletter requests are answered by this script, so no sign-up ever reaches the server)
+//   newsletter requests are answered by this script, so no sign-up ever reaches Postbox)
 // - loading: text keeps its full strength, and a line or words show that something is loading
 // - axe finds nothing serious inside each open dialog
 // - forced colours: every tab stop on the home page keeps a solid outline of 2px or more
@@ -28,6 +28,7 @@ import { createRequire } from "node:module";
 import puppeteer from "puppeteer-core";
 
 import { ANNOUNCE_CLEAR_MS, ANNOUNCE_SETTLE_MS } from "../app/lib/live-announcer.ts";
+import { NEWSLETTER_ENDPOINT } from "../app/lib/newsletter.ts";
 import { BASE, isLocalUrl, launchOptions, requireRunningApp, stop } from "./a11y-browser.mjs";
 
 const axeSource = fs.readFileSync(
@@ -94,6 +95,9 @@ function answerInTurn(request) {
   return lastAnswer;
 }
 
+/** Postbox, where the newsletter form posts. It holds the real list. */
+const NEWSLETTER_HOST = new URL(NEWSLETTER_ENDPOINT).host;
+
 /**
  * Opens a page with a recorder for live regions: every text change inside an element with
  * aria-live, role=status or role=alert, with the time, the region's dialog (if any), whether that
@@ -107,8 +111,8 @@ async function open(path, width, { setup } = {}) {
   page.on("request", (request) => {
     if (setup?.intercept?.(request)) return;
     // Never let a newsletter sign-up leave the browser.
-    const { pathname } = new URL(request.url());
-    if (pathname === "/api/newsletter") return request.abort("failed");
+    const { host, pathname } = new URL(request.url());
+    if (host === NEWSLETTER_HOST) return request.abort("failed");
     if (pathname.startsWith("/api/quick-add/")) return answerInTurn(request);
     return request.continue();
   });
@@ -1772,8 +1776,14 @@ async function newsletter() {
   const page = await open("/", 1440, {
     setup: {
       intercept: (request) => {
-        if (new URL(request.url()).pathname !== "/api/newsletter") return false;
-        if (reply) request.respond(reply);
+        if (new URL(request.url()).host !== NEWSLETTER_HOST) return false;
+        // It's another site, so the browser asks leave first (OPTIONS) and wants CORS headers.
+        const headers = {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Headers": "Content-Type",
+        };
+        if (request.method() === "OPTIONS") request.respond({ status: 204, headers });
+        else if (reply) request.respond({ ...reply, headers });
         else request.abort("failed");
         return true;
       },
@@ -1824,7 +1834,7 @@ async function newsletter() {
   record("(error)", "Asks for a valid address, on screen", shown, /valid email/i.test(shown));
   await page.evaluate((s) => (document.querySelector(s).value = ""), field);
   await page.keyboard.type("a11y.check@example.com");
-  reply = { status: 503, contentType: "text/plain", body: "Service Unavailable" };
+  reply = { status: 500, contentType: "text/plain", body: "Internal Server Error" };
   await step(
     page,
     "Enter",
@@ -1841,9 +1851,9 @@ async function newsletter() {
     /wrong|try again/i.test(shown) && state.described === "",
   );
   reply = {
-    status: 200,
+    status: 202,
     contentType: "application/json",
-    body: JSON.stringify({ ok: true, message: "Thanks for signing up." }),
+    body: JSON.stringify({ ok: true, subscribed: true }),
   };
   await step(
     page,
@@ -1853,7 +1863,12 @@ async function newsletter() {
   );
   await sleep(1_000);
   shown = await visibleText(page, 'footer form [role="status"]');
-  record("(status)", "The confirmation is on screen", shown, /thanks/i.test(shown));
+  record(
+    "(status)",
+    "The page says the sign-up is complete, and asks for nothing more",
+    shown,
+    /you're subscribed/i.test(shown) && !/confirm|inbox/i.test(shown),
+  );
   await page.close();
 }
 

@@ -114,8 +114,8 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
             lose your place.
           </li>
           <li>
-            <strong>Newsletter form.</strong> With JavaScript turned off, it clears an email address
-            that has a mistake, so you have to type it again.
+            <strong>Newsletter form.</strong> With JavaScript turned off, it takes you to a page run
+            by Postbox, our email service. We haven’t tested that page.
           </li>
         </ul>
         <h3>Seeing and tapping</h3>

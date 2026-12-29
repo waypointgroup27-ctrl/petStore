@@ -338,7 +338,7 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
 - Errors are text, near the field, tied with `aria-describedby`, announced with `role="alert"`, and say how to fix them.
 - Success is `role="status"`.
 - **Tie only the field's own error to it.** A result that isn't about the field (a server failure, a success) is spoken by its live region alone. When NVDA's focus was in the field, a live region that also described the field was read twice.
-- **Check the field yourself, with `noValidate` on the form.** Chrome's validation bubble disappears after a few seconds, so the error isn't left on screen in words. After a failed submit, NVDA also read the bubble's message again on every keystroke. Show your own message in the `role="alert"` under the field, set `aria-invalid`, and keep focus in the field (`NewsletterForm.tsx`). Without JavaScript the server checks it.
+- **Check the field yourself, with `noValidate` on the form.** Chrome's validation bubble disappears after a few seconds, so the error isn't left on screen in words. After a failed submit, NVDA also read the bubble's message again on every keystroke. Show your own message in the `role="alert"` under the field, set `aria-invalid`, and keep focus in the field (`NewsletterForm.tsx`). Without JavaScript Postbox checks it, on its own page.
 - **A repeat of the same message must still change the region,** or it isn't read again. The newsletter form adds a no-break space on every other submit.
 - Never disable a focused button. Use `aria-disabled` and guard the handler (ENGINEERING.md §6). NVDA then says "unavailable" while it's busy, and focus stays put.
 
@@ -499,7 +499,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - empty and malformed addresses get an on-screen error that describes the field, and a second empty submit says it again;
   - a forced failure and a forced success are shown in words.
 
-  Every request to `/api/newsletter` is answered in the browser, so no sign-up reaches the server.
+  Every request to Postbox is answered in the browser, so no sign-up reaches the real list.
 - **The sort menu:** ArrowDown picks the next order, which applies, with focus kept on the select.
 - **Arrow keys in groups:** on the Dogs page's category row, Right and Left (wrapping) move between categories without leaving the page, and Shift+Tab still steps back one. On a product page, Right moves to the next value of an option without choosing it.
 - **Pressing outside:** the phone menu, search and cart close with a tap on the page beside them, level with the header's buttons and halfway down. The tap opens nothing else, stays on the page and returns focus to the opener. A tap inside leaves them open.
@@ -601,7 +601,7 @@ The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` e
   - Never find the window by its title. The owner's own Chrome may have the same page, and the same title, open.
   - The shell launches Chrome with its window hidden, so the script shows and raises it through `scripts/nvda/foreground.ps1`. That uses Windows calls only and sends no keys.
   - A system prompt in front, such as Windows Security, stops the run until someone closes it.
-- **Cart and newsletter failures are forced in the browser.** Requests are answered by the script, so no sign-up ever reaches the server. It never goes near checkout.
+- **Cart and newsletter failures are forced in the browser.** Requests are answered by the script, so no sign-up ever reaches Postbox. It never goes near checkout.
 - **NVDA speaks aloud** while it runs. It takes the keyboard for the run.
 
 **What it checks:**
@@ -645,7 +645,7 @@ The flows are `product`, `cart`, `menu`, `desktopNav` and `newsletter`. `cart` e
 
 - **The tools** come from the lockfile in `scripts/voiceover/tools`. Update them as 6.3 says for NVDA.
 - **What VoiceOver said:** each step records the phrases guidepup captures for the key, then polls VoiceOver's last phrase for a few seconds. That catches live-region speech that no key asked for, such as "added to your cart".
-- **Newsletter requests** are answered in the browser, so no sign-up reaches the server. Any navigation away from the local site is blocked, so a stray VO+Space on the cart's Checkout or Shop Pay link goes nowhere.
+- **Newsletter requests** are answered in the browser, so no sign-up reaches Postbox. Any navigation away from the local site is blocked, so a stray VO+Space on the cart's Checkout or Shop Pay link goes nowhere.
 - **Each step also records the open dialog and any live-region text,** so the report tells "nothing was said" apart from "nothing happened". VoiceOver's usage hints ("You are currently on a button…") are kept in the log but ignored by the checks.
 - **Checks are on words, not exact phrases,** because VoiceOver's wording ("web dialog", "dimmed") differs from NVDA's. Read the quoted phrases in the report, not only pass and fail.
 - **Announcements warn when VoiceOver stays silent, and fail when the page wrote nothing.** On the runner, VoiceOver with WebKit speaks live-region announcements in some runs and not others. Affected: the cart's added, quantity and removed messages, and the search suggestion count.

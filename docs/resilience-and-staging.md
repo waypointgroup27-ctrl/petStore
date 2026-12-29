@@ -492,7 +492,10 @@ All of these sit behind `APP_ENV === "staging"`:
 > **Status (2026-12-03):** 1 to 5 and 7 are done. 6 is a working practice, not code.
 >
 > - `isStaging` is in `lib/env.ts` (#16), and the root loader passes `staging` to the client.
-> - The newsletter guard is in `lib/newsletter.server.ts` (#16).
+> - The newsletter guard was in `lib/newsletter.server.ts` (#16). Since 29 December 2026 the form posts to Postbox from the
+>   browser, not through our server or the Admin API, so the guard is in `components/NewsletterForm.tsx`: on staging it
+>   sends nothing, with or without JavaScript. That replaces item 4 below, the `PRIVATE_ADMIN_API_TOKEN` step in §2c
+>   (nothing reads that token now) and the newsletter's rate-limit counters in §2b.
 > - `X-Robots-Tag` is set in `server.ts`, so it covers every response the worker sends, including redirects and
 >   errors. The staging robots body is in `lib/staging.ts`.
 > - No checkout: the cart drawer, `/cart` and the product page show "Checkout is turned off on staging." in
