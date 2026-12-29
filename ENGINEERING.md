@@ -217,14 +217,15 @@ Never write "tested" for something you didn't run.
     that way: if the root's share of a failed request errors, the root boundary replaces the whole layout.
   - Actions return `data<T>()` with an exported result type that the component imports.
     A form that must also work without JavaScript gets a 303 back to its page for a native post (`Accept: text/html`),
-    carrying only a fixed outcome key, never what was typed.
+    carrying only a fixed outcome key, never what was typed. The newsletter form has no action: a native post goes to
+    Postbox, which shows its own page (§12).
 - **Errors:**
   - Check GraphQL `errors` and empty `data`. Never render a half-empty page silently.
   - Show the user a clear message. Log server-side without personal data.
   - A part of a page that makes its own request (a widget, a footer form, Load more) must not take the page down
     when that request fails. Use a plain `fetch` in try/catch to an `api.*` route and validate the JSON, as
     "Recently viewed" (`routes/product.tsx`) and `useLoadMore` (`CollectionBrowse.tsx`) do. `NewsletterForm.tsx`
-    does the same with Postbox.
+    calls Postbox the same way, and goes by the HTTP status (`readNewsletterAnswer` in `lib/newsletter.ts`).
     A React Router fetcher sends its failures to the route's error boundary, which replaces the page.
 - **Types:**
   - No `any`.
@@ -384,14 +385,15 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   - React escapes text.
   - `dangerouslySetInnerHTML` is only for merchant HTML from Shopify (`descriptionHtml`, page and policy bodies), never user input.
   - The CSP (`app/lib/csp.ts`, `entry.server.tsx`) uses a nonce and blocks inline handlers. Never loosen it without review.
-    Besides Shopify, pages may send data to one URL: the newsletter's (`NEWSLETTER_ENDPOINT`).
+    Besides Shopify, scripts may send data to one URL: the newsletter's (`NEWSLETTER_ENDPOINT`).
   - Every response gets HSTS (on HTTPS), `nosniff`, a referrer policy and a permissions policy (`app/lib/security-headers.ts`).
 - **Cookies:** `HttpOnly; Secure; SameSite=Lax`, unless client JavaScript must read the cookie. If so, write the reason in a comment.
 - **Personal data:**
   - No emails, names or addresses in logs, analytics, test fixtures or screenshots.
   - Newsletter sign-ups need explicit consent (UK GDPR and PECR). Never re-subscribe someone who unsubscribed.
-    Postbox (postbox.help) holds the list and the consent record: the time, the page and the sender's IP. So the form
-    posts to it from the browser (`lib/newsletter.ts`). Don't relay it through our server, which would record the server's IP.
+    Postbox (postbox.help) holds the list and the consent record: the time, the sender's IP and where it came from (our
+    referrer policy tells it the site, not the page). So the form posts to it from the browser (`lib/newsletter.ts`).
+    Don't relay it through our server, which would record the server's IP.
     A sign-up from `npm run dev` is real.
 - **Abuse:** public write endpoints need an Origin check and bot or rate protection. The newsletter's are Postbox's: its
   rate limit, and two honeypot fields (`website`, `company`) whose names must not change.

@@ -2,8 +2,8 @@
 // what it sends, how it reads the answer, and the copy. Sign-ups go straight from the browser to
 // Postbox (postbox.help), the email platform, which keeps the list, sends the welcome email and
 // handles unsubscribing. It isn't relayed through our server because Postbox records the
-// sender's IP and page as proof of consent, and a relay would record the server's. Pure, so it
-// runs in `node:test`. Nothing here is edited in Shopify admin.
+// sender's IP as proof of consent, and a relay would record the server's. Pure, so it runs in
+// `node:test`. Nothing here is edited in Shopify admin.
 
 /**
  * Postbox's sign-up address for this shop. The key in it is a public ingestion key, made to be
@@ -37,7 +37,7 @@ export const NEWSLETTER_MESSAGES = {
   offline:
     "You're offline. Your email is still here: press Subscribe again when you're back online.",
   timeout: "That took too long. Please press Subscribe to try again.",
-  network: "We couldn't reach the shop just now. Please press Subscribe to try again.",
+  network: "We couldn't sign you up just now. Please press Subscribe to try again.",
 } as const;
 
 /** What the form shows after a submit. `invalidEmail` marks an error about the address itself. */
@@ -108,6 +108,19 @@ export function newsletterFieldError(validity: {
   return validity.valueMissing
     ? NEWSLETTER_MESSAGES.missingEmail
     : NEWSLETTER_MESSAGES.invalidEmail;
+}
+
+/**
+ * What to show instead of sending the sign-up, or `null` when it may go to Postbox. Staging shares
+ * the real list, so it never sends one.
+ */
+export function newsletterRefusal(
+  validity: { valid: boolean; valueMissing: boolean },
+  staging: boolean,
+): NewsletterOutcome | null {
+  const fieldError = newsletterFieldError(validity);
+  if (fieldError) return newsletterAddressError(fieldError);
+  return staging ? newsletterFailure(NEWSLETTER_MESSAGES.staging) : null;
 }
 
 /**

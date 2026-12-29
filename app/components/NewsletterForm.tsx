@@ -14,12 +14,10 @@ import {
   NEWSLETTER_ENDPOINT,
   NEWSLETTER_HONEYPOT_FIELDS,
   NEWSLETTER_INPUT_ID,
-  NEWSLETTER_MESSAGES,
   NEWSLETTER_TIMEOUT_MS,
-  newsletterAddressError,
   newsletterFailure,
   newsletterFetchFailureMessage,
-  newsletterFieldError,
+  newsletterRefusal,
   newsletterRequestBody,
   readNewsletterAnswer,
   type NewsletterOutcome,
@@ -48,15 +46,11 @@ export function NewsletterForm() {
     if (inFlight.current) return;
     setSubmits((count) => count + 1);
     const field = event.currentTarget.elements.namedItem(NEWSLETTER_EMAIL_FIELD);
-    const fieldError =
-      field instanceof HTMLInputElement ? newsletterFieldError(field.validity) : null;
-    if (fieldError) {
-      setOutcome(newsletterAddressError(fieldError));
-      if (field instanceof HTMLInputElement) field.focus();
-      return;
-    }
-    if (staging) {
-      setOutcome(newsletterFailure(NEWSLETTER_MESSAGES.staging));
+    if (!(field instanceof HTMLInputElement)) return;
+    const refusal = newsletterRefusal(field.validity, staging);
+    if (refusal) {
+      setOutcome(refusal);
+      if (refusal.invalidEmail) field.focus();
       return;
     }
     inFlight.current = true;

@@ -9,6 +9,7 @@ import {
   NEWSLETTER_MESSAGES,
   newsletterFetchFailureMessage,
   newsletterFieldError,
+  newsletterRefusal,
   newsletterRequestBody,
   readNewsletterAnswer,
 } from "../app/lib/newsletter.ts";
@@ -154,5 +155,33 @@ describe("newsletterFieldError", () => {
       newsletterFieldError({ valid: false, valueMissing: false }),
       NEWSLETTER_MESSAGES.invalidEmail,
     );
+  });
+});
+
+describe("newsletterRefusal", () => {
+  const VALID = { valid: true, valueMissing: false };
+
+  test("a valid address may be sent, except from staging", () => {
+    assert.equal(newsletterRefusal(VALID, false), null);
+    assert.deepEqual(newsletterRefusal(VALID, true), {
+      ok: false,
+      message: NEWSLETTER_MESSAGES.staging,
+      invalidEmail: false,
+    });
+  });
+
+  test("a missing or malformed address is refused everywhere, as an error about the address", () => {
+    for (const staging of [true, false]) {
+      for (const [valueMissing, message] of [
+        [true, NEWSLETTER_MESSAGES.missingEmail],
+        [false, NEWSLETTER_MESSAGES.invalidEmail],
+      ] as const) {
+        assert.deepEqual(newsletterRefusal({ valid: false, valueMissing }, staging), {
+          ok: false,
+          message,
+          invalidEmail: true,
+        });
+      }
+    }
   });
 });
