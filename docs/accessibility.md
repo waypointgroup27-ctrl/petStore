@@ -193,7 +193,7 @@ N/A means it doesn't apply to anything on the site today. Re-check when that cha
 | [2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html) | Animation from Interactions | AAA | Motion triggered by interaction can be turned off. | **House rule**. All motion uses `motion-safe:`; app.css has a reduced-motion safety net. |
 | [2.4.1](https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html) | Bypass Blocks | A | A way to skip repeated blocks. | "Skip to content" link before the header. |
 | [2.4.2](https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html) | Page Titled | A | Pages have descriptive titles. | Each route's `meta` sets a title ending in the shop name. |
-| [2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) | Focus Order | A | Focus order keeps meaning. | Focus goes into drawers when they open and back to the trigger when they close. |
+| [2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) | Focus Order | A | Focus order keeps meaning. | Focus goes into drawers when they open and back to the trigger when they close. A new page's heading takes it (5.15). |
 | [2.4.4](https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html) | Link Purpose (In Context) | A | Link text (with its context) says where it goes. | No "click here". Card links include the product name. |
 | [2.4.5](https://www.w3.org/WAI/WCAG22/Understanding/multiple-ways.html) | Multiple Ways | AA | More than one way to find a page. | Menu, search and collection pages. |
 | [2.4.6](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html) | Headings and Labels | AA | Headings and labels describe their topic or purpose. | One h1 per page; labelled form fields. |
@@ -315,6 +315,9 @@ Users may set line height 1.5, paragraph spacing 2em, letter spacing 0.12em and 
 ### 5.6 Contrast
 
 - **Text:** 4.5:1, or 3:1 for large text (1.4.3). Logos and brand names are exempt; decorative and disabled text too.
+- **Loading:** never fade text to show it's loading: at 60% opacity, body text drops to about 3.7:1. Say it in words
+  ("(updating)" in the cart, "Loading orders…"), or run `.loading-bar` (`app/app.css`) along the top of the list,
+  as the search suggestions and the product lists (`Results` in `CollectionBrowse.tsx`) do.
 - **Non-text (1.4.11):** 3:1 for the parts that identify a control and its state against adjacent colours. That covers input borders, checkbox and radio outlines, the selected swatch or pill, focus rings and the quantity stepper's border.
 - **The palette** meets these. The brand layer in `app/app.css` records its targets.
 
@@ -412,6 +415,7 @@ If suggestions are a plain list of links below the field, keep them in the Tab o
   | Give the region a silent change first (an empty `<span>`). | NVDA can drop the first update to a region in a dialog that has just opened (the owner's earlier testing). |
   | Replace the text in one step; don't empty it and refill it. | NVDA can ignore a region that is emptied and refilled moments apart (the owner's earlier testing). A repeat gets a trailing no-break space so the text still changes. |
   | Clear it about 3 s later. | Otherwise NVDA can re-read the old message when focus comes back into the dialog (the owner's earlier testing). |
+- **When the control that was pressed goes away** (a filter's chip, a cart line), move focus to what took its place, else to where the group starts (`useFocusAfterRemoval` in `CollectionBrowse.tsx`).
 - A region rendered by React (search suggestions, the variant price, Load more) keeps its own text. Write `aria-atomic="true"` on short ones.
 
 ### 5.14 Motion (2.3.3, house rule)
@@ -419,6 +423,16 @@ If suggestions are a plain list of links below the field, keep them in the Tab o
 - Animate with Tailwind's `motion-safe:` variants.
 - `app/app.css` has a `prefers-reduced-motion` safety net that shortens any remaining animation, except on `::details-content`, which its selectors don't reach. The accordions (`.pw-disclosure`) gate their own.
 - Nothing essential depends on motion.
+
+### 5.15 Moving between pages (2.4.3, 4.1.3)
+
+Following a link swaps the page without a page load, so nothing tells a screen reader, and focus falls to `<body>` with the content that held it. `usePageFocus` (`lib/page-focus.ts`, called once in `root.tsx`) does one of these after each navigation:
+
+- **The new page's `<h1>` takes focus,** without scrolling. That says where the shopper is, and Tab goes on from there. Keyboard users see the usual ring; mouse and touch users don't.
+- **Focus stays put and `announce()` says the page's title** when moving it would get in the way: a dialog is open, Back returned to a place further down the page, or the link that was followed is still there (a category tile).
+- **Nothing,** on the first load, on the same page (filters, sort, a variant, Load more, a `#` link), on a product option that's another product (its own message says so), and on an error page (it takes focus itself). For search, other words are another page.
+
+Never do two of them: the page would be announced twice. Back also closes the cart, search or menu if one is open, because they would cover the page it goes to. Every page needs an `<h1>` inside `<main id="main-content">`.
 
 ## 6. How to test
 
@@ -456,19 +470,25 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
   - Escape returns focus to Menu;
   - every link is inside the nav.
 - **Search:** focus goes into the field; the suggestion count is announced from inside the dialog; Escape returns focus to the Search link.
-- **The price slider:** arrow keys move a handle and fill its box; the products update, focus stays on the handle and the new count is announced; Home clears the minimum. With the handles close together or at the same price, pressing each one takes hold of it, and it says its exact price.
+- **Choosing and removing filters:** ticking one in the phone's filter sheet keeps focus on it and announces the count once, from inside the sheet. Removing one moves focus to the next chip, or to the Filter button (the sidebar's first group on desktop) when none is left. "Clear all" is at least 44px each way.
+- **The price slider:** arrow keys move a handle and fill its box; the products update, focus stays on the handle and the new count is announced; Home clears the minimum. With the handles close together or at the same price, pressing each one takes hold of it, and it says its exact price. The slider, the boxes, the chip and the products agree: for a minimum above the maximum (from a link or typed, and the boxes don't change while in use), a price above the dearest, a step from a price with pence, and Home on the maximum.
 - **The product page and cart drawer:**
   - the selected option is `aria-current`;
   - choosing an option keeps focus on it and announces it;
+  - the quantity box can be emptied and typed into (5 gives 5, not 15). Left empty, it settles on 1; Enter in an empty box settles it and says so, and adds nothing;
   - while adding, Add to cart is `aria-disabled`, never `disabled`, and keeps focus;
   - the drawer opens with focus inside it, and its description gives the count and total;
   - Shift+Tab from Add to cart goes back to Increase quantity;
   - "<product>, <chosen option> added to your cart." comes from the region inside the dialog, after focus has moved there and after the page has been still for 300 ms;
   - the drawer's count badge is `aria-hidden`;
   - nothing is written to a region the dialog has made inert;
+  - a cart line's quantity box left empty keeps the line, with the quantity it had, and says so;
   - a quantity change and a removal are announced from inside the dialog, and focus lands sensibly;
   - Escape returns focus to Add to cart;
+  - a line's product link closes the drawer, and focus goes to the product page's heading;
   - a forced failure (the cart request answered with a 503 in the browser) keeps the drawer shut and focus on the button. It's shown in words under the button and announced from a region a screen reader can reach, and nothing says "added".
+- **Moving between pages:** after a product link, a header link, Back, a click, Try again on an error page and a category tile, focus is where 5.15 says and the page is announced once. Back keeps its place in the list and closes an open cart. If the cart was opened while the page loaded, focus stays in it.
+- **Loading:** with the answers held back, the search suggestions, a cart line and a filtered product list keep their text at full strength, and a line or "(updating)" shows (5.6).
 - **The desktop menu:**
   - tabbing onto a top-level link with a panel shows the panel;
   - ArrowDown enters the panel, Down and Up move within a column, Right moves across, and ArrowLeft and ArrowRight move between top-level links;
@@ -486,7 +506,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
 - **Dialogs at 320px:** the menu, search and cart dialogs fit, with nothing scrolling sideways or sticking out.
 - **axe inside each open dialog:** WCAG 2.2 A/AA, best practice and Label in Name. Serious WCAG violations fail.
 - **Local only:** it refuses any URL except localhost, because it changes a cart.
-- **Forced colours:** every tab stop on the home page keeps a solid outline of 2px or more. A `box-shadow` ring alone vanishes in Windows High Contrast.
+- **Forced colours:** every tab stop on the home page keeps a solid outline of 2px or more. A `box-shadow` ring alone vanishes in Windows High Contrast. No control draws its icon from an SVG file (it keeps its own dark lines, so a dark theme hides it), and Add to cart has a border, since its fill is dropped.
 - **Reduced motion:** the drawers open without a transition.
 
 Set `A11Y_REPORT=<file>` to also write the key-by-key table (key, expected, observed, result) as Markdown.

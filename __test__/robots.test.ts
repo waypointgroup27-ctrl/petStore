@@ -31,6 +31,7 @@ async function readRobotsTxt() {
   const response = robotsTxtFor({});
   const body = await response.text();
   const groups = new Map<string, string[]>();
+  const sitemaps: string[] = [];
   let current: string[] | undefined;
   for (const line of body.split("\n")) {
     if (line === "" || line.startsWith("#")) continue;
@@ -43,11 +44,13 @@ async function readRobotsTxt() {
       groups.set(value, current);
     } else if (field === "Disallow" && current) {
       current.push(value);
+    } else if (field === "Sitemap") {
+      sitemaps.push(value);
     } else {
       assert.fail(`unexpected robots.txt line: ${line}`);
     }
   }
-  return { response, groups };
+  return { response, groups, sitemaps };
 }
 
 test("registers the route at /robots.txt", () => {
@@ -87,6 +90,12 @@ test("gives AdsBot its own group without blocking collection landing pages", asy
 
   assert.deepEqual(groups.get("adsbot-google"), ["/cart", "/account", "/checkout", "/search"]);
   assert.equal(groups.size, 2);
+});
+
+test("points to the sitemap at the address it was asked on", async () => {
+  const { sitemaps } = await readRobotsTxt();
+
+  assert.deepEqual(sitemaps, ["https://shop.example/sitemap.xml"]);
 });
 
 test("staging turns every crawler away from every path", async () => {

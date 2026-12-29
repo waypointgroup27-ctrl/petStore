@@ -29,10 +29,12 @@ import { useNonce } from "~/lib/csp";
 import { createRequestCustomerAccount, customerAccountContext } from "~/lib/customer-account";
 import { envContext, isStaging } from "~/lib/env";
 import { listenForLightDismiss } from "~/lib/light-dismiss";
+import { withoutEmptyCollections } from "~/lib/menu";
+import { usePageFocus } from "~/lib/page-focus";
 import { predictiveSearchHandlers } from "~/lib/predictive-search-handlers";
 import { loadRootLayout } from "~/lib/root-layout";
 import { buildSearchTiles, loadSearchTiles } from "~/lib/search-tiles";
-import { ROUTE_ERROR_COPY, routeErrorKind, takeRetryFocus, useOnline } from "~/lib/route-error";
+import { ROUTE_ERROR_COPY, routeErrorKind, useOnline } from "~/lib/route-error";
 import { routeTemplates } from "~/lib/route-templates";
 import { createEphemeralSessionManager } from "~/lib/session";
 import { analyticsConsent, resolveShopIdentity } from "~/lib/shop";
@@ -110,12 +112,15 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   ]);
 
   return {
+    // For canonical and sharing URLs (lib/seo.ts): wherever this request was served from, so a
+    // custom domain needs no code change.
+    origin: new URL(request.url).origin,
     cartData: cartResult.data,
     shopInfo: layout.shopInfo,
     shopIdentity: resolveShopIdentity(env, layout.shopId),
     currency: layout.currency,
     menus: layout.menus,
-    searchTiles: buildSearchTiles(layout.menus.main, searchTiles),
+    searchTiles: buildSearchTiles(withoutEmptyCollections(layout.menus.main), searchTiles),
     policies: layout.policies,
     locale: storefrontClient.locale,
     staging: isStaging(env),
@@ -185,15 +190,9 @@ const SearchDrawer = lazyPart(() =>
 );
 
 export default function App({ loaderData }: Route.ComponentProps) {
-  const location = useLocation();
   useArrowGroups();
+  usePageFocus();
   useEffect(() => listenForLightDismiss(document), []);
-  // A Try again that worked replaces the error page, and its focused link, with the page.
-  useEffect(() => {
-    if (takeRetryFocus() && document.activeElement === document.body) {
-      document.getElementById("main-content")?.focus();
-    }
-  }, [location.key]);
 
   return (
     <CartProvider initialData={loaderData.cartData}>
@@ -201,7 +200,10 @@ export default function App({ loaderData }: Route.ComponentProps) {
       <CartAnalyticsTracker />
       <QuickAddProvider>
         <AnnouncementBar />
-        <Header shopInfo={loaderData.shopInfo} menu={loaderData.menus.main} />
+        <Header
+          shopInfo={loaderData.shopInfo}
+          menu={withoutEmptyCollections(loaderData.menus.main)}
+        />
         <Outlet />
         <Footer
           shopInfo={loaderData.shopInfo}

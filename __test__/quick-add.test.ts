@@ -15,14 +15,9 @@ registerHooks({
   },
 });
 
-const {
-  findVariant,
-  initialChoices,
-  isProductHandle,
-  quickAddAnswer,
-  quickAddEndpoint,
-  readQuickAddOptions,
-} = await import("../app/lib/quick-add.ts");
+const { findVariant, initialChoices, quickAddAnswer, quickAddEndpoint, readQuickAddOptions } =
+  await import("../app/lib/quick-add.ts");
+const { isProductHandle } = await import("../app/lib/product-handle.ts");
 
 const photo = (name: string): QuickAddPhoto => ({
   url: `https://cdn.shopify.com/${name}.jpg`,

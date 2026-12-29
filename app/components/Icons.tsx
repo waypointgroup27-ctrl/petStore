@@ -28,6 +28,15 @@ export function PlusIcon({ className = "size-3 shrink-0" }: IconProps) {
   );
 }
 
+/** The other half of a quantity stepper: the same line as `PlusIcon`. */
+export function MinusIcon({ className = "size-3 shrink-0" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 12 12" fill="none" aria-hidden="true" focusable="false">
+      <path d="M0 6h12" stroke="currentColor" strokeWidth="1.25" />
+    </svg>
+  );
+}
+
 /**
  * The header, menu, filter and close icons: one family, drawn on the same 24px grid with the
  * same line, so they match in size and weight side by side. Inline, not `<img>` files:
@@ -98,6 +107,25 @@ export function CloseIcon({ className = "size-icon-glyph" }: IconProps) {
   return (
     <LineIcon className={className}>
       <path d="M18 6 6 18M6 6l12 12" />
+    </LineIcon>
+  );
+}
+
+/** Marks a control that opens something below it: the desktop menu and the filter sections. */
+export function ChevronDownIcon({ className = "size-4 shrink-0" }: IconProps) {
+  return (
+    <LineIcon className={className}>
+      <path d="m6 9 6 6 6-6" />
+    </LineIcon>
+  );
+}
+
+/** Removes a cart line. */
+export function TrashIcon({ className = "size-5 shrink-0" }: IconProps) {
+  return (
+    <LineIcon className={className}>
+      <path d="M3 6h18M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+      <path d="M19 6 18 20a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" />
     </LineIcon>
   );
 }

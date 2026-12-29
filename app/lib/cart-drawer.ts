@@ -36,10 +36,6 @@ export function closeCartDrawer(): void {
   closeDialog(CART_DRAWER_ID);
 }
 
-export function openMobileNavDrawer(): void {
-  openDialog(MOBILE_NAV_DRAWER_ID);
-}
-
 export function closeMobileNavDrawer(): void {
   closeDialog(MOBILE_NAV_DRAWER_ID);
 }

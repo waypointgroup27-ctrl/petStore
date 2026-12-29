@@ -1,9 +1,10 @@
 import { gql, parseCollectionParams, type StorefrontApi } from "@shopify/hydrogen";
 import type { ProductFilter as StorefrontApiProductFilter } from "@shopify/hydrogen/storefront-api-types";
+import { redirect } from "react-router";
 
 import { PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
 import { missingRecordResponse } from "~/lib/missing-record";
-import { unpricedVariables, withFullPriceRange } from "~/lib/price-range";
+import { settlePriceParams, unpricedVariables, withFullPriceRange } from "~/lib/price-range";
 import type { CachedStorefrontClient } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 
@@ -18,7 +19,7 @@ export const SEARCH_QUERY = gql(
       $sortKey: SearchSortKeys
       $reverse: Boolean
       $productFilters: [ProductFilter!]
-      $priced: Boolean!
+      $withPriceRange: Boolean!
       $filtersButPrice: [ProductFilter!]
     ) {
       shop {
@@ -68,13 +69,24 @@ export const SEARCH_QUERY = gql(
           }
         }
       }
-      # The price range before a price was picked, for the slider (lib/price-range.ts).
+      # The price range whatever price is picked, for the slider (lib/price-range.ts).
       unpriced: search(
         query: $term
         types: [PRODUCT]
         first: 1
         productFilters: $filtersButPrice
-      ) @include(if: $priced) {
+        sortKey: PRICE
+      ) @include(if: $withPriceRange) {
+        nodes {
+          __typename
+          ... on Product {
+            priceRange {
+              minVariantPrice {
+                amount
+              }
+            }
+          }
+        }
         productFilters {
           type
           values {
@@ -94,6 +106,11 @@ type SearchProductNode = Extract<SearchNode, { __typename: "Product" }>;
 type SearchFilters = SearchQueryResult["search"]["productFilters"];
 type SearchPageInfo = SearchQueryResult["search"]["pageInfo"];
 type SearchCurrencyCode = SearchQueryResult["shop"]["paymentSettings"]["currencyCode"];
+
+/** "26 results found for “dog”". `total` is every match, not just the page that's loaded. */
+export function searchCountText(total: number, term: string): string {
+  return `${total} ${total === 1 ? "result" : "results"} found for “${term}”`;
+}
 
 type SearchPageEmptyData = {
   performed: false;
@@ -124,9 +141,12 @@ export type SearchPageData = SearchPageEmptyData | SearchPagePerformedData;
 export async function loadSearchPage({
   storefrontClient,
   request,
+  loadMore = false,
 }: {
   storefrontClient: CachedStorefrontClient;
   request: Request;
+  /** Only the products are wanted: leave out the slider's full range. */
+  loadMore?: boolean;
 }): Promise<SearchPageData> {
   const url = new URL(request.url);
   const searchTerm = (url.searchParams.get("q") ?? "").trim();
@@ -145,6 +165,8 @@ export async function loadSearchPage({
     };
   }
 
+  const settled = settlePriceParams(url.searchParams);
+  if (settled) throw redirect(`${url.pathname}?${settled}`);
   const browse = parseCollectionParams(url.searchParams);
   const after = url.searchParams.get("after") || undefined;
   const sortKey = browse.sortKey === "PRICE" ? "PRICE" : "RELEVANCE";
@@ -157,7 +179,7 @@ export async function loadSearchPage({
       browse.filters.length > 0 ? (browse.filters as StorefrontApiProductFilter[]) : undefined,
     sortKey,
     reverse: sortKey === "PRICE" ? browse.reverse || undefined : undefined,
-    ...unpricedVariables(browse.filters, after),
+    ...unpricedVariables(browse.filters, loadMore),
   };
 
   const { data, errors } = await storefrontClient.graphql(SEARCH_QUERY, {
@@ -172,11 +194,17 @@ export async function loadSearchPage({
     (node): node is SearchProductNode => node.__typename === "Product",
   );
 
+  const cheapest = data.unpriced?.nodes[0];
+
   return {
     performed: true,
     searchTerm,
     products,
-    availableFilters: withFullPriceRange(data.search.productFilters, data.unpriced?.productFilters),
+    availableFilters: withFullPriceRange(
+      data.search.productFilters,
+      data.unpriced?.productFilters,
+      cheapest?.__typename === "Product" ? cheapest.priceRange.minVariantPrice.amount : undefined,
+    ),
     pageInfo: data.search.pageInfo,
     currencyCode: data.shop.paymentSettings.currencyCode,
     totalCount: data.search.totalCount,

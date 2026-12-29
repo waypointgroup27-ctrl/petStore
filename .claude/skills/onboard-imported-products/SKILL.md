@@ -70,6 +70,10 @@ The query in step 1 already reads `publishedOnPublication` for it. If an ACTIVE 
 products and ask the owner before publishing them with `publishablePublish`, because publishing puts them in
 front of customers. A product may be held back on purpose, for example while its delivery times are being checked.
 
+If the supplier is new, check whether it makes what it sells (its own site says so, under the same name). If it does,
+add it to `BRANDS_BY_VENDOR` in `app/lib/seo.ts`, so search results can name the brand. If you can't tell, leave it
+out: a missing brand does no harm, but a wrong one is a false claim.
+
 ## 5. Write alt text for the product photos
 
 Imports arrive with no alt text on their photos. Without it, the product gallery falls back to the product title

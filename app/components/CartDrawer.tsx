@@ -12,6 +12,7 @@ import {
   isUnavailableLine,
   nameOfCartLine,
   NOTHING_DISMISSED,
+  optionValuesLabel,
   visibleCartBannerMessages,
   type CartBannerDismissal,
 } from "~/lib/cart-line";
@@ -19,9 +20,10 @@ import { fixedWidthImage } from "~/lib/image";
 import { lightDismiss } from "~/lib/light-dismiss";
 import { announce } from "~/lib/live-announcer";
 import { formatPrice } from "~/lib/money";
+import { isQuantityText } from "~/lib/quantity";
 import { useIsStaging } from "~/lib/staging";
 
-import { CloseIcon } from "./Icons";
+import { CloseIcon, MinusIcon, PlusIcon, TrashIcon } from "./Icons";
 import { publishCartViewed } from "./AnalyticsTrackers";
 import { LiveAnnouncer } from "./LiveAnnouncer";
 import { CheckoutTurnedOff } from "./StagingNotices";
@@ -155,11 +157,16 @@ export function CartLineItem({
   const product = merchandise?.product;
   const pending = pendingLines.has(line.id);
   const unavailable = isUnavailableLine(line);
-  const optionText = merchandise?.selectedOptions
-    ?.map((option: { name: string; value: string }) => option.value)
-    .join(" / ");
+  const optionText = optionValuesLabel(merchandise?.selectedOptions?.map((option) => option.value));
   const lineName = nameOfCartLine(line);
   const errorId = `cart-line-error-${line.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+
+  // For an empty box, or one without a number in it: puts the line's quantity back and says it,
+  // rather than remove the line or leave the box wrong.
+  const keepQuantity = (input: HTMLInputElement) => {
+    input.value = String(line.quantity);
+    announce(`${lineName}, quantity ${line.quantity}.`);
+  };
 
   // Records the change, for the announcement once it settles. Removing a line unmounts the
   // control that holds focus, so focus moves to the same control on a neighbouring line (or
@@ -167,11 +174,16 @@ export function CartLineItem({
   const recordChangeAndKeepFocus = (event: SubmitEvent<HTMLFormElement>) => {
     const form = event.currentTarget;
     const intent = event.nativeEvent.submitter?.getAttribute("value");
-    const quantity = new FormData(form).get("quantity");
+    const quantityInput = form.querySelector<HTMLInputElement>('input[name="quantity"]');
+    if (intent === "set" && quantityInput && !isQuantityText(quantityInput.value)) {
+      event.preventDefault();
+      keepQuantity(quantityInput);
+      return;
+    }
     const removesLine =
       intent === "remove" ||
       (intent === "decrease" && line.quantity <= 1) ||
-      (intent === "set" && Number(quantity) <= 0);
+      (intent === "set" && Number(quantityInput?.value) <= 0);
     recordCartChange({ kind: removesLine ? "removed" : "updated", lineName, lineId: line.id });
     if (!removesLine || !form.contains(document.activeElement)) return;
 
@@ -189,7 +201,7 @@ export function CartLineItem({
   return (
     <li
       // Wraps the details under the photo when there's no room beside it (a large default font).
-      className={`flex flex-wrap gap-3 py-4 transition-opacity ${pending ? "opacity-60" : ""}`}
+      className="flex flex-wrap gap-3 py-4"
       data-testid="cart-line"
       {...(pending ? { "aria-busy": "true" } : {})}
     >
@@ -211,6 +223,7 @@ export function CartLineItem({
             <Link
               to={`/products/${product.handle}`}
               className="text-on-surface inline-flex min-h-11 items-center no-underline"
+              onClick={() => closeCartDrawer()}
             >
               {product.title ?? merchandise?.title ?? "Product"}
             </Link>
@@ -230,8 +243,10 @@ export function CartLineItem({
           // Shopify keeps a line it can't sell at quantity 0. Say so, rather than show £0.00.
           <p className="text-on-surface mt-2 text-sm font-medium">Unavailable</p>
         ) : (
-          <p className={`text-on-surface mt-2 text-sm ${pending ? "opacity-50" : ""}`}>
+          <p className="text-on-surface mt-2 text-sm">
             {formatPrice(line.cost.totalAmount)}
+            {/* In words, as on the total below: fading the line would make it hard to read. */}
+            {pending ? <span aria-hidden="true"> (updating)</span> : null}
           </p>
         )}
         <form
@@ -248,14 +263,20 @@ export function CartLineItem({
                 className="text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary disabled:hover:bg-transparent inline-flex size-12 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.90]"
                 aria-label={`Decrease quantity for ${lineName}`}
               >
-                <img src="/icons/icon-minus.svg" alt="" className="size-5" aria-hidden="true" />
+                <MinusIcon />
               </button>
               <input
                 {...register("quantity", { value: line.quantity, interactive: true })}
-                className={`number-reset text-on-surface h-12 w-12 rounded-none border-0 bg-transparent p-0 text-center text-base ${pending ? "opacity-50" : ""}`}
+                className="number-reset text-on-surface h-12 w-12 rounded-none border-0 bg-transparent p-0 text-center text-base"
                 aria-label={`Quantity for ${lineName}`}
                 aria-describedby={lineError?.userErrors.length ? errorId : undefined}
                 aria-invalid={lineError?.userErrors.length ? true : undefined}
+                // The browser's own check (Hydrogen's `pattern`) stops anything but digits before
+                // the form submits. An empty box passes it, and is caught as the form submits.
+                onInvalid={(event) => {
+                  event.preventDefault();
+                  keepQuantity(event.currentTarget);
+                }}
               />
               <button
                 type="submit"
@@ -263,7 +284,7 @@ export function CartLineItem({
                 className="text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary disabled:hover:bg-transparent inline-flex size-12 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.90]"
                 aria-label={`Increase quantity for ${lineName}`}
               >
-                <img src="/icons/icon-plus.svg" alt="" className="size-5" aria-hidden="true" />
+                <PlusIcon />
               </button>
             </div>
           )}
@@ -273,7 +294,7 @@ export function CartLineItem({
             className="text-on-surface-secondary hover:text-on-surface inline-flex size-12 items-center justify-center rounded motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
             aria-label={`Remove ${lineName}`}
           >
-            <img src="/icons/icon-trash.svg" alt="" className="size-5" aria-hidden="true" />
+            <TrashIcon />
           </button>
         </form>
         {lineError?.userErrors.length ? (

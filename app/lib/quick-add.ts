@@ -67,14 +67,6 @@ function isQuickAddOptions(value: unknown): value is QuickAddOptions {
   );
 }
 
-/**
- * Whether a handle from the URL could be a product's. Looser than a-z, 0-9 and hyphens, because
- * suppliers' titles put characters such as "™" in handles.
- */
-export function isProductHandle(handle: string): boolean {
-  return /^[^\s/\\?#"'<>]{1,255}$/u.test(handle);
-}
-
 /** The product as the endpoint's query returns it. */
 type QuickAddProduct = {
   options: QuickAddOptions["options"];

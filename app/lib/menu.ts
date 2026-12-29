@@ -1,7 +1,7 @@
 // Navigation menus from the Storefront API, normalised for the layout.
 //
-// Menus are managed in Shopify admin (Content › Menus). The handles below are
-// the storefront menus (their handles keep the legacy `pawven-` prefix); renaming a menu handle in admin means updating it here.
+// Menus are managed in Shopify admin (Content › Menus). The handles below are the storefront
+// menus (they keep the legacy `pawven-` prefix); renaming one in admin means updating it here.
 
 export const MAIN_MENU_HANDLE = "pawven-main-menu";
 export const FOOTER_SHOP_MENU_HANDLE = "pawven-footer-shop";
@@ -13,6 +13,8 @@ export type NavItem = {
   /** Root-relative path for links on this storefront, or an absolute URL for external links. */
   to: string;
   external: boolean;
+  /** Set when the link goes to a collection with no products: see `withoutEmptyCollections`. */
+  empty?: true;
   items: NavItem[];
 };
 
@@ -20,6 +22,8 @@ type RawMenuItem = {
   id: string;
   title: string;
   url?: string | null;
+  /** What the link points at. Only a collection has `products`, and only the first is asked for. */
+  resource?: { __typename?: string; products?: { nodes: readonly unknown[] } } | null;
   items?: readonly RawMenuItem[] | null;
 };
 
@@ -75,27 +79,42 @@ export function normalizeMenu(
     id: item.id,
     title: item.title,
     ...toLinkTarget(item.url, shopHosts),
+    ...(item.resource?.products?.nodes.length === 0 ? { empty: true } : {}),
     items: normalizeMenu(item.items, shopHosts),
   }));
 }
 
-/** Where "New Arrivals" goes: the `new-trending` collection, newest first (tag: `new-trending`). */
-export const NEW_ARRIVALS_PATH = "/collections/new-trending";
+/**
+ * The menu as shoppers see it, without links to collections that have nothing in them yet. An
+ * empty collection stays while it still has a sub-menu to show. The full menu stays available for
+ * working out where a page sits (`findMenuBranch`), so an empty collection keeps its breadcrumb.
+ */
+export function withoutEmptyCollections(menu: readonly NavItem[]): NavItem[] {
+  return menu
+    .map((item) => ({ ...item, items: withoutEmptyCollections(item.items) }))
+    .filter((item) => !item.empty || item.items.length > 0);
+}
+
+/** The collection behind "New Arrivals", newest first (tag: `new-trending`). */
+export const NEW_ARRIVALS_HANDLE = "new-trending";
+export const NEW_ARRIVALS_PATH = `/collections/${NEW_ARRIVALS_HANDLE}`;
 
 const ABOUT_PATH = "/pages/about";
 
 /**
  * Adds "New Arrivals" to the main menu, just before About (last when About isn't there). Left
  * alone when the menu is empty, or when admin already has a top-level link to the collection, so
- * adding it there takes over from this one.
+ * adding it there takes over from this one. `hasProducts` is whether the collection has any: like
+ * the links from admin, this one is marked `empty` without.
  */
-export function withNewArrivals(menu: readonly NavItem[]): NavItem[] {
+export function withNewArrivals(menu: readonly NavItem[], hasProducts: boolean): NavItem[] {
   if (menu.length === 0 || menu.some((item) => item.to === NEW_ARRIVALS_PATH)) return [...menu];
   const newArrivals: NavItem = {
     id: "new-arrivals",
     title: "New Arrivals",
     to: NEW_ARRIVALS_PATH,
     external: false,
+    ...(hasProducts ? {} : { empty: true }),
     items: [],
   };
   const about = menu.findIndex((item) => item.to === ABOUT_PATH);
@@ -103,11 +122,17 @@ export function withNewArrivals(menu: readonly NavItem[]): NavItem[] {
   return [...menu.slice(0, at), newArrivals, ...menu.slice(at)];
 }
 
-/** The main menu's collections, without Shop All: the shortcuts the search panel offers. */
+/**
+ * The main menu's collections, without Shop All or any that's empty: the shortcuts the search
+ * panel offers.
+ */
 export function menuShortcuts(menu: readonly NavItem[]): NavItem[] {
   return menu.filter(
     (item) =>
-      !item.external && item.to.startsWith("/collections/") && item.to !== "/collections/all",
+      !item.external &&
+      !item.empty &&
+      item.to.startsWith("/collections/") &&
+      item.to !== "/collections/all",
   );
 }
 
