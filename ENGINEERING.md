@@ -29,7 +29,7 @@ If a request conflicts with a rule here, say so before you start, not after.
 | `app/components/*.tsx` | UI components (PascalCase, named exports). GraphQL fragments live with the component that renders them |
 | `app/app.css`, `app/tokens.css` | Tailwind, the brand layer (colours, fonts, radius), focus rings |
 | `__test__/*.test.ts` | Tests (`node:test`) |
-| `scripts/` | `check.mjs` (everything CI runs), `a11y-check.mjs` and `a11y-keyboard.mjs` (automated accessibility), `nvda/` and `voiceover/` (the scripted NVDA and VoiceOver runs, docs/accessibility.md §6.3 and §6.4) |
+| `scripts/` | `check.mjs` (everything CI runs), `a11y-check.mjs` and `a11y-keyboard.mjs` (automated accessibility), `shop-flows.mjs` (filter and Load more, and the checkout hand-off, in a browser), `nvda/` and `voiceover/` (the scripted NVDA and VoiceOver runs, docs/accessibility.md §6.3 and §6.4) |
 | `.claude/skills/` | Project skills (see §10) |
 
 Content (homepage, menus, product copy, design defaults) lives in Shopify admin, not code.
@@ -47,6 +47,7 @@ See the "Where content lives" table in `README.md`. Collections are driven by pr
 | `npm run format` | Format every file with Prettier (`prettier.config.js`). `npm run format:check` only checks |
 | `npm run lint` | ESLint (`eslint.config.js`): JavaScript, TypeScript, React hooks and jsx-a11y accessibility rules |
 | `npm run a11y` | Automated accessibility checks against a running app (start `npm run dev` first): the page checks, then the keyboard and announcement flows |
+| `npm run flows` | Browser checks of the paths that cross several parts of the shop, against a running app: filter then Load more, the checkout hand-off, the account page and the Content-Security-Policy (§7) |
 | `npm run build` / `npm run preview` | Production build / build and serve it locally |
 
 `npm run check` validates every GraphQL query against the Storefront and Customer Account schemas;
@@ -352,7 +353,13 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   - pure logic in `app/lib`: parsing, formatting, cookie and redirect validation, money, menus
   - every `api.*.ts` action, happy path and each error path
   - every bug fix, as a regression test
-- There's no component or end-to-end test framework yet. UI behaviour is verified with `npm run a11y` plus the manual browser checks in §2 and §6.
+- There's no component test framework yet. UI behaviour is verified with `npm run a11y`, `npm run flows` and the manual browser checks in §2 and §6.
+- `npm run flows` (`scripts/shop-flows.mjs`) needs a running app. CI doesn't run it, so run it before a release, and after a
+  change to filters, Load more, the cart, checkout links or the CSP. It reads where checkout leads and never goes
+  there, so it can't place an order.
+- Signing in needs HTTPS and a real customer, so no browser check covers it. `__test__/customer-account.test.ts` runs
+  Hydrogen's real sign-in, callback and log-out handlers as the site sets them up, with Shopify's answers faked.
+  After a change to accounts, sign in by hand on the staging deployment too.
 - Enough means every branch of the logic you changed is exercised, and the test fails if you revert your change.
 
 ---
