@@ -3,11 +3,13 @@ import { gql } from "@shopify/hydrogen";
 import { DocPage } from "~/components/DocPage";
 import { addHeadingAnchors } from "~/lib/heading-anchors";
 import { tidyMerchantHtml } from "~/lib/merchant-html";
+import { metaDescription } from "~/lib/meta-description";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { policyQueryFlags } from "~/lib/policy";
+import { pageMeta } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
 import { SHOP_CACHE } from "~/lib/storefront-cache";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/policy";
 
@@ -36,10 +38,17 @@ const POLICY_QUERY = gql(`
   }
 `);
 
-export function meta({ data, matches }: Route.MetaArgs) {
-  // The loader threw: the ErrorBoundary renders its own <title>.
-  if (!data) return [];
-  return [{ title: formatPageTitle(data.policy.title, getShopNameFromRootMatch(matches[0])) }];
+export function meta({ data, error, matches }: Route.MetaArgs) {
+  // On an error the ErrorBoundary renders its own <title>.
+  if (error || !data) return [];
+  const { policy } = data;
+  return pageMeta({
+    rootMatch: matches[0],
+    path: `/policies/${policy.handle}`,
+    title: policy.title,
+    description:
+      data.description ?? `The ${policy.title} of ${getShopNameFromRootMatch(matches[0])}.`,
+  });
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {
@@ -63,7 +72,10 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   // A policy that hasn't been written in admin doesn't exist: 404. A failed query: 503.
   if (!policy) throw missingRecordResponse("Policy", errors);
   const { html, headings } = addHeadingAnchors(tidyMerchantHtml(policy.body));
-  return { policy: { title: policy.title, body: html, headings } };
+  return {
+    policy: { handle: policy.handle, title: policy.title, body: html, headings },
+    description: metaDescription({ html }),
+  };
 }
 
 export default function PolicyRoute({ loaderData }: Route.ComponentProps) {

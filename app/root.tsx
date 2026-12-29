@@ -29,6 +29,7 @@ import { useNonce } from "~/lib/csp";
 import { createRequestCustomerAccount, customerAccountContext } from "~/lib/customer-account";
 import { envContext, isStaging } from "~/lib/env";
 import { listenForLightDismiss } from "~/lib/light-dismiss";
+import { withoutEmptyCollections } from "~/lib/menu";
 import { usePageFocus } from "~/lib/page-focus";
 import { predictiveSearchHandlers } from "~/lib/predictive-search-handlers";
 import { loadRootLayout } from "~/lib/root-layout";
@@ -111,12 +112,15 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   ]);
 
   return {
+    // For canonical and sharing URLs (lib/seo.ts): wherever this request was served from, so a
+    // custom domain needs no code change.
+    origin: new URL(request.url).origin,
     cartData: cartResult.data,
     shopInfo: layout.shopInfo,
     shopIdentity: resolveShopIdentity(env, layout.shopId),
     currency: layout.currency,
     menus: layout.menus,
-    searchTiles: buildSearchTiles(layout.menus.main, searchTiles),
+    searchTiles: buildSearchTiles(withoutEmptyCollections(layout.menus.main), searchTiles),
     policies: layout.policies,
     locale: storefrontClient.locale,
     staging: isStaging(env),
@@ -191,7 +195,10 @@ export default function App({ loaderData }: Route.ComponentProps) {
       <CartAnalyticsTracker />
       <QuickAddProvider>
         <AnnouncementBar />
-        <Header shopInfo={loaderData.shopInfo} menu={loaderData.menus.main} />
+        <Header
+          shopInfo={loaderData.shopInfo}
+          menu={withoutEmptyCollections(loaderData.menus.main)}
+        />
         <Outlet />
         <Footer
           shopInfo={loaderData.shopInfo}

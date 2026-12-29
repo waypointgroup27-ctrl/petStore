@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { formatProductCount } from "~/lib/collection-count";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
+import { CAT_PHOTO, DOG_PHOTO } from "~/lib/placeholder-photos";
 
 // Pure, so the browser bundle drops the query text: only loaders use it.
 export const COLLECTION_CARD_FRAGMENT = /* @__PURE__ */ gql(`
@@ -56,13 +57,27 @@ const CARD_SIZES =
   "(min-width: 90rem) 28rem, (min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw";
 const CARD_WIDTHS = [360, 540, 720, 960, 1200];
 
-/** The image a card shows: the collection's own, else its first product's, else none. */
+type CardImage = {
+  url: string;
+  width?: number | null;
+  height?: number | null;
+  /** Only for a photo bundled with the site, which Shopify's CDN can't resize. */
+  srcSet?: string;
+};
+
+/**
+ * Dogs and Cats hold products for both pets, so the first product's photo can show the wrong one
+ * (a puppy on Cats). They use the same stand-ins as the homepage until admin has their own photo.
+ */
+const PET_PHOTOS: Readonly<Record<string, CardImage>> = { dogs: DOG_PHOTO, cats: CAT_PHOTO };
+
+/** The image a card shows: the collection's own, else its pet's, else its first product's. */
 export function collectionCardImage(
   collection: CollectionCardData,
   useProductImageFallback = true,
-): { url: string; width?: number | null; height?: number | null } | null {
+): CardImage | null {
   const fallbackImage = useProductImageFallback
-    ? (collection.products.nodes[0]?.featuredImage ?? null)
+    ? (PET_PHOTOS[collection.handle] ?? collection.products.nodes[0]?.featuredImage ?? null)
     : null;
   return collection.image ?? fallbackImage;
 }
@@ -87,8 +102,8 @@ export function CollectionCard({
         {image ? (
           <div className="h-full w-full motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.04]">
             <img
-              src={imageAtWidth(image.url, 720, CARD_ASPECT, image)}
-              srcSet={imageSrcSet(image.url, CARD_WIDTHS, CARD_ASPECT, image)}
+              src={image.srcSet ? image.url : imageAtWidth(image.url, 720, CARD_ASPECT, image)}
+              srcSet={image.srcSet ?? imageSrcSet(image.url, CARD_WIDTHS, CARD_ASPECT, image)}
               sizes={sizes}
               alt=""
               width={image.width ?? undefined}

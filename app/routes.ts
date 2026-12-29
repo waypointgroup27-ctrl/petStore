@@ -16,5 +16,6 @@ export default [
   route("api/quick-add/:handle", "routes/api.quick-add.ts"),
   route("api/products/*", "routes/api.products.ts"),
   route("robots.txt", "routes/robots.ts"),
+  route("sitemap.xml", "routes/sitemap.ts"),
   route("*", "routes/catchall.tsx"),
 ] satisfies RouteConfig;

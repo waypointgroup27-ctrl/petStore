@@ -24,7 +24,11 @@ export type StorefrontShop = {
   paymentMethods: PaymentMethodLabel[];
 };
 
-export type StorefrontShopQueryData = RootLayoutQueryResult["shop"];
+/** The part of the root query's `shop` this file reads. */
+export type StorefrontShopQueryData = Pick<
+  RootLayoutQueryResult["shop"],
+  "name" | "brand" | "paymentSettings"
+>;
 
 /** The `paymentSettings` selection, typed with the Storefront API enums. */
 type PaymentSettingsData = {
@@ -103,7 +107,11 @@ export function getShopNameFromRootMatch(
   return nonEmpty(rootMatch?.loaderData?.shopInfo?.name) ?? FALLBACK_SHOP_NAME;
 }
 
-/** Formats a document title as `<page> · <shop name>`. */
+/**
+ * Formats a document title as `<page> · <shop name>`, or just `<page>` when it already names the
+ * shop, as "About Skye & Yogi" does.
+ */
 export function formatPageTitle(page: string, shopName: string): string {
-  return `${page} · ${shopName}`;
+  const namesShop = page.toLowerCase().includes(shopName.toLowerCase());
+  return namesShop ? page : `${page} · ${shopName}`;
 }

@@ -6,7 +6,9 @@ import { ProductCarousel } from "~/components/ProductCarousel";
 import { PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
 import { TrustBar } from "~/components/TrustBar";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
+import { missingRecordResponse } from "~/lib/missing-record";
 import { CAT_PHOTO, DOG_PHOTO } from "~/lib/placeholder-photos";
+import { pageMeta } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -123,25 +125,29 @@ function collectionPath(field: ReferenceField, fallback: string): string {
   return `/collections/${reference.handle}`;
 }
 
-export function meta({ error, matches }: Route.MetaArgs) {
+export function meta({ data, error, matches }: Route.MetaArgs) {
   // On an error the ErrorBoundary renders its own <title>.
-  if (error) return [];
+  if (error || !data) return [];
   const shopName = getShopNameFromRootMatch(matches[0]);
-  return [
-    { title: `${shopName} | A better everyday for pets` },
-    {
-      name: "description",
-      content: `${shopName}: thoughtfully selected essentials for dogs, cats and the homes they share. Walking, play, grooming, feeding, beds and more.`,
-    },
-  ];
+  return pageMeta({
+    rootMatch: matches[0],
+    path: "/",
+    title: shopName,
+    seoTitle: `${shopName} | A better everyday for pets`,
+    description: `${shopName}: thoughtfully selected essentials for dogs, cats and the homes they share. Walking, play, grooming, feeding, beds and more.`,
+    image: heroPhoto(data.hero),
+  });
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
   const storefrontClient = context.get(storefrontClientContext);
   // The metaobject is merchant content, but the query also returns product cards, so it takes
   // the catalogue cache that keeps price and stock fresh. Admin edits show within seconds.
-  const { data } = await storefrontClient.graphql(HOME_QUERY, { cache: CATALOGUE_CACHE });
+  const { data, errors } = await storefrontClient.graphql(HOME_QUERY, { cache: CATALOGUE_CACHE });
   const home = data?.home;
+  // No entry in admin is fine: the fallback headline below shows. A failed query isn't: without
+  // this, an outage looks like a shop with nothing in it.
+  if (!home && errors?.length) throw missingRecordResponse("Homepage", errors);
 
   const dogs: Panel = {
     image: mediaImage(home?.panel1Image),

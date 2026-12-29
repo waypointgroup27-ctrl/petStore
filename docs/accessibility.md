@@ -475,12 +475,14 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
 - **The product page and cart drawer:**
   - the selected option is `aria-current`;
   - choosing an option keeps focus on it and announces it;
+  - the quantity box can be emptied and typed into (5 gives 5, not 15). Left empty, it settles on 1; Enter in an empty box settles it and says so, and adds nothing;
   - while adding, Add to cart is `aria-disabled`, never `disabled`, and keeps focus;
   - the drawer opens with focus inside it, and its description gives the count and total;
   - Shift+Tab from Add to cart goes back to Increase quantity;
   - "<product>, <chosen option> added to your cart." comes from the region inside the dialog, after focus has moved there and after the page has been still for 300 ms;
   - the drawer's count badge is `aria-hidden`;
   - nothing is written to a region the dialog has made inert;
+  - a cart line's quantity box left empty keeps the line, with the quantity it had, and says so;
   - a quantity change and a removal are announced from inside the dialog, and focus lands sensibly;
   - Escape returns focus to Add to cart;
   - a line's product link closes the drawer, and focus goes to the product page's heading;
@@ -504,7 +506,7 @@ Start the dev server first. `npm run a11y` runs two scripts. CI runs it on every
 - **Dialogs at 320px:** the menu, search and cart dialogs fit, with nothing scrolling sideways or sticking out.
 - **axe inside each open dialog:** WCAG 2.2 A/AA, best practice and Label in Name. Serious WCAG violations fail.
 - **Local only:** it refuses any URL except localhost, because it changes a cart.
-- **Forced colours:** every tab stop on the home page keeps a solid outline of 2px or more. A `box-shadow` ring alone vanishes in Windows High Contrast.
+- **Forced colours:** every tab stop on the home page keeps a solid outline of 2px or more. A `box-shadow` ring alone vanishes in Windows High Contrast. No control draws its icon from an SVG file (it keeps its own dark lines, so a dark theme hides it), and Add to cart has a border, since its fill is dropped.
 - **Reduced motion:** the drawers open without a transition.
 
 Set `A11Y_REPORT=<file>` to also write the key-by-key table (key, expected, observed, result) as Markdown.

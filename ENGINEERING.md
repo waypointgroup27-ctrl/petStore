@@ -29,7 +29,7 @@ If a request conflicts with a rule here, say so before you start, not after.
 | `app/components/*.tsx` | UI components (PascalCase, named exports). GraphQL fragments live with the component that renders them |
 | `app/app.css`, `app/tokens.css` | Tailwind, the brand layer (colours, fonts, radius), focus rings |
 | `__test__/*.test.ts` | Tests (`node:test`) |
-| `scripts/` | `check.mjs` (everything CI runs), `a11y-check.mjs` and `a11y-keyboard.mjs` (automated accessibility), `nvda/` and `voiceover/` (the scripted NVDA and VoiceOver runs, docs/accessibility.md §6.3 and §6.4) |
+| `scripts/` | `check.mjs` (everything CI runs), `a11y-check.mjs` and `a11y-keyboard.mjs` (automated accessibility), `shop-flows.mjs` (filter and Load more, and the checkout hand-off, in a browser), `nvda/` and `voiceover/` (the scripted NVDA and VoiceOver runs, docs/accessibility.md §6.3 and §6.4) |
 | `.claude/skills/` | Project skills (see §10) |
 
 Content (homepage, menus, product copy, design defaults) lives in Shopify admin, not code.
@@ -47,6 +47,7 @@ See the "Where content lives" table in `README.md`. Collections are driven by pr
 | `npm run format` | Format every file with Prettier (`prettier.config.js`). `npm run format:check` only checks |
 | `npm run lint` | ESLint (`eslint.config.js`): JavaScript, TypeScript, React hooks and jsx-a11y accessibility rules |
 | `npm run a11y` | Automated accessibility checks against a running app (start `npm run dev` first): the page checks, then the keyboard and announcement flows |
+| `npm run flows` | Browser checks of the paths that cross several parts of the shop, against a running app: filter then Load more, the checkout hand-off, the account page and the Content-Security-Policy (§7) |
 | `npm run build` / `npm run preview` | Production build / build and serve it locally |
 
 `npm run check` validates every GraphQL query against the Storefront and Customer Account schemas;
@@ -106,7 +107,10 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - Dialogs: `openDialog` and `closeDialog` (`lib/cart-drawer.ts`), with `lightDismiss` (`lib/light-dismiss.ts`) on the `<dialog>` so a press outside closes it. Sheets that rise from the bottom: `components/BottomSheet.tsx`.
   - Rows of product cards that scroll sideways: `components/ProductCarousel.tsx`.
   - Screen-reader announcements: `announce` (`lib/live-announcer.ts`). It speaks from inside the open dialog. Cart changes go through `recordCartChange` (`lib/cart-announcements.ts`).
-  - Page titles: `formatPageTitle` and `getShopNameFromRootMatch` (`lib/storefront-shop.ts`).
+  - Page titles, descriptions, canonical links and sharing tags: `pageMeta` (`lib/seo.ts`). Breadcrumb and other
+    structured data: `components/JsonLd.tsx`.
+  - Merchant HTML as plain text: `textFromHtml` (`lib/html-text.ts`), or `summariseHtml` (`lib/summary.ts`) for its
+    first words. Call them in a loader. Don't use Shopify's plain `description`: it runs headings into the text.
   - Menus: `normalizeMenu` and `findMenuBranch` (`lib/menu.ts`).
   - Not found: `missingRecordResponse` (`lib/missing-record.ts`) and `RouteErrorBoundary` (`components/NotFound.tsx`).
 - For anything bigger than a one-file fix, write the plan first: the files, the approach, how you'll verify it.
@@ -206,8 +210,10 @@ Never write "tested" for something you didn't run.
   - Page routes re-export `export { RouteErrorBoundary as ErrorBoundary } from "~/components/NotFound";`.
     It renders inside the layout and tells "not found", "offline" and "unavailable" apart
     (`lib/route-error.ts`), with a Try again link to the current URL.
-  - `meta` uses `formatPageTitle(title, getShopNameFromRootMatch(matches[0]))`. When the loader threw (`error`
-    is set, or `data` is missing), `meta` returns no title: the error boundary renders its own `<title>`.
+  - `meta` returns `pageMeta({ rootMatch: matches[0], … })` (`lib/seo.ts`), with `path` built from the record's
+    handle, never from the requested URL. A description from admin's words is made in the loader
+    (`metaDescription` in `lib/meta-description.ts`), so the browser never downloads that code. When the loader threw (`error` is set, or `data` is missing), `meta`
+    returns `[]`: the error boundary renders its own `<title>`, and an error page has no canonical link.
   - The root loader doesn't re-run on navigation, only after an action (`shouldRevalidate` in `root.tsx`). Keep it
     that way: if the root's share of a failed request errors, the root boundary replaces the whole layout.
   - Actions return `data<T>()` with an exported result type that the component imports (`api.newsletter.ts` ↔ `NewsletterForm.tsx`).
@@ -343,6 +349,8 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 - `npm test` runs them all. `node --test __test__/<name>.test.ts` runs one file.
 - App code imports `~/…`. Copy the `registerHooks` resolver and dynamic `import()` pattern from `__test__/root-layout.test.ts`.
   Node can't load `.tsx`, so **put testable logic in `app/lib/*.ts`**, not in a component or route file.
+  To test a loader that takes a GraphQL fragment from a component (`lib/collections.ts`), import
+  `./helpers/app-modules.ts` instead: it resolves `~/` too, and compiles `.tsx` on the way in.
 - Mock network calls by stubbing `fetch` or passing a fake `graphql` function (see `storefront.test.ts` and `root-layout.test.ts`).
   Fixtures must match the current query shape. Update them when you change a query.
 - `tsc` (in `npm run check`) type-checks `__test__` too. Type a query fixture as the query's result type
@@ -351,7 +359,13 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   - pure logic in `app/lib`: parsing, formatting, cookie and redirect validation, money, menus
   - every `api.*.ts` action, happy path and each error path
   - every bug fix, as a regression test
-- There's no component or end-to-end test framework yet. UI behaviour is verified with `npm run a11y` plus the manual browser checks in §2 and §6.
+- There's no component test framework yet. UI behaviour is verified with `npm run a11y`, `npm run flows` and the manual browser checks in §2 and §6.
+- `npm run flows` (`scripts/shop-flows.mjs`) needs a running app. CI doesn't run it, so run it before a release, and after a
+  change to filters, Load more, the cart, checkout links or the CSP. It reads where checkout leads and never goes
+  there, so it can't place an order.
+- Signing in needs HTTPS and a real customer, so no browser check covers it. `__test__/customer-account.test.ts` runs
+  Hydrogen's real sign-in, callback and log-out handlers as the site sets them up, with Shopify's answers faked.
+  After a change to accounts, sign in by hand on the staging deployment too.
 - Enough means every branch of the logic you changed is exercised, and the test fails if you revert your change.
 
 ---
@@ -370,6 +384,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   - React escapes text.
   - `dangerouslySetInnerHTML` is only for merchant HTML from Shopify (`descriptionHtml`, page and policy bodies), never user input.
   - The CSP (`app/lib/csp.ts`, `entry.server.tsx`) uses a nonce and blocks inline handlers. Never loosen it without review.
+  - Every response gets HSTS (on HTTPS), `nosniff`, a referrer policy and a permissions policy (`app/lib/security-headers.ts`).
 - **Cookies:** `HttpOnly; Secure; SameSite=Lax`, unless client JavaScript must read the cookie. If so, write the reason in a comment.
 - **Personal data:**
   - No emails, names or addresses in logs, analytics, test fixtures or screenshots.
@@ -406,7 +421,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   | Strategy | Fresh, then stale | Used by | Why |
   | --- | --- | --- | --- |
   | `CATALOGUE_CACHE` (`Cache.short()`) | 1 s, then 9 s | product page (`routes/product.tsx`), collection page (`lib/collection.ts`), `/collections` (`lib/collections.ts`), search (`lib/search.ts`), recently viewed (`routes/api.recently-viewed.ts`), quick add (`routes/api.quick-add.ts`), homepage (`routes/home.tsx`) | Price and stock must stay fresh. The homepage query returns product cards as well as the homepage metaobject, so it takes this stricter strategy, not `CONTENT_CACHE` |
-  | `CONTENT_CACHE` (`Cache({ maxAge: 60, staleWhileRevalidate: 600 })`) | 60 s, then 10 min | pages (`routes/page.tsx`) | Content merchants edit in admin. An edit reaches shoppers within about a minute |
+  | `CONTENT_CACHE` (`Cache({ maxAge: 60, staleWhileRevalidate: 600 })`) | 60 s, then 10 min | pages (`routes/page.tsx`), sitemap (`lib/sitemap.ts`) | Content merchants edit in admin. An edit reaches shoppers within about a minute |
   | `SHOP_CACHE` (`Cache.long()`) | 1 h, then 23 h | shop settings, menus and the policy list (`ROOT_LAYOUT_QUERY` in `lib/root-layout.ts`), the search panel's photo tiles (`lib/search-tiles.ts`), policy page (`routes/policy.tsx`) | Rarely changes. A menu or policy edit can take up to an hour to show |
   | none | | cart and predictive search (Hydrogen's handlers), customer account (`routes/account.tsx`, Customer Account API), the redirect lookup on a 404 (Hydrogen) | Buyer-specific, or managed by Hydrogen |
 
@@ -453,7 +468,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
   - No third-party font hosts.
 - **Budgets** (gzip; the build prints sizes, so compare before and after when you add a dependency):
   - JS shared by all pages: 155 KB or less (now about 159, over budget: see §12).
-  - JS per storefront page: 170 KB or less (now up to 175, over budget: see §12).
+  - JS per storefront page: 170 KB or less (now up to 179, over budget: see §12).
   - Render-blocking CSS: 25 KB or less (now about 21).
   - Server bundle: 2 MB raw or less (now 1.5).
 - **Core Web Vitals (p75):** LCP 2.5 s or less, CLS 0.1 or less, INP 200 ms or less.
@@ -528,8 +543,6 @@ and delete its line here in that PR.
   - **Alt text:** on 14 of the 34 live products linked from `/collections/all` (28 December 2026), gallery photos have no alt text in admin
     and fall back to the product title. `npm run a11y` warns about each; write it as the `onboard-imported-products`
     skill says.
-  - **Search page:** the heading counts only the loaded page ("9 results" of 12; `routes/search.tsx`).
-  - **"Title: Default Title":** shown as an option on products with no options (`routes/product.tsx`, `CartDrawer.tsx`).
   - **Going back:** Back restores the scroll position but not focus, so in Chrome and Firefox the next Tab starts near
     the top of the page, not at the link that was followed (`lib/page-focus.ts`).
   - **Orders list:** on the last page, "Older orders" disappears while it has focus (`routes/account.tsx`). Tab carries
@@ -546,17 +559,16 @@ and delete its line here in that PR.
   column is taller than the window, so Add to cart sits below it while the gallery scrolls. A negative sticky `top`
   was tried in release #50 and dropped: it hid focused controls under the header (2.4.11). Likely fix: show the phone's
   sticky Add to cart bar on desktop too while the column's button is off-screen.
-- **§6 forced colours:** the quantity, bin and dropdown icons still drawn with `<img src="/icons/…">` keep their dark
-  stroke, so they vanish in a dark high-contrast theme. Use an inline icon from `Icons.tsx` instead.
 - **§6 large text (house rule, docs/accessibility.md §2.4):**
   - The header's cart badge at "99+" with a 24px default font, at 390px: the page is 394px wide, and the badge
     covers most of the bag icon.
 - **§9 budgets:** shared JS measures about 159 KB (KiB, gzip), 4 over budget; it was 155.5 before the quick add sheet
-  joined the layout. The product, collection and search pages are 174 to 175, against 170. Loading the quick add sheet
+  joined the layout. The product, collection and search pages are 177 to 179, against 170. Loading the quick add sheet
   only when it's first opened would win back most of the difference.
 - **§1 content in code:** the homepage's "Shop by pet" photos are CC0 stand-ins in `app/assets` (`lib/placeholder-photos.ts`),
   at the owner's request. When the shop has its own dog and cat photos, set them as the homepage entry's panel 1 and panel 2
-  images, pass those panels to `PetTiles`, use them in the search panel (`SearchDrawer.tsx`) and delete the stand-ins.
+  images, pass those panels to `PetTiles`, use them in the search panel (`SearchDrawer.tsx`) and on the Dogs and Cats cards
+  at `/collections` (`CollectionCard.tsx`), and delete the stand-ins.
 - **§9 images:**
   - The full-bleed photos (the homepage and About heroes) and the dog and cat tiles (`components/PetTiles.tsx`) sit in
     boxes whose shape follows the screen, so they need a `<picture>` with one cropped source per shape.
@@ -566,7 +578,6 @@ and delete its line here in that PR.
 - **Price slider:**
   - The full range is asked for in the listing's own query, on every page but Load more's, so an error in that part
     alone would answer 503 for the list.
-  - No unit test covers `withFullPriceRange` where the loaders call it (`lib/collection.ts`, `lib/search.ts`).
 - **Search panel tiles:** the root loader waits for them (`loadSearchTiles` in `root.tsx`) with no time limit, so a slow
   answer on a cold cache holds up the page for content in a closed dialog. A failure is handled: the menu's tiles show.
 - **§8 security:**
@@ -584,12 +595,8 @@ and delete its line here in that PR.
     `#newsletter-email` anchor focuses (checked in Chrome only); nothing announces it on its own.
   - Modules that read secrets (`lib/env.ts`, `lib/shop.ts`, `lib/customer-account.ts`) aren't named `.server.ts`.
 - **§4 code:**
-  - `routes/home.tsx` and `lib/collections.ts` don't read GraphQL `errors`. During a Storefront API outage the homepage
-    shows its fallback hero with no products, and `/collections` an empty grid, both answering 200. Throw
-    `missingRecordResponse` when their data is missing and `errors` is set.
   - `as` casts on external data (`CollectionBrowse.tsx`: the filter JSON in `filterValueInputParamEntries`; `mediaImage` in
     `routes/home.tsx`).
   - The `Home` default export breaks the `<Name>Route` pattern.
   - Most files have no `//` header.
-  - `BreadcrumbJsonLd` is duplicated three times.
   - Two effects call `setState` directly (`CollectionBrowse.tsx`, `Header.tsx`). Lint warns (`react-hooks/set-state-in-effect`). See react.dev's "You Might Not Need an Effect".
