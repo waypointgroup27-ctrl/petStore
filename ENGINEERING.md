@@ -521,6 +521,8 @@ and delete its line here in that PR.
     hidden labels;
   - each cart line's quantity field (`CartDrawer.tsx`): `aria-label` only;
   - the colour swatch checkboxes (`CollectionBrowse.tsx`): the colour is shown, but its name only in a hover `title`.
+    All products, Dogs, Cats and search had no colour filter on 29 December 2026, so the accessibility statement
+    leaves it out.
 - **§6, accessibility audit of 23 December 2026.** Shoppers are told about most of these in `routes/accessibility.tsx`:
   update its "What still isn't right" list when you fix one.
   - **Alt text:** on 14 of the 34 live products linked from `/collections/all` (28 December 2026), gallery photos have no alt text in admin
@@ -528,6 +530,10 @@ and delete its line here in that PR.
     skill says.
   - **Search page:** the heading counts only the loaded page ("9 results" of 12; `routes/search.tsx`).
   - **"Title: Default Title":** shown as an option on products with no options (`routes/product.tsx`, `CartDrawer.tsx`).
+  - **Going back:** Back restores the scroll position but not focus, so in Chrome and Firefox the next Tab starts near
+    the top of the page, not at the link that was followed (`lib/page-focus.ts`).
+  - **Orders list:** on the last page, "Older orders" disappears while it has focus (`routes/account.tsx`). Tab carries
+    on from the same place, but a screen reader can lose it.
 - **§6 / docs/accessibility.md §5.11:** the phone category row on collection pages (`CategoryNav` in
   `routes/collection.tsx`) scrolls sideways with its scrollbar hidden and no previous or next buttons, by the
   owner's choice (phones swipe). A mouse user who gets the phone layout (a desktop zoomed in past 48rem) can reach
