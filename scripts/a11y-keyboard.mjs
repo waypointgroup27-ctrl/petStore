@@ -445,6 +445,22 @@ async function searchDrawer() {
     "Closes; focus returns to the Search link",
     (f) => f.name === "Search" && !f.dialog,
   );
+  // WebKit sometimes focuses the dialog itself as it opens, where typing is lost. Do the same here.
+  await page.evaluate(() => {
+    document.activeElement.click();
+    const dialog = document.getElementById("search-drawer");
+    dialog.tabIndex = -1;
+    dialog.focus();
+    dialog.removeAttribute("tabindex");
+  });
+  await sleep(300);
+  const field = await page.evaluate(() => document.activeElement?.id);
+  record(
+    "(focus slips)",
+    "Focus that lands on the dialog itself as it opens goes to the search field",
+    `focus on #${field}`,
+    field === "search-drawer-query",
+  );
   await page.close();
 }
 

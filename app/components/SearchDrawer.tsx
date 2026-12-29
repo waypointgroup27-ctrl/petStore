@@ -11,7 +11,7 @@ import {
   usePredictiveSearchActions,
   usePredictiveSearchForm,
 } from "@shopify/hydrogen/react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useNavigate, useRouteLoaderData } from "react-router";
 
 import { SEARCH_DRAWER_ID, closeSearchDrawer } from "~/lib/cart-drawer";
@@ -44,21 +44,29 @@ function SearchDialog() {
   const navigate = useNavigate();
   const { clear } = usePredictiveSearchActions();
   const { formProps, register } = usePredictiveSearchForm();
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Chrome focuses the first field when a dialog opens. WebKit sometimes focuses the dialog itself
+  // (seen with VoiceOver), and typing then goes nowhere. So put focus in the field. A native
+  // listener, because React doesn't attach onToggle to a dialog rendered on the server.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const onToggle = () => {
+      if (dialog?.open && document.activeElement === dialog) inputRef.current?.focus();
+    };
+    dialog?.addEventListener("toggle", onToggle);
+    return () => dialog?.removeEventListener("toggle", onToggle);
+  }, []);
 
   return (
     <dialog
+      ref={dialogRef}
       id={SEARCH_DRAWER_ID}
       className="drawer-right drawer-search bg-surface text-on-surface"
       aria-labelledby={TITLE_ID}
       data-testid="search-drawer"
       {...lightDismiss}
-      onToggle={(event) => {
-        // Chrome focuses the first field when a dialog opens. WebKit sometimes focuses the dialog
-        // itself (seen with VoiceOver), and typing then goes nowhere. So put focus in the field.
-        const dialog = event.currentTarget;
-        if (dialog.open && document.activeElement === dialog) inputRef.current?.focus();
-      }}
       onClose={() => {
         // Assigning through the element keeps React's input value tracker in
         // sync. form.reset() bypasses it, so a later paste of the same term
