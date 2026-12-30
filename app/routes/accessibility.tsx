@@ -166,7 +166,7 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
           <li>Checks with large text, extra text spacing and narrow screens.</li>
           <li>
             Scripted tests of our main shopping steps with two screen readers: NVDA on Windows and
-            VoiceOver on a Mac. Both last passed on 28 December 2026.
+            VoiceOver on a Mac. Both last passed on 30 December 2026.
           </li>
         </ul>
         <p>
@@ -226,7 +226,7 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
     heading: "About this statement",
     content: (
       <p>
-        Prepared on 23 December 2026 and updated on 29 December 2026. We’ll review it at least every
+        Prepared on 23 December 2026 and updated on 30 December 2026. We’ll review it at least every
         12 months, and when we make major changes to the site.
       </p>
     ),
