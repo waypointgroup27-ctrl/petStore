@@ -177,3 +177,30 @@ test("a failed search is a 503, a broken cursor a 404, and neither logs what was
     ["Search query failed: Throttled"],
   );
 });
+
+test("On sale counts and lists only the products with a crossed-out price", async () => {
+  const lead = product("lead");
+  assert.ok(lead.__typename === "Product");
+  const bed = {
+    ...lead,
+    handle: "bed",
+    compareAtPriceRange: { minVariantPrice: { amount: "15.0", currencyCode: "GBP" as const } },
+  };
+  const { client, calls } = fakeClient(
+    answer({
+      totalCount: 26,
+      nodes: [bed, lead],
+      pageInfo: { hasNextPage: true, endCursor: "next" },
+    }),
+  );
+
+  const page = await search(client, "?q=dog&filter.p.m.custom.on_sale=true");
+
+  assert.deepEqual(
+    page.products.map(({ handle }) => handle),
+    ["bed"],
+  );
+  assert.equal(page.totalCount, 1);
+  assert.equal(page.pageInfo.hasNextPage, false);
+  assert.equal(calls[0]?.variables.productFilters, undefined);
+});

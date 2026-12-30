@@ -1,11 +1,17 @@
 import { gql, parseCollectionParams, type StorefrontApi } from "@shopify/hydrogen";
-import type { ProductFilter as StorefrontApiProductFilter } from "@shopify/hydrogen/storefront-api-types";
 import { redirect } from "react-router";
 
 import { COLLECTION_CARD_FRAGMENT } from "~/components/CollectionCard";
 import { PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
 import { COLLECTION_PRODUCT_COUNT_LIMIT, countProbedProducts } from "~/lib/collection-count";
 import { findCollectionFamily } from "~/lib/collection-family";
+import {
+  isOnSale,
+  listingFilters,
+  SALE_FACTS_FRAGMENT,
+  SALE_PRODUCT_LIMIT,
+  splitSaleFilter,
+} from "~/lib/listing-filters";
 import { MAIN_MENU_HANDLE } from "~/lib/menu";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { settlePriceParams, unpricedVariables, withFullPriceRange } from "~/lib/price-range";
@@ -30,6 +36,8 @@ export const COLLECTION_QUERY = gql(
       $filters: [ProductFilter!]
       $withPriceRange: Boolean!
       $filtersButPrice: [ProductFilter!]
+      $saleFilters: [ProductFilter!]
+      $saleLimit: Int!
     ) {
       shop {
         paymentSettings {
@@ -104,10 +112,17 @@ export const COLLECTION_QUERY = gql(
             }
           }
         }
+        # To find and count what's on sale (lib/listing-filters.ts).
+        saleFacts: products(first: $saleLimit, filters: $saleFilters)
+          @include(if: $withPriceRange) {
+          nodes {
+            ...SaleFacts
+          }
+        }
       }
     }
   `,
-  [PRODUCT_CARD_FRAGMENT],
+  [PRODUCT_CARD_FRAGMENT, SALE_FACTS_FRAGMENT],
 );
 
 /**
@@ -223,17 +238,20 @@ export async function loadCollectionPage({
   const settled = settlePriceParams(url.searchParams);
   if (settled) throw redirect(`${url.pathname}?${settled}`);
   const browse = parseCollectionParams(url.searchParams);
-  const after = url.searchParams.get("after") || undefined;
+  const { onSale, filters, saleFilters, active } = splitSaleFilter(browse.filters);
+  // Sale products come all at once: they're picked out here, so Shopify can't page them.
+  const after = onSale ? undefined : url.searchParams.get("after") || undefined;
 
   const variables: CollectionQueryVariables = {
     handle,
-    first: COLLECTION_PAGE_SIZE,
+    first: onSale ? SALE_PRODUCT_LIMIT : COLLECTION_PAGE_SIZE,
     after,
-    filters:
-      browse.filters.length > 0 ? (browse.filters as StorefrontApiProductFilter[]) : undefined,
+    filters,
     sortKey: browse.sortKey,
     reverse: browse.reverse || undefined,
-    ...unpricedVariables(browse.filters, loadMore),
+    ...unpricedVariables(active, loadMore),
+    saleFilters,
+    saleLimit: SALE_PRODUCT_LIMIT,
   };
 
   const [{ data, errors }, family] = await Promise.all([
@@ -243,19 +261,24 @@ export async function loadCollectionPage({
 
   if (!data?.collection) throw missingRecordResponse("Collection", errors, { after });
 
-  // The unpriced range stays on the server: only the slider's scale comes from it.
-  const { unpriced, ...collection } = data.collection;
-  const listing = collection.products;
+  // The first two stay on the server: only the slider's scale and the filters' counts need them.
+  const { unpriced, saleFacts, products: listing, ...collection } = data.collection;
 
   return {
     collection,
-    products: listing.nodes,
-    availableFilters: withFullPriceRange(
-      listing.filters,
-      unpriced?.filters,
-      unpriced?.nodes[0]?.priceRange.minVariantPrice.amount,
-    ),
-    pageInfo: listing.pageInfo,
+    products: onSale ? listing.nodes.filter(isOnSale) : listing.nodes,
+    availableFilters: listingFilters({
+      filters: withFullPriceRange(
+        listing.filters,
+        unpriced?.filters,
+        unpriced?.nodes[0]?.priceRange.minVariantPrice.amount,
+      ),
+      products: saleFacts?.nodes ?? [],
+      active,
+      onSale,
+      handle: collection.handle,
+    }),
+    pageInfo: onSale ? { hasNextPage: false, endCursor: null } : listing.pageInfo,
     currencyCode: data.shop.paymentSettings.currencyCode,
     family,
     dataSearch: url.searchParams.toString(),

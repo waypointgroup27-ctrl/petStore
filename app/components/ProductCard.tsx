@@ -6,6 +6,7 @@ import { recordCartChange } from "~/lib/cart-announcements";
 import { cartLineName } from "~/lib/cart-line";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
+import { isOnSale } from "~/lib/listing-filters";
 import { compareMoney, formatPrice } from "~/lib/money";
 import { productDescriptor } from "~/lib/product-card-data";
 
@@ -171,7 +172,7 @@ export function ProductCard({
   const price = product.priceRange.minVariantPrice;
   const priceVaries = compareMoney(product.priceRange.maxVariantPrice, price) > 0;
   const compareAt = product.compareAtPriceRange.minVariantPrice;
-  const onSale = compareMoney(compareAt, price) > 0;
+  const onSale = isOnSale(product);
   const badge = !product.availableForSale ? "Sold out" : onSale ? "Sale" : null;
   const badgeClass = !product.availableForSale ? "badge-soldout" : "badge-sale";
   const descriptor = productDescriptor(product);
