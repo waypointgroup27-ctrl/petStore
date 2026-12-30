@@ -27,6 +27,7 @@ import { loadedMoreMessage } from "~/lib/announcements";
 import { closeDialog, openDialogFallback } from "~/lib/cart-drawer";
 import { withListPosition } from "~/lib/list-position";
 import { announce } from "~/lib/live-announcer";
+import { isOnSaleFilter } from "~/lib/listing-filters";
 import { loadMoreEndpoint, loadMoreFailureMessage, readLoadMorePage } from "~/lib/load-more";
 import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
 import { pageKey } from "~/lib/page-focus";
@@ -158,6 +159,7 @@ function money(amount: number, currencyCode: string): MoneyV2 {
 }
 
 function describeFilter(filter: ProductFilter, currencyCode: string): string {
+  if (isOnSaleFilter(filter)) return "On sale";
   if (filter.available != null) return filter.available ? "In stock" : "Out of stock";
   if (filter.productType) return filter.productType;
   if (filter.productVendor) return filter.productVendor;

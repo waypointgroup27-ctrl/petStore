@@ -74,7 +74,21 @@ If the supplier is new, check whether it makes what it sells (its own site says 
 add it to `BRANDS_BY_VENDOR` in `app/lib/seo.ts`, so search results can name the brand. If you can't tell, leave it
 out: a missing brand does no harm, but a wrong one is a false claim.
 
-## 5. Write alt text for the product photos
+## 5. Fill in the filter fields
+
+Shoppers filter by Pet, Type, Size, Colour and Brand. Each is a product metafield (`custom.pet`, `custom.type`,
+`custom.size`, `custom.colour`, `custom.brand`), and a product with an empty one disappears when a shopper uses that
+filter. "On sale" needs nothing: the site works it out from the prices.
+
+1. Read the allowed values: `metafieldDefinitions(first: 20, ownerType: PRODUCT, namespace: "custom") { nodes { key
+   validations { name value } } }`. All but Brand take a list from fixed choices, such as `["Small","Medium"]`. If none
+   fits, ask the owner before adding a choice.
+2. Take each value from the product itself: its options, its description, and its photos for the colour.
+   - Size: only sizes sold as XS to XL. Leave it empty for centimetres, numbers or one size.
+   - Brand: only the maker, as for `BRANDS_BY_VENDOR` above. Leave it empty if you can't tell.
+3. Save them with `metafieldsSet` (25 per call), and check `userErrors`.
+
+## 6. Write alt text for the product photos
 
 Imports arrive with no alt text on their photos. Without it, the product gallery falls back to the product title
 on every slide, which fails WCAG 1.1.1, and `npm run a11y` warns about it. Adding alt text only fills an empty field,
@@ -96,7 +110,7 @@ so no extra confirmation is needed when the owner asked you to onboard the produ
 A Collective product can keep its media synced with the supplier. If the supplier replaces a photo, its alt text
 goes with it, so `npm run a11y`'s warning is the reminder to write it again.
 
-## 6. Check the description images
+## 7. Check the description images
 
 The storefront's CSP only lets images load from this site and `https://cdn.shopify.com`. Supplier descriptions
 often embed images from the supplier's own CDN (`cf.cjdropshipping.com`, `oss.teemdrop.com`). The site leaves those
@@ -111,7 +125,7 @@ without an `alt`, and tell the owner. To show such an image:
 
 Ask the owner before you do it, because it rewrites the product description.
 
-## 7. Verify
+## 8. Verify
 
 - Smart-collection membership updates asynchronously. Wait about a minute, then read `productsCount` on the collections you fed.
 - Open `/collections/<handle>` on the dev server (`npm run dev`) or production and confirm the products show.

@@ -1,8 +1,15 @@
 import { gql, parseCollectionParams, type StorefrontApi } from "@shopify/hydrogen";
-import type { ProductFilter as StorefrontApiProductFilter } from "@shopify/hydrogen/storefront-api-types";
 import { redirect } from "react-router";
 
+import type { BrowseFilter } from "~/components/CollectionBrowse";
 import { PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
+import {
+  isOnSale,
+  listingFilters,
+  SALE_FACTS_FRAGMENT,
+  SALE_PRODUCT_LIMIT,
+  splitSaleFilter,
+} from "~/lib/listing-filters";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { settlePriceParams, unpricedVariables, withFullPriceRange } from "~/lib/price-range";
 import type { CachedStorefrontClient } from "~/lib/storefront";
@@ -21,6 +28,8 @@ export const SEARCH_QUERY = gql(
       $productFilters: [ProductFilter!]
       $withPriceRange: Boolean!
       $filtersButPrice: [ProductFilter!]
+      $saleFilters: [ProductFilter!]
+      $saleLimit: Int!
     ) {
       shop {
         paymentSettings {
@@ -94,16 +103,29 @@ export const SEARCH_QUERY = gql(
           }
         }
       }
+      # To find and count what's on sale (lib/listing-filters.ts).
+      saleFacts: search(
+        query: $term
+        types: [PRODUCT]
+        first: $saleLimit
+        productFilters: $saleFilters
+      ) @include(if: $withPriceRange) {
+        nodes {
+          __typename
+          ... on Product {
+            ...SaleFacts
+          }
+        }
+      }
     }
   `,
-  [PRODUCT_CARD_FRAGMENT],
+  [PRODUCT_CARD_FRAGMENT, SALE_FACTS_FRAGMENT],
 );
 
 type SearchQueryResult = StorefrontApi.ResultOf<typeof SEARCH_QUERY>;
 type SearchQueryVariables = StorefrontApi.VariablesOf<typeof SEARCH_QUERY>;
 type SearchNode = SearchQueryResult["search"]["nodes"][number];
 type SearchProductNode = Extract<SearchNode, { __typename: "Product" }>;
-type SearchFilters = SearchQueryResult["search"]["productFilters"];
 type SearchPageInfo = SearchQueryResult["search"]["pageInfo"];
 type SearchCurrencyCode = SearchQueryResult["shop"]["paymentSettings"]["currencyCode"];
 
@@ -128,7 +150,7 @@ type SearchPagePerformedData = {
   performed: true;
   searchTerm: string;
   products: SearchProductNode[];
-  availableFilters: SearchFilters;
+  availableFilters: BrowseFilter[];
   pageInfo: SearchPageInfo;
   currencyCode: SearchCurrencyCode;
   totalCount: number;
@@ -168,18 +190,21 @@ export async function loadSearchPage({
   const settled = settlePriceParams(url.searchParams);
   if (settled) throw redirect(`${url.pathname}?${settled}`);
   const browse = parseCollectionParams(url.searchParams);
-  const after = url.searchParams.get("after") || undefined;
+  const { onSale, filters, saleFilters, active } = splitSaleFilter(browse.filters);
+  // Sale products come all at once: they're picked out here, so Shopify can't page them.
+  const after = onSale ? undefined : url.searchParams.get("after") || undefined;
   const sortKey = browse.sortKey === "PRICE" ? "PRICE" : "RELEVANCE";
 
   const variables: SearchQueryVariables = {
     term: searchTerm,
-    first: SEARCH_PAGE_SIZE,
+    first: onSale ? SALE_PRODUCT_LIMIT : SEARCH_PAGE_SIZE,
     after,
-    productFilters:
-      browse.filters.length > 0 ? (browse.filters as StorefrontApiProductFilter[]) : undefined,
+    productFilters: filters,
     sortKey,
     reverse: sortKey === "PRICE" ? browse.reverse || undefined : undefined,
-    ...unpricedVariables(browse.filters, loadMore),
+    ...unpricedVariables(active, loadMore),
+    saleFilters,
+    saleLimit: SALE_PRODUCT_LIMIT,
   };
 
   const { data, errors } = await storefrontClient.graphql(SEARCH_QUERY, {
@@ -191,7 +216,8 @@ export async function loadSearchPage({
   if (!data?.search) throw missingRecordResponse("Search", errors, { after });
 
   const products = data.search.nodes.filter(
-    (node): node is SearchProductNode => node.__typename === "Product",
+    (node): node is SearchProductNode =>
+      node.__typename === "Product" && (!onSale || isOnSale(node)),
   );
 
   const cheapest = data.unpriced?.nodes[0];
@@ -200,14 +226,19 @@ export async function loadSearchPage({
     performed: true,
     searchTerm,
     products,
-    availableFilters: withFullPriceRange(
-      data.search.productFilters,
-      data.unpriced?.productFilters,
-      cheapest?.__typename === "Product" ? cheapest.priceRange.minVariantPrice.amount : undefined,
-    ),
-    pageInfo: data.search.pageInfo,
+    availableFilters: listingFilters({
+      filters: withFullPriceRange(
+        data.search.productFilters,
+        data.unpriced?.productFilters,
+        cheapest?.__typename === "Product" ? cheapest.priceRange.minVariantPrice.amount : undefined,
+      ),
+      products: (data.saleFacts?.nodes ?? []).filter((node) => node.__typename === "Product"),
+      active,
+      onSale,
+    }),
+    pageInfo: onSale ? { hasNextPage: false, endCursor: null } : data.search.pageInfo,
     currencyCode: data.shop.paymentSettings.currencyCode,
-    totalCount: data.search.totalCount,
+    totalCount: onSale ? products.length : data.search.totalCount,
     dataSearch: url.searchParams.toString(),
     origin: url.origin,
   };
