@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react";
-import { Link } from "react-router";
+import { Link, useRouteLoaderData } from "react-router";
 
 import { cartSummaryMessage } from "~/lib/announcements";
 import { useCart, useCartForm } from "~/lib/cart";
@@ -16,12 +16,14 @@ import {
   visibleCartBannerMessages,
   type CartBannerDismissal,
 } from "~/lib/cart-line";
+import { checkoutHref } from "~/lib/checkout-url";
 import { fixedWidthImage } from "~/lib/image";
 import { lightDismiss } from "~/lib/light-dismiss";
 import { announce } from "~/lib/live-announcer";
 import { formatPrice } from "~/lib/money";
 import { isQuantityText } from "~/lib/quantity";
 import { useIsStaging } from "~/lib/staging";
+import type { loader as rootLoader } from "~/root";
 
 import { CloseIcon, MinusIcon, PlusIcon, TrashIcon } from "./Icons";
 import { publishCartViewed } from "./AnalyticsTrackers";
@@ -342,6 +344,7 @@ function CartFooter() {
   const pending = useCart((state) => state.pending);
   const revalidating = useCart((state) => "revalidating" in state && state.revalidating === true);
   const staging = useIsStaging();
+  const checkoutHost = useRouteLoaderData<typeof rootLoader>("root")?.checkoutHost;
   const hasLines = cart.lines.nodes.length > 0;
   const isPending = hasPendingCost(pending) || revalidating;
 
@@ -376,7 +379,7 @@ function CartFooter() {
               <ShopPayButton width="100%" borderRadius="2px" />
             </WhenIdle>
             <a
-              href={cart.checkoutUrl}
+              href={checkoutHref(cart.checkoutUrl, checkoutHost)}
               className="rounded-button button-primary focus-visible:outline-accent inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
             >
               Checkout

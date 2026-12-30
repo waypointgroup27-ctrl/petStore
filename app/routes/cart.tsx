@@ -9,6 +9,7 @@ import { PaymentMethodIcon } from "~/components/PaymentMethodIcon";
 import { CheckoutTurnedOff } from "~/components/StagingNotices";
 import { useCart } from "~/lib/cart";
 import { canCheckOut } from "~/lib/cart-line";
+import { checkoutHref } from "~/lib/checkout-url";
 import { formatPrice } from "~/lib/money";
 import { pageMeta } from "~/lib/seo";
 import { useIsStaging } from "~/lib/staging";
@@ -33,8 +34,8 @@ export default function CartRoute() {
   const cart = useCart((state) => state.data);
   const loading = useCart((state) => state.loading);
   const staging = useIsStaging();
-  const paymentMethods =
-    useRouteLoaderData<typeof rootLoader>("root")?.shopInfo.paymentMethods ?? [];
+  const rootData = useRouteLoaderData<typeof rootLoader>("root");
+  const paymentMethods = rootData?.shopInfo.paymentMethods ?? [];
   const lines = cart.lines.nodes;
 
   useEffect(() => {
@@ -109,7 +110,10 @@ export default function CartRoute() {
               <CheckoutTurnedOff className="bg-surface" />
             ) : cart.checkoutUrl ? (
               <div className="grid grid-cols-2 items-center gap-2 md:grid-cols-1 md:gap-3">
-                <a href={cart.checkoutUrl} className={buttonClass("primary", "w-full")}>
+                <a
+                  href={checkoutHref(cart.checkoutUrl, rootData?.checkoutHost)}
+                  className={buttonClass("primary", "w-full")}
+                >
                   Checkout
                 </a>
                 <ShopPayButton width="100%" borderRadius="2px" />
