@@ -104,7 +104,7 @@ Oxygen sets the Storefront API and customer account ones on a linked storefront.
 | `PUBLIC_STORE_DOMAIN` | Which store to read. Defaults to ours (`app/lib/shop.ts`) |
 | `PRIVATE_STOREFRONT_API_TOKEN` | Reading the real store. Without it, the demo catalogue shows |
 | `PUBLIC_STOREFRONT_ID` | Shopify analytics. Optional |
-| `PUBLIC_CHECKOUT_DOMAIN` | Lets the page's security policy (CSP) allow the checkout domain. Optional |
+| `PUBLIC_CHECKOUT_DOMAIN` | Checkout on the shop's own address, such as `checkout.skyeandyogi.co.uk`. Set it on Production only. Without it, Checkout leads to the myshopify.com address |
 | `SHOP_ID`, `PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID`, `SESSION_SECRET` | `/account`. All three are needed; `SESSION_SECRET` signs the session cookie and should be at least 32 random characters |
 | `APP_ENV` | `staging` turns on the staging safeguards ([ENGINEERING.md](ENGINEERING.md) §1). Leave it unset everywhere else |
 | `MOCK_SHOP` | `1` shows the demo catalogue even with a token |

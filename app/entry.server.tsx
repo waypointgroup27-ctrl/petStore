@@ -3,6 +3,7 @@ import { isbot } from "isbot";
 import { renderToReadableStream } from "react-dom/server";
 import { ServerRouter, type EntryContext, type RouterContextProvider } from "react-router";
 
+import { checkoutHost } from "~/lib/checkout-url";
 import { NonceProvider } from "~/lib/csp";
 import { envContext } from "~/lib/env";
 import { NEWSLETTER_ENDPOINT } from "~/lib/newsletter";
@@ -20,7 +21,7 @@ export default async function handleRequest(
   const csp = createContentSecurityPolicy({
     shop: {
       storeDomain: shouldUseMockShop(env) ? getMockShopDomain(env) : getStoreDomain(env),
-      checkoutDomain: env.PUBLIC_CHECKOUT_DOMAIN,
+      checkoutDomain: checkoutHost(env.PUBLIC_CHECKOUT_DOMAIN) ?? undefined,
     },
     // The footer's sign-up form posts from the browser to Postbox: this one URL, not the whole host.
     directives: { connectSrc: [NEWSLETTER_ENDPOINT] },

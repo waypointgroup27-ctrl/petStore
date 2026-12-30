@@ -25,6 +25,7 @@ import { lazyPart, WhenIdle } from "~/components/WhenIdle";
 import { useArrowGroups } from "~/lib/arrow-groups";
 import { CartProvider } from "~/lib/cart";
 import { cartHandlers } from "~/lib/cart-handlers";
+import { checkoutHost } from "~/lib/checkout-url";
 import { useNonce } from "~/lib/csp";
 import { createRequestCustomerAccount, customerAccountContext } from "~/lib/customer-account";
 import { envContext, isStaging } from "~/lib/env";
@@ -37,7 +38,7 @@ import { buildSearchTiles, loadSearchTiles } from "~/lib/search-tiles";
 import { ROUTE_ERROR_COPY, routeErrorKind, useOnline } from "~/lib/route-error";
 import { routeTemplates } from "~/lib/route-templates";
 import { createEphemeralSessionManager } from "~/lib/session";
-import { analyticsConsent, resolveShopIdentity } from "~/lib/shop";
+import { analyticsConsent, resolveShopIdentity, shouldUseMockShop } from "~/lib/shop";
 import { refuseCheckoutOnStaging } from "~/lib/staging";
 import { createRequestStorefrontClient, storefrontClientContext } from "~/lib/storefront";
 
@@ -124,6 +125,9 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     policies: layout.policies,
     locale: storefrontClient.locale,
     staging: isStaging(env),
+    // The shop's own checkout address (lib/checkout-url.ts). Not with the mock.shop demo: that
+    // address doesn't know its carts.
+    checkoutHost: shouldUseMockShop(env) ? null : checkoutHost(env.PUBLIC_CHECKOUT_DOMAIN),
   };
 }
 
