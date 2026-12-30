@@ -310,7 +310,15 @@ const flows = {
       "Tab to the option values",
       3,
     );
-    if (option) option.pass = /grouping.*current/i.test(option.said.join(" "));
+    if (option) option.pass = /grouping/i.test(option.said.join(" "));
+    // Shopify lists the values in the merchant's order, so the selected one isn't always first.
+    const isCurrent = (row) => /current/i.test(row.said.join(" "));
+    const selected =
+      option && isCurrent(option)
+        ? option
+        : await tabUntil(isCurrent, "Tab to the selected value, read as current", 20);
+    if (!selected) throw new Error("No option value was read as current");
+    selected.pass = true;
     const next = await step("Tab", "The next option value, a link", { expectSpeech: /link/i });
     // The link's name ends with its place in the list ("Large, 4 of 5"); the cart message doesn't.
     const optionName = (next.focus.match(/"(.+)"/)?.[1] ?? "").replace(/, \d+ of \d+$/, "");
