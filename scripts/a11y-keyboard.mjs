@@ -983,16 +983,25 @@ async function productAndCart(productPath) {
   );
   record(
     "Tab",
-    "From the title, Tab reaches the selected option, marked current",
+    "From the title, Tab reaches the option values",
     firstOption ? describe(firstOption) : "not reached",
     Boolean(firstOption),
   );
-  const current = await page.evaluate(() => document.activeElement.getAttribute("aria-current"));
+  // Shopify lists the values in the merchant's order, so the selected one isn't always first.
+  const isCurrent = () =>
+    page.evaluate(() => document.activeElement.getAttribute("aria-current") === "true");
+  let reachedCurrent = await isCurrent();
+  for (let i = 0; i < 40 && !reachedCurrent; i++) {
+    await press(page, "Tab");
+    if (!(await page.evaluate(() => document.activeElement.matches("[data-product-form] a"))))
+      break;
+    reachedCurrent = await isCurrent();
+  }
   record(
-    "(state)",
-    "The selected option has aria-current=true",
-    `aria-current=${current}`,
-    current === "true",
+    "Tab…",
+    "One of them is the selected option, with aria-current=true",
+    describe(await focusNow(page)),
+    reachedCurrent,
   );
   const next = await step(page, "Tab", "Next option value", (f) => f.tag === "a");
   const since = await now(page);

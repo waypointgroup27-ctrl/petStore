@@ -517,6 +517,9 @@ body:has(.drawer-bottom[open]) {
 .pw-prose {
   font-size: 1.0625rem;
   line-height: 1.7;
+  /* Supplier text can hold long unbroken runs and wide size tables, which made phones scroll the
+     whole page sideways. "anywhere" lets table columns shrink too; "break-word" doesn't. */
+  overflow-wrap: anywhere;
 }
 
 .pw-prose :where(h2) {
