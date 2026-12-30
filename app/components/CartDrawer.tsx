@@ -19,6 +19,7 @@ import {
 import { checkoutHref } from "~/lib/checkout-url";
 import { fixedWidthImage } from "~/lib/image";
 import { lightDismiss } from "~/lib/light-dismiss";
+import { useTouchScrollLock } from "~/lib/touch-scroll-lock";
 import { announce } from "~/lib/live-announcer";
 import { formatPrice } from "~/lib/money";
 import { isQuantityText } from "~/lib/quantity";
@@ -397,6 +398,7 @@ export function CartDrawer() {
   const loading = useCart((state) => state.loading);
   const changing = useCart(hasPendingChange);
   useCartChangeAnnouncements();
+  useTouchScrollLock(CART_DRAWER_ID);
 
   useEffect(() => {
     configureOpenCartAction();
@@ -456,7 +458,7 @@ export function CartDrawer() {
         </p>
         <LiveAnnouncer />
         <CartErrorBanner className="mx-4 mb-2" focusAfterDismiss="cart-drawer-title" />
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4">
           <CartLines />
         </div>
         <CartFooter />

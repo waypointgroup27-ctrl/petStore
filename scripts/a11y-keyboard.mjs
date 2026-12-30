@@ -525,6 +525,79 @@ async function pressOutside() {
   await page.close();
 }
 
+/**
+ * A finger moved on an open dialog, or on the page beside it, leaves the page where it was
+ * (app/lib/touch-scroll-lock.ts). The body's own scroll lock is switched off first, because Safari
+ * on iPhone doesn't keep to it and Chrome does.
+ */
+async function pageStaysStill() {
+  startScreen("Swiping on an open dialog (390px)");
+  const page = await open("/collections/all", 390);
+  await page.addStyleTag({ content: "body { overflow: visible !important }" });
+  const swipe = async (x, y, distance) => {
+    const finger = await page.touchscreen.touchStart(x, y);
+    for (let moved = 1; moved <= 10; moved++) await finger.move(x, y + (distance * moved) / 10);
+    await finger.end();
+    await sleep(400);
+  };
+  const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
+
+  await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
+  await swipe(200, 500, -200);
+  const free = await scrollY();
+  record("swipe", "With nothing open, the page scrolls", `600 → ${free}`, free > 600);
+
+  for (const [id, opener] of [
+    ["mobile-nav-drawer", '[data-testid="nav-trigger"]'],
+    ["search-drawer", 'header a[aria-label="Search"]'],
+    ["cart-drawer", '[data-testid="cart-trigger"]'],
+    ["collection-filter-drawer", 'main button[command="show-modal"]'],
+    ["quick-add-sheet", "main a.pw-quick-add"],
+  ]) {
+    await page.evaluate((opener) => {
+      const control = [...document.querySelectorAll(opener)].find((el) => el.offsetParent);
+      control?.focus({ preventScroll: true });
+      control?.click();
+    }, opener);
+    await sleep(1500);
+    await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
+    const box = await page.evaluate((id) => {
+      const dialog = document.getElementById(id);
+      const { left, right, top } = dialog.getBoundingClientRect();
+      return { left, right, top, open: dialog.open };
+    }, id);
+    const middle = (box.left + box.right) / 2;
+    // The strip of page beside a drawer, or above a sheet.
+    const beside = box.left > 0 ? box.left / 2 : box.right < 390 ? (box.right + 390) / 2 : 195;
+    const moved = [];
+    for (const [x, y] of [
+      [middle, box.top + 40],
+      [middle, 500],
+      [middle, 780],
+      [beside, box.top > 0 ? box.top / 2 : 500],
+    ]) {
+      for (const distance of [-200, 200]) {
+        await swipe(x, y, distance);
+        moved.push(await scrollY());
+        await page.evaluate((id) => {
+          const dialog = document.getElementById(id);
+          if (!dialog.open) dialog.showModal();
+          window.scrollTo({ top: 600, behavior: "instant" });
+        }, id);
+      }
+    }
+    record(
+      "swipe",
+      `#${id}: swiping on its top, middle, bottom or beside it doesn't move the page`,
+      `open: ${box.open}; page at ${moved.join(", ")}`,
+      box.open && moved.every((y) => y === 600),
+    );
+    await page.evaluate((id) => document.getElementById(id).close(), id);
+    await sleep(500);
+  }
+  await page.close();
+}
+
 /** The price filter's slider: arrow keys fill the Min box, then the products update and focus stays. */
 async function priceSlider() {
   startScreen("Price slider (1440px)");
@@ -2188,6 +2261,7 @@ const productPath = await findProduct();
 await mobileMenu();
 await searchDrawer();
 await pressOutside();
+await pageStaysStill();
 await bottomSheets();
 await filters();
 await priceSlider();

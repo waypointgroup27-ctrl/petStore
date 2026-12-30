@@ -357,6 +357,7 @@ The browser's own `title` tooltips are exempt, but don't rely on them for inform
   - The menu's Account link sits inside the menu's `<nav>`.
 - **Announce from inside it.** A modal dialog makes the rest of the page inert, and screen readers ignore live regions there. Use `announce()`, which writes to the dialog's own region (5.13).
 - **The close button** is a 48px icon button named "Close …". Keep it 0.5rem in from the dialog's edge: dialogs clip, and its focus ring needs 4px.
+- **The page behind stays still.** `overflow: hidden` on the body does it, except in Safari on iPhone, so every dialog also calls `useTouchScrollLock` (`app/lib/touch-scroll-lock.ts`) and its scrolling list has `overscroll-contain`. Pinch zoom and moving round a zoomed page still work (1.4.4).
 - **Bottom sheets** (`BottomSheet.tsx`: filters, quick add) open with focus on the heading, so a tap doesn't draw a ring on the first control. Their bar can be dragged down to close or up for more height. It is also a button that changes the height, and Close closes, so nothing needs a drag (2.5.7). In windows under 30rem high the whole sheet scrolls, so its bar and footer can't squeeze out the content (1.4.10).
 
 ### 5.10 Navigation menus (WAI-ARIA APG: Disclosure)

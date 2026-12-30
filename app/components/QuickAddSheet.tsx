@@ -128,7 +128,7 @@ function ProductSheet({ product }: { product: ProductCardData }) {
           className="pw-text-link text-on-surface justify-self-start"
           onClick={() => closeDialog(QUICK_ADD_SHEET_ID)}
         >
-          View full details
+          See full product
         </Link>
       </div>
     </BottomSheet>

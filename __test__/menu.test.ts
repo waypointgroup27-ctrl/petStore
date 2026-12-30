@@ -5,6 +5,7 @@ import test from "node:test";
 
 import {
   findMenuBranch,
+  isSaleLink,
   menuShortcuts,
   NEW_ARRIVALS_PATH,
   normalizeMenu,
@@ -295,4 +296,11 @@ test("hides links to collections with no products, and keeps everything else", (
   );
   // The full menu is untouched, so an empty collection's page still knows it belongs to Cats.
   assert.equal(findMenuBranch(menu, "/collections/litter")?.parent.title, "Cats");
+});
+
+test("isSaleLink: only links to a sale collection", () => {
+  for (const to of ["/collections/dog-sale", "/collections/cat-sale", "/collections/sale"])
+    assert.equal(isSaleLink({ to }), true, to);
+  for (const to of ["/collections/dogs", "/collections/wholesale", "/pages/sale", "/products/sale"])
+    assert.equal(isSaleLink({ to }), false, to);
 });

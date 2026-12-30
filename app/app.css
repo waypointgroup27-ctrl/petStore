@@ -100,6 +100,7 @@
   .drawer-bottom {
     max-height: 94dvh;
     overflow-y: auto;
+    overscroll-behavior: contain;
     scroll-padding-block: 0.5rem;
   }
 
@@ -212,7 +213,8 @@
   }
 }
 
-/* Body scroll lock while any drawer is open — pure CSS, no JS class toggling. */
+/* Body scroll lock while any drawer is open. Safari on iPhone needs more for touch:
+ * lib/touch-scroll-lock.ts. */
 body:has(.drawer-right[open]),
 body:has(.drawer-left[open]),
 body:has(.drawer-bottom[open]) {
@@ -712,6 +714,7 @@ html {
   height: var(--target);
   appearance: none;
   background: transparent;
+  box-shadow: none; /* Safari on iPhone draws one, which showed round the invisible square */
   cursor: grab;
   pointer-events: auto;
 }

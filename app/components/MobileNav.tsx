@@ -2,7 +2,8 @@ import { Link } from "react-router";
 
 import { closeMobileNavDrawer, MOBILE_NAV_DRAWER_ID, openDialogFallback } from "~/lib/cart-drawer";
 import { lightDismiss } from "~/lib/light-dismiss";
-import type { NavItem } from "~/lib/menu";
+import { isSaleLink, type NavItem } from "~/lib/menu";
+import { useTouchScrollLock } from "~/lib/touch-scroll-lock";
 
 import { ArrowIcon, CloseIcon, MenuIcon, PlusIcon, UserIcon } from "./Icons";
 import { ListPosition } from "./ListPosition";
@@ -44,6 +45,7 @@ function MobileNavLink({
 }
 
 export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
+  useTouchScrollLock(MOBILE_NAV_DRAWER_ID);
   return (
     <dialog
       id={MOBILE_NAV_DRAWER_ID}
@@ -72,7 +74,7 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
         {/* The nav holds the Account link too. NVDA reads a dialog's loose text and links when it
             opens ("Menu, dialog, Account Account"), but not what's inside a landmark. */}
         <nav aria-label="Mobile navigation" className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 overflow-y-auto px-4 py-2">
+          <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-2">
             <ul role="list" className="divide-border flex flex-col divide-y">
               {menu.map((item, index) =>
                 item.items.length > 0 ? (
@@ -103,7 +105,7 @@ export function MobileNav({ menu }: { menu: readonly NavItem[] }) {
                                 item={child}
                                 index={childIndex + 1}
                                 total={item.items.length + 1}
-                                className="text-on-surface-secondary hover:text-on-surface flex min-h-11 items-center text-base no-underline"
+                                className={`${isSaleLink(child) ? "text-sale font-semibold" : "text-on-surface-secondary hover:text-on-surface"} flex min-h-11 items-center text-base no-underline`}
                               />
                             </li>
                           ))}

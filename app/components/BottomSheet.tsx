@@ -14,6 +14,7 @@ import { flushSync } from "react-dom";
 import { sheetRelease } from "~/lib/bottom-sheet";
 import { closeDialog } from "~/lib/cart-drawer";
 import { lightDismiss } from "~/lib/light-dismiss";
+import { useTouchScrollLock } from "~/lib/touch-scroll-lock";
 
 import { CloseIcon } from "./Icons";
 
@@ -53,6 +54,7 @@ export function BottomSheet({
   const justDragged = useRef(false);
   const [expanded, setExpanded] = useState(false);
   const titleId = `${id}-title`;
+  useTouchScrollLock(id);
 
   // Browsers put focus on a dialog's first control, which drew a focus ring on it after a tap.
   // Focus the heading instead: it says where you are, and Tab goes on to the controls. The
