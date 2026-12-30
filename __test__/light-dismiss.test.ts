@@ -78,6 +78,11 @@ test("a drag from inside to the backdrop, or back, doesn't close it", () => {
   assert.equal(press(BACKDROP, INSIDE), false);
 });
 
+test("a swipe on the backdrop doesn't close it, but a tap that wobbles does", () => {
+  assert.equal(press(BACKDROP, { ...BACKDROP, clientY: 200 }), false);
+  assert.equal(press(BACKDROP, { ...BACKDROP, clientY: 305 }), true);
+});
+
 test("a press that turned into a scroll doesn't close it", () => {
   const { send } = listen();
   const dialog = new FakeDialog();

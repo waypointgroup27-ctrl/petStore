@@ -4,7 +4,7 @@ import { Link, NavLink, useLocation } from "react-router";
 
 import { useCart } from "~/lib/cart";
 import { CART_DRAWER_ID, SEARCH_DRAWER_ID, openDialogFromLinkClick } from "~/lib/cart-drawer";
-import type { NavItem } from "~/lib/menu";
+import { isSaleLink, type NavItem } from "~/lib/menu";
 import type { StorefrontShop } from "~/lib/storefront-shop";
 
 import { ArrowIcon, BagIcon, ChevronDownIcon, SearchIcon, UserIcon } from "./Icons";
@@ -78,7 +78,7 @@ function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelle
               <Link
                 to={child.to}
                 prefetch="intent"
-                className="text-on-surface hover:text-on-surface-secondary focus-visible:outline-accent flex min-h-11 items-center text-base no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]"
+                className={`${isSaleLink(child) ? "text-sale font-semibold hover:underline" : "text-on-surface hover:text-on-surface-secondary no-underline"} focus-visible:outline-accent flex min-h-11 items-center text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]`}
               >
                 {child.title}
                 {/* Counted within the list alone, so it matches the list size screen readers announce.

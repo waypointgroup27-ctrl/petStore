@@ -95,6 +95,11 @@ export function withoutEmptyCollections(menu: readonly NavItem[]): NavItem[] {
     .filter((item) => !item.empty || item.items.length > 0);
 }
 
+/** Whether a link goes to a sale collection (`dog-sale`, `cat-sale`), which the menus show in red. */
+export function isSaleLink(item: Pick<NavItem, "to">): boolean {
+  return /^\/collections\/(?:[\w-]+-)?sale$/.test(item.to);
+}
+
 /** The collection behind "New Arrivals", newest first (tag: `new-trending`). */
 export const NEW_ARRIVALS_HANDLE = "new-trending";
 export const NEW_ARRIVALS_PATH = `/collections/${NEW_ARRIVALS_HANDLE}`;

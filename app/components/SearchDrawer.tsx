@@ -23,6 +23,7 @@ import { CAT_PHOTO, DOG_PHOTO } from "~/lib/placeholder-photos";
 import { collectionHasProducts, describeSuggestions } from "~/lib/predictive-search";
 import { routeTemplates } from "~/lib/route-templates";
 import type { SearchTile } from "~/lib/search-tiles";
+import { useTouchScrollLock } from "~/lib/touch-scroll-lock";
 import type { loader as rootLoader } from "~/root";
 
 import { CloseIcon, SearchIcon } from "./Icons";
@@ -46,6 +47,7 @@ function SearchDialog() {
   const { formProps, register } = usePredictiveSearchForm();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  useTouchScrollLock(SEARCH_DRAWER_ID);
 
   // Chrome focuses the first field when a dialog opens. WebKit sometimes focuses the dialog itself
   // (seen with VoiceOver), and typing then goes nowhere. So put focus in the field. A native
@@ -254,7 +256,7 @@ function SearchSuggestions() {
       </div>
       <div
         id={RESULTS_ID}
-        className="grid min-h-0 flex-1 content-start gap-7 overflow-y-auto px-4 pt-5 pb-6"
+        className="grid min-h-0 flex-1 content-start gap-7 overflow-y-auto overscroll-contain px-4 pt-5 pb-6"
         aria-busy={status === "loading"}
       >
         <SuggestionsBody status={status} result={result} />

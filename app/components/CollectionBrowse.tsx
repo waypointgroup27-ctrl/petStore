@@ -825,17 +825,15 @@ export function FilterDrawer({
       title="Filter"
       footer={
         resultsLabel ? (
-          <div className="flex justify-center">
-            <button
-              type="button"
-              commandfor={id}
-              command="close"
-              className="button-primary rounded-button focus-visible:outline-accent min-h-12 cursor-pointer px-7 py-2 text-[0.9375rem] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-              onClick={() => closeDialog(id)}
-            >
-              {resultsLabel}
-            </button>
-          </div>
+          <button
+            type="button"
+            commandfor={id}
+            command="close"
+            className="button-primary rounded-button focus-visible:outline-accent min-h-12 w-full cursor-pointer px-7 py-2 text-[0.9375rem] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={() => closeDialog(id)}
+          >
+            {resultsLabel}
+          </button>
         ) : undefined
       }
     >
