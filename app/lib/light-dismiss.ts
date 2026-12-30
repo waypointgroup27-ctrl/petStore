@@ -10,6 +10,9 @@ type Point = { clientX: number; clientY: number };
 /** How long after a press closes a dialog its leftover mouse events can still arrive. */
 const LEFTOVER_MS = 1000;
 
+/** A finger that moves further than this is swiping, not tapping. */
+const TAP_MOVEMENT = 10;
+
 const LEFTOVER_EVENTS = ["mousedown", "mouseup", "click"] as const;
 
 /** Spread onto a modal `<dialog>` that a press outside should close. */
@@ -38,6 +41,7 @@ export function listenForLightDismiss(doc: Document): () => void {
   // Selecting text, or dragging a sheet, can start inside the dialog and end on the backdrop. That
   // mustn't close it, so the press has to start outside too.
   let pressed: HTMLDialogElement | null = null;
+  let pressedAt: Point = { clientX: 0, clientY: 0 };
   let dismissedAt: number | null = null;
   const isLeftover = (event: Event) =>
     dismissedAt !== null && event.timeStamp - dismissedAt <= LEFTOVER_MS;
@@ -47,6 +51,7 @@ export function listenForLightDismiss(doc: Document): () => void {
     (event) => {
       dismissedAt = null;
       pressed = event.isPrimary && event.button === 0 ? backdropOwner(event) : null;
+      pressedAt = { clientX: event.clientX, clientY: event.clientY };
     },
     options,
   );
@@ -58,6 +63,12 @@ export function listenForLightDismiss(doc: Document): () => void {
       const dialog = pressed;
       pressed = null;
       if (!dialog || backdropOwner(event) !== dialog) return;
+      // The page doesn't scroll behind a dialog (touch-scroll-lock.ts), so a swipe ends here too.
+      const moved = Math.hypot(
+        event.clientX - pressedAt.clientX,
+        event.clientY - pressedAt.clientY,
+      );
+      if (moved > TAP_MOVEMENT) return;
       dismissedAt = event.timeStamp;
       dialog.close();
     },

@@ -570,6 +570,7 @@ async function pageStaysStill() {
     // The strip of page beside a drawer, or above a sheet.
     const beside = box.left > 0 ? box.left / 2 : box.right < 390 ? (box.right + 390) / 2 : 195;
     const moved = [];
+    let closed = false;
     for (const [x, y] of [
       [middle, box.top + 40],
       [middle, 500],
@@ -579,6 +580,10 @@ async function pageStaysStill() {
       for (const distance of [-200, 200]) {
         await swipe(x, y, distance);
         moved.push(await scrollY());
+        const stillOpen = await page.evaluate((id) => document.getElementById(id).open, id);
+        // Dragging a sheet down by its bar is meant to close it.
+        const bar = box.top > 0 && y === box.top + 40 && distance > 0;
+        if (!stillOpen && !bar) closed = true;
         await page.evaluate((id) => {
           const dialog = document.getElementById(id);
           if (!dialog.open) dialog.showModal();
@@ -588,9 +593,9 @@ async function pageStaysStill() {
     }
     record(
       "swipe",
-      `#${id}: swiping on its top, middle, bottom or beside it doesn't move the page`,
-      `open: ${box.open}; page at ${moved.join(", ")}`,
-      box.open && moved.every((y) => y === 600),
+      `#${id}: swiping on its top, middle, bottom or beside it doesn't move the page or close it`,
+      `open: ${box.open}; closed by a swipe: ${closed}; page at ${moved.join(", ")}`,
+      box.open && !closed && moved.every((y) => y === 600),
     );
     await page.evaluate((id) => document.getElementById(id).close(), id);
     await sleep(500);

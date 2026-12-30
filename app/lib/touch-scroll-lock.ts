@@ -23,6 +23,12 @@ export function scrollsInside(target: Element, dialog: Element, axis: Axis): boo
   return false;
 }
 
+/** The price slider's handles follow the finger, and long text in a field is dragged along. */
+function handlesDrags(target: Element): boolean {
+  if (target.matches("input[type=range]")) return true;
+  return target.matches("input, textarea") && target.scrollWidth > target.clientWidth;
+}
+
 /**
  * Stops finger movements in the open dialog, or on its backdrop, from scrolling the page. Lists
  * inside it still scroll; they need `overscroll-contain`, which stops them passing the scroll on at
@@ -57,10 +63,12 @@ export function lockTouchScroll(dialog: Element): () => void {
       if (blocked === null) {
         const [touch] = event.touches;
         const across = Math.abs(touch.clientX - start.x) > Math.abs(touch.clientY - start.y);
-        // The price slider's handles follow the finger themselves.
+        // A list that scrolls keeps every swipe, so a wobbly start doesn't stop it. Only a row of
+        // photos in a sheet that doesn't scroll depends on the direction.
         blocked =
-          !target.matches("input[type=range]") &&
-          !scrollsInside(target, dialog, across ? "x" : "y");
+          !handlesDrags(target) &&
+          !scrollsInside(target, dialog, "y") &&
+          !(across && scrollsInside(target, dialog, "x"));
       }
       if (blocked && event.cancelable) event.preventDefault();
     },

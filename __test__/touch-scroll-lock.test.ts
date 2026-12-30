@@ -6,7 +6,7 @@ import { lockTouchScroll } from "../app/lib/touch-scroll-lock.ts";
 
 const doc = new EventTarget();
 
-type Sizes = { overflowX?: string; overflowY?: string; content?: number; range?: boolean };
+type Sizes = { overflowX?: string; overflowY?: string; content?: number; tag?: string };
 
 /** An element 100px square, holding `content` px both ways. */
 class FakeElement extends EventTarget {
@@ -32,7 +32,7 @@ class FakeElement extends EventTarget {
     return this.sizes.content ?? 100;
   }
   matches(selector: string) {
-    return selector === "input[type=range]" && this.sizes.range === true;
+    return selector.split(", ").includes(this.sizes.tag ?? "div");
   }
 }
 const viewport = { scale: 1 };
@@ -80,10 +80,18 @@ test("a finger on a dialog that doesn't scroll, or on its backdrop, doesn't move
   assert.deepEqual(swipe(item, [[50, 20]]), [false]);
 });
 
-test("a list with more than fits scrolls, but not sideways", () => {
+test("a list with more than fits keeps scrolling, however the swipe starts", () => {
   const { item } = setUp({ overflowY: "auto", content: 500 });
   assert.deepEqual(swipe(item, [[50, 20]]), [false]);
-  assert.deepEqual(swipe(item, [[20, 50]]), [true]);
+  assert.deepEqual(swipe(item, [[20, 50]]), [false]);
+});
+
+test("long text in a field can be dragged along, but a short field doesn't move the page", () => {
+  const { dialog } = setUp();
+  const long = new FakeElement(dialog, { tag: "input", content: 500 });
+  const short = new FakeElement(dialog, { tag: "input" });
+  assert.deepEqual(swipe(long, [[20, 50]]), [false]);
+  assert.deepEqual(swipe(short, [[50, 20]]), [true]);
 });
 
 test("a row of photos scrolls sideways, and the first movement decides for the whole swipe", () => {
@@ -106,7 +114,7 @@ test("a row of photos scrolls sideways, and the first movement decides for the w
 
 test("the price slider, pinching and moving round a zoomed page still work", () => {
   const { dialog, item } = setUp();
-  const slider = new FakeElement(dialog, { range: true });
+  const slider = new FakeElement(dialog, { tag: "input[type=range]" });
   assert.deepEqual(swipe(slider, [[80, 50]]), [false]);
   assert.deepEqual(swipe(item, [[50, 20]], 2), [false]);
   viewport.scale = 2;
