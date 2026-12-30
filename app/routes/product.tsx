@@ -7,10 +7,20 @@ import {
   type SelectedOption,
 } from "@shopify/hydrogen";
 import { ShopPayButton } from "@shopify/hydrogen/react";
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { flushSync } from "react-dom";
+import { Link, useLocation, useNavigate, useRouteLoaderData } from "react-router";
 
-import { CheckIcon, PlusIcon } from "~/components/Icons";
+import { CheckIcon, MinusIcon, PlusIcon } from "~/components/Icons";
+import { JsonLd } from "~/components/JsonLd";
 import { ListPosition } from "~/components/ListPosition";
 import { ProductCarousel } from "~/components/ProductCarousel";
 import { ProductCard, PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
@@ -26,19 +36,24 @@ import {
   cartLineName,
   cartNetworkMessage,
   cartWarningMessage,
+  isPlaceholderOption,
   isUnavailableLine,
 } from "~/lib/cart-line";
+import { metaDescription } from "~/lib/meta-description";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
-import { withoutNewsletterOutcome } from "~/lib/newsletter";
+import { deliveryAndReturns } from "~/lib/policy";
 import { ProductProvider, useProductForm } from "~/lib/product";
-import { readProductCards } from "~/lib/product-card-data";
+import { productDescriptor, readableLabel, readProductCards } from "~/lib/product-card-data";
+import { clampQuantity, MAX_QUANTITY, MIN_QUANTITY, quantityFromText } from "~/lib/quantity";
 import { RECENTLY_VIEWED_ENDPOINT } from "~/lib/recently-viewed";
+import { absoluteUrl, pageMeta, productBrand } from "~/lib/seo";
 import { useIsStaging } from "~/lib/staging";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
-import { productDescriptor, readableLabel } from "~/lib/product-card-data";
+import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { summariseHtml } from "~/lib/summary";
+import type { loader as rootLoader } from "~/root";
 
 import type { Route } from "./+types/product";
 
@@ -193,19 +208,6 @@ const PRODUCT_QUERY = gql(
 const GALLERY_ASPECT = 1;
 const GALLERY_WIDTHS = [480, 720, 960, 1200, 1600];
 
-// Shared by every product. Only states what the store's policies actually say.
-const ASSURANCES: { content: ReactNode }[] = [
-  { content: <>Delivery options and costs shown at checkout</> },
-  {
-    content: (
-      <>
-        Read our <Link to="/policies/refund-policy">returns policy</Link>
-      </>
-    ),
-  },
-  { content: <>Secure checkout powered by Shopify</> },
-];
-
 function parseList(value: string | null | undefined): string[] {
   if (!value) return [];
   try {
@@ -232,25 +234,21 @@ function parseSpecifications(
     });
 }
 
-export function meta({ data, matches }: Route.MetaArgs) {
-  const shopName = getShopNameFromRootMatch(matches[0]);
+export function meta({ data, error, matches }: Route.MetaArgs) {
   const product = data?.product;
-  // The loader threw: the ErrorBoundary renders its own <title>.
-  if (!product) return [];
+  // On an error the ErrorBoundary renders its own <title>.
+  if (error || !product) return [];
   const descriptor = productDescriptor(product);
-  const description =
-    product.seo?.description || product.summary?.value || product.description || "";
-  return [
-    {
-      title:
-        product.seo?.title ||
-        formatPageTitle(descriptor ? `${product.title} – ${descriptor}` : product.title, shopName),
-    },
-    { name: "description", content: description.replace(/\s+/g, " ").slice(0, 160) },
-    ...(product.featuredImage
-      ? [{ property: "og:image", content: product.featuredImage.url }]
-      : []),
-  ];
+  return pageMeta({
+    rootMatch: matches[0],
+    path: `/products/${product.handle}`,
+    type: "product",
+    title: descriptor ? `${product.title} – ${descriptor}` : product.title,
+    seoTitle: product.seo?.title,
+    description:
+      data.description ?? `Shop ${product.title} at ${getShopNameFromRootMatch(matches[0])}.`,
+    image: product.featuredImage,
+  });
 }
 
 export async function loader({ context, params, request }: Route.LoaderArgs) {
@@ -275,8 +273,15 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
 
   return {
     product,
+    description: metaDescription({
+      seo: product.seo?.description,
+      text: product.summary?.value,
+      // Not `description`: Shopify's plain text runs a heading into the words after it.
+      html: product.descriptionHtml,
+    }),
     origin: new URL(request.url).origin,
     details: {
+      summary: product.summary?.value?.trim() || summariseHtml(product.descriptionHtml, 30),
       benefits: parseList(product.benefits?.value),
       specifications: parseSpecifications(product.specifications?.value),
       faqs: (product.faqs?.references?.nodes ?? []).flatMap((node) =>
@@ -308,10 +313,6 @@ type SwatchValue = {
   color?: string | null;
   imageUrl?: string | null;
 };
-
-function toRouterLocation(url: string) {
-  return url;
-}
 
 function variantUrl(
   product: { handle: string; options: Array<{ name: string }> },
@@ -657,14 +658,13 @@ function VariantOptions({
   const { options, register } = useProductForm();
   const swatches = useMemo(() => buildSwatchLookup(product), [product]);
   const location = useLocation();
-  const baseParams = useMemo(
-    () => withoutNewsletterOutcome(new URLSearchParams(location.search)),
-    [location.search],
-  );
+  const baseParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const choosable = options.filter((option) => !isPlaceholderOption(option));
+  if (choosable.length === 0) return null;
 
   return (
-    <div className="swatch-buttons space-y-4">
-      {options.map((option) => {
+    <div className="swatch-buttons mb-6 space-y-4">
+      {choosable.map((option) => {
         const selectedValue = option.values.find((value) => value.selected)?.name;
         const renderSwatches = hasSwatchData(product, option.name);
         const isColorOption = option.name.toLowerCase().includes("color");
@@ -763,7 +763,7 @@ function VariantOptions({
                 return (
                   <Link
                     key={valueName}
-                    to={toRouterLocation(linkTarget)}
+                    to={linkTarget}
                     replace={!isCrossProduct}
                     preventScrollReset
                     className={className}
@@ -796,20 +796,33 @@ function VariantOptions({
   );
 }
 
-function QuantitySelector({
-  quantity,
-  setQuantity,
-}: {
-  quantity: number;
-  setQuantity: (quantity: number) => void;
-}) {
+/**
+ * The quantity box. `text` is what's in it, which can be empty or out of range while someone
+ * types, so Backspace on "1" leaves room for a "5". `value` is always a quantity the cart can use.
+ * `settle` puts `value` in the box: on leaving it, on Enter, and before anything is added.
+ */
+function useQuantityBox() {
+  const [text, setText] = useState(String(MIN_QUANTITY));
+  const value = quantityFromText(text);
+  return {
+    text,
+    value,
+    settled: text === String(value),
+    type: setText,
+    step: (by: number) => setText(String(clampQuantity(value + by))),
+    settle: () => setText(String(value)),
+  };
+}
+
+type QuantityBox = ReturnType<typeof useQuantityBox>;
+
+function QuantitySelector({ quantity }: { quantity: QuantityBox }) {
   const { register } = useProductForm();
-  const clamp = (value: number) => Math.min(99, Math.max(1, value));
   // aria-disabled, never `disabled`: the press that takes the quantity to 1 or 99 would disable
-  // the focused button and drop focus to <body>. `clamp` makes a further press do nothing.
+  // the focused button and drop focus to <body>. `step` makes a further press do nothing.
   // Only the icon fades at the limit, so the focus ring keeps its contrast.
-  const atMin = quantity <= 1;
-  const atMax = quantity >= 99;
+  const atMin = quantity.value <= MIN_QUANTITY;
+  const atMax = quantity.value >= MAX_QUANTITY;
 
   return (
     <div className="shrink-0">
@@ -824,32 +837,40 @@ function QuantitySelector({
           type="button"
           className="text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary aria-disabled:hover:bg-transparent inline-flex size-12 cursor-pointer items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
           aria-label="Decrease quantity"
-          onClick={() => setQuantity(clamp(quantity - 1))}
+          onClick={() => quantity.step(-1)}
           aria-disabled={atMin || undefined}
         >
-          <img src="/icons/icon-minus.svg" alt="" className="size-5" aria-hidden="true" />
+          <MinusIcon />
         </button>
         <input
           type="number"
           id="quantity"
-          {...register("quantity", { value: quantity })}
-          min={1}
-          max={99}
+          {...register("quantity", { value: quantity.value })}
+          value={quantity.text}
+          min={MIN_QUANTITY}
+          max={MAX_QUANTITY}
           step={1}
           className="number-reset text-on-surface h-12 w-12 rounded-none border-0 bg-transparent p-0 text-center text-base"
           aria-label="Quantity"
-          onChange={(event) =>
-            setQuantity(clamp(Number.parseInt(event.currentTarget.value, 10) || 1))
-          }
+          onChange={(event) => quantity.type(event.currentTarget.value)}
+          onBlur={quantity.settle}
+          onKeyDown={(event) => {
+            // Enter adds to the cart, but only a number the shopper can see. After an empty box or
+            // one over the limit, it shows and says the quantity instead; a second Enter adds it.
+            if (event.key !== "Enter" || quantity.settled) return;
+            event.preventDefault();
+            quantity.settle();
+            announce(`Quantity ${quantity.value}`);
+          }}
         />
         <button
           type="button"
           className="text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary aria-disabled:hover:bg-transparent inline-flex size-12 cursor-pointer items-center justify-center aria-disabled:cursor-not-allowed aria-disabled:*:opacity-50 motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.90] aria-disabled:active:scale-100"
           aria-label="Increase quantity"
-          onClick={() => setQuantity(clamp(quantity + 1))}
+          onClick={() => quantity.step(1)}
           aria-disabled={atMax || undefined}
         >
-          <img src="/icons/icon-plus.svg" alt="" className="size-5" aria-hidden="true" />
+          <PlusIcon />
         </button>
       </div>
     </div>
@@ -858,15 +879,12 @@ function QuantitySelector({
 
 function AddToCart({
   product,
-  quantity,
-  setQuantity,
   selectedVariant,
 }: {
   product: ProductData;
-  quantity: number;
-  setQuantity: (quantity: number) => void;
   selectedVariant: ProductVariant | null;
 }) {
+  const quantity = useQuantityBox();
   const { options, register, formProps, errors, pending, matchedLineItem } = useProductForm();
   const staging = useIsStaging();
   const lineErrors = useCart((state) => state.errors.lines);
@@ -935,13 +953,19 @@ function AddToCart({
         id="product-form"
       >
         <input type="hidden" {...register("merchandiseId", {})} />
-        <div className="mt-6 flex items-stretch gap-3">
-          <QuantitySelector quantity={quantity} setQuantity={setQuantity} />
+        <div className="flex items-stretch gap-3">
+          <QuantitySelector quantity={quantity} />
           <button
             {...register("addToCart", {})}
             // Only a submit button when it can add: before JavaScript loads, nothing else
             // stops the form posting a sold-out variant.
             type={addable ? "submit" : "button"}
+            // Before the form submits, for the sticky bar's button and Enter too, which both press
+            // this one. Leaving the box usually settles it, but Safari on iPhone keeps focus there
+            // when a button is tapped. Synchronous, so the form reads the settled number.
+            onClick={() => {
+              if (!quantity.settled) flushSync(quantity.settle);
+            }}
             id="product-add-to-cart"
             className="rounded-button button-primary focus-visible:outline-accent inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 px-4 py-2 text-[0.9375rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.98] aria-disabled:active:scale-100"
             aria-disabled={unavailable || undefined}
@@ -956,7 +980,7 @@ function AddToCart({
       ) : selectedVariant ? (
         <div className="mt-3">
           <ShopPayButton
-            variants={[{ id: selectedVariant.id, quantity }]}
+            variants={[{ id: selectedVariant.id, quantity: quantity.value }]}
             disabled={!addable || pending}
             width="100%"
             borderRadius="2px"
@@ -1009,6 +1033,21 @@ function DetailRow({
   );
 }
 
+/** What the page can say about delivery and returns: it never links to a policy that isn't published. */
+function useDeliveryAndReturns() {
+  return deliveryAndReturns(useRouteLoaderData<typeof rootLoader>("root")?.policies ?? []);
+}
+
+/** One ticked line under the Add to cart button. Shared by every product: only say what's true of all. */
+function Assurance({ children }: { children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-2.5 [&_a]:underline [&_a]:underline-offset-2">
+      <CheckIcon className="mt-0.5 size-4 shrink-0" />
+      <span>{children}</span>
+    </li>
+  );
+}
+
 function ProductDetailsAccordion({
   product,
   details,
@@ -1016,6 +1055,7 @@ function ProductDetailsAccordion({
   product: ProductData;
   details: ProductDetails;
 }) {
+  const delivery = useDeliveryAndReturns();
   const rows: { key: string; title: string; content: ReactNode }[] = [];
 
   if (details.benefits.length > 0) {
@@ -1072,18 +1112,25 @@ function ProductDetailsAccordion({
 
   rows.push({
     key: "delivery",
-    title: "Delivery & returns",
+    title: delivery.title,
     content: (
       <p>
-        Delivery options and costs are shown at checkout. For full details, see our{" "}
-        <Link to="/policies/shipping-policy" className="underline underline-offset-2">
-          delivery information
-        </Link>{" "}
-        and{" "}
-        <Link to="/policies/refund-policy" className="underline underline-offset-2">
-          returns &amp; refunds
-        </Link>{" "}
-        pages.
+        Delivery options and costs are shown at checkout.
+        {delivery.pages.length > 0 ? (
+          <>
+            {" "}
+            For full details, see our{" "}
+            {delivery.pages.map((page, index) => (
+              <Fragment key={page.to}>
+                {index > 0 ? " and " : null}
+                <Link to={page.to} className="underline underline-offset-2">
+                  {page.text}
+                </Link>
+              </Fragment>
+            ))}{" "}
+            {delivery.pages.length > 1 ? "pages" : "page"}.
+          </>
+        ) : null}
       </p>
     ),
   });
@@ -1130,12 +1177,9 @@ function ProductInfo({
   selectedVariant: ProductVariant | null;
   details: ProductDetails;
 }) {
-  const [quantity, setQuantity] = useState(1);
   const variantAnnouncement = useVariantAnnouncement(product, selectedVariant);
+  const { returnsPolicy } = useDeliveryAndReturns();
   const descriptor = productDescriptor(product);
-  const summary =
-    product.summary?.value?.trim() ||
-    (product.description ? product.description.split(/\s+/).slice(0, 30).join(" ") + "…" : "");
 
   return (
     <div className="flex flex-col gap-6 md:sticky md:top-24 md:self-start">
@@ -1150,9 +1194,9 @@ function ProductInfo({
         <InventoryHint selectedVariant={selectedVariant} />
       </div>
 
-      {summary ? (
+      {details.summary ? (
         <p className="text-on-surface max-w-[52ch] text-base leading-relaxed text-pretty">
-          {summary}
+          {details.summary}
         </p>
       ) : null}
 
@@ -1161,24 +1205,17 @@ function ProductInfo({
           {variantAnnouncement.message}
         </div>
         <VariantOptions product={product} onChoose={variantAnnouncement.onChoose} />
-        <AddToCart
-          product={product}
-          quantity={quantity}
-          setQuantity={setQuantity}
-          selectedVariant={selectedVariant}
-        />
+        <AddToCart product={product} selectedVariant={selectedVariant} />
       </div>
 
       <ul role="list" className="text-on-surface/85 grid gap-2 text-sm">
-        {ASSURANCES.map((assurance, index) => (
-          <li
-            key={index}
-            className="flex items-start gap-2.5 [&_a]:underline [&_a]:underline-offset-2"
-          >
-            <CheckIcon className="mt-0.5 size-4 shrink-0" />
-            <span>{assurance.content}</span>
-          </li>
-        ))}
+        <Assurance>Delivery options and costs shown at checkout</Assurance>
+        {returnsPolicy ? (
+          <Assurance>
+            Read our <Link to={returnsPolicy}>returns policy</Link>
+          </Assurance>
+        ) : null}
+        <Assurance>Secure checkout powered by Shopify</Assurance>
       </ul>
 
       <ProductDetailsAccordion product={product} details={details} />
@@ -1266,18 +1303,21 @@ function ProductPageContent({
 
 function ProductJsonLd({ product, origin }: { product: ProductData; origin: string }) {
   const variant = product.selectedOrFirstAvailableVariant;
+  const url = absoluteUrl(origin, `/products/${product.handle}`);
+  const brand = productBrand(product.vendor);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.title,
-    description: product.description,
+    description: product.description || undefined,
+    brand: brand ? { "@type": "Brand", name: brand } : undefined,
     image: product.images.nodes.map((image) => image.url),
     sku: variant?.sku || undefined,
     category: readableLabel(product.productType) ?? undefined,
-    url: `${origin}/products/${product.handle}`,
+    url,
     offers: {
       "@type": "Offer",
-      url: `${origin}/products/${product.handle}`,
+      url,
       priceCurrency: product.priceRange.minVariantPrice.currencyCode,
       price: (variant?.price ?? product.priceRange.minVariantPrice).amount,
       availability: variant?.availableForSale
@@ -1285,7 +1325,7 @@ function ProductJsonLd({ product, origin }: { product: ProductData; origin: stri
         : "https://schema.org/OutOfStock",
     },
   };
-  return <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>;
+  return <JsonLd data={jsonLd} />;
 }
 
 const RECENTLY_VIEWED_KEY = "pawven:recently-viewed";
@@ -1394,13 +1434,11 @@ export default function ProductRoute({ loaderData }: Route.ComponentProps) {
     <ProductProvider
       product={product}
       onSelect={(result) => {
-        const url = toRouterLocation(
-          variantUrl(
-            product,
-            result.selectedOptions,
-            result.selectedVariant?.product?.handle,
-            withoutNewsletterOutcome(new URLSearchParams(location.search)),
-          ),
+        const url = variantUrl(
+          product,
+          result.selectedOptions,
+          result.selectedVariant?.product?.handle,
+          new URLSearchParams(location.search),
         );
         void navigate(url, {
           replace: true,

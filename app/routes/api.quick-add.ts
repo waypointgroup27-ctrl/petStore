@@ -4,7 +4,8 @@
 import { gql } from "@shopify/hydrogen";
 
 import { missingRecordResponse } from "~/lib/missing-record";
-import { isProductHandle, quickAddAnswer, type QuickAddOptions } from "~/lib/quick-add";
+import { isProductHandle } from "~/lib/product-handle";
+import { quickAddAnswer, type QuickAddOptions } from "~/lib/quick-add";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 

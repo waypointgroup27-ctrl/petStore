@@ -4,10 +4,10 @@ import { Link, NavLink, useLocation } from "react-router";
 
 import { useCart } from "~/lib/cart";
 import { CART_DRAWER_ID, SEARCH_DRAWER_ID, openDialogFromLinkClick } from "~/lib/cart-drawer";
-import type { NavItem } from "~/lib/menu";
+import { isSaleLink, type NavItem } from "~/lib/menu";
 import type { StorefrontShop } from "~/lib/storefront-shop";
 
-import { ArrowIcon, BagIcon, SearchIcon, UserIcon } from "./Icons";
+import { ArrowIcon, BagIcon, ChevronDownIcon, SearchIcon, UserIcon } from "./Icons";
 import { ListPosition } from "./ListPosition";
 import { Wordmark } from "./Logo";
 import { MobileNav, MobileNavTrigger } from "./MobileNav";
@@ -78,7 +78,7 @@ function MegaMenu({ item, id, labelledBy }: { item: NavItem; id: string; labelle
               <Link
                 to={child.to}
                 prefetch="intent"
-                className="text-on-surface hover:text-on-surface-secondary focus-visible:outline-accent flex min-h-11 items-center text-base no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]"
+                className={`${isSaleLink(child) ? "text-sale font-semibold hover:underline" : "text-on-surface hover:text-on-surface-secondary no-underline"} focus-visible:outline-accent flex min-h-11 items-center text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]`}
               >
                 {child.title}
                 {/* Counted within the list alone, so it matches the list size screen readers announce.
@@ -297,10 +297,7 @@ function DesktopNavDisclosure({ item, position }: { item: NavItem; position: Pos
         // The chevron sits at the start of its 48px target, right beside the word it belongs to.
         className="text-on-surface focus-visible:outline-accent inline-flex size-12 cursor-pointer items-center justify-start self-center rounded-[2px] hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0"
       >
-        <img
-          src="/icons/icon-chevron-down.svg"
-          alt=""
-          aria-hidden="true"
+        <ChevronDownIcon
           className={`size-3.5 motion-safe:transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>

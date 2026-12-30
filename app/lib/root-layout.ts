@@ -1,13 +1,28 @@
 import { gql, type StorefrontApi } from "@shopify/hydrogen";
 
-import { normalizeMenu, withNewArrivals, type NavItem } from "~/lib/menu";
+import {
+  FOOTER_HELP_MENU_HANDLE,
+  FOOTER_SHOP_MENU_HANDLE,
+  MAIN_MENU_HANDLE,
+  NEW_ARRIVALS_HANDLE,
+  normalizeMenu,
+  withNewArrivals,
+  type NavItem,
+} from "~/lib/menu";
+import { withoutMissingPolicies } from "~/lib/policy";
 import type { CachedStorefrontClient } from "~/lib/storefront";
 import { SHOP_CACHE } from "~/lib/storefront-cache";
 import { normalizeStorefrontShop, type StorefrontShop } from "~/lib/storefront-shop";
 
 export const ROOT_LAYOUT_QUERY = gql(`
-  query RootLayout($country: CountryCode, $language: LanguageCode)
-  @inContext(country: $country, language: $language) {
+  query RootLayout(
+    $country: CountryCode
+    $language: LanguageCode
+    $mainMenu: String!
+    $footerShopMenu: String!
+    $footerHelpMenu: String!
+    $newArrivals: String!
+  ) @inContext(country: $country, language: $language) {
     shop {
       id
       name
@@ -27,6 +42,10 @@ export const ROOT_LAYOUT_QUERY = gql(`
         title
       }
       shippingPolicy {
+        handle
+        title
+      }
+      subscriptionPolicy {
         handle
         title
       }
@@ -53,7 +72,7 @@ export const ROOT_LAYOUT_QUERY = gql(`
         }
       }
     }
-    mainMenu: menu(handle: "pawven-main-menu") {
+    mainMenu: menu(handle: $mainMenu) {
       items {
         ...NavMenuItem
         items {
@@ -64,14 +83,22 @@ export const ROOT_LAYOUT_QUERY = gql(`
         }
       }
     }
-    footerShopMenu: menu(handle: "pawven-footer-shop") {
+    footerShopMenu: menu(handle: $footerShopMenu) {
       items {
         ...NavMenuItem
       }
     }
-    footerHelpMenu: menu(handle: "pawven-footer-help") {
+    footerHelpMenu: menu(handle: $footerHelpMenu) {
       items {
         ...NavMenuItem
+      }
+    }
+    # Only to tell whether there are any, for the link added in code.
+    newArrivals: collection(handle: $newArrivals) {
+      products(first: 1) {
+        nodes {
+          id
+        }
       }
     }
   }
@@ -80,6 +107,16 @@ export const ROOT_LAYOUT_QUERY = gql(`
     id
     title
     url
+    # Only to tell whether a linked collection has any products.
+    resource {
+      ... on Collection {
+        products(first: 1) {
+          nodes {
+            id
+          }
+        }
+      }
+    }
   }
 `);
 
@@ -99,7 +136,10 @@ type RootLayoutLoaderData = {
   // so the bootstrap needs it up front.
   currency: string;
   menus: LayoutMenus;
-  /** Shop policies that exist (have content) in admin, for footer links. */
+  /**
+   * Shop policies that exist (have content) in admin: the footer lists them, and nothing links to
+   * any other. The menus above already leave out links to the rest.
+   */
   policies: { handle: string; title: string }[];
 };
 
@@ -107,7 +147,15 @@ type RootLayoutLoaderData = {
 export async function loadRootLayout(
   storefrontClient: CachedStorefrontClient,
 ): Promise<RootLayoutLoaderData> {
-  const layoutResult = await storefrontClient.graphql(ROOT_LAYOUT_QUERY, { cache: SHOP_CACHE });
+  const layoutResult = await storefrontClient.graphql(ROOT_LAYOUT_QUERY, {
+    variables: {
+      mainMenu: MAIN_MENU_HANDLE,
+      footerShopMenu: FOOTER_SHOP_MENU_HANDLE,
+      footerHelpMenu: FOOTER_HELP_MENU_HANDLE,
+      newArrivals: NEW_ARRIVALS_HANDLE,
+    },
+    cache: SHOP_CACHE,
+  });
 
   if (layoutResult.errors) {
     console.error(
@@ -118,22 +166,28 @@ export async function loadRootLayout(
   // Upstream error details are logged above, not exposed through the boundary.
   if (!layoutResult.data) throw new Error("Root layout data is unavailable.");
 
-  const { shop, localization, mainMenu, footerShopMenu, footerHelpMenu } = layoutResult.data;
+  const { shop, localization, mainMenu, footerShopMenu, footerHelpMenu, newArrivals } =
+    layoutResult.data;
+  const hasNewArrivals = (newArrivals?.products.nodes.length ?? 0) > 0;
   const shopHosts = [shop.primaryDomain.host.toLowerCase()];
+  const policies = [
+    shop.privacyPolicy,
+    shop.termsOfService,
+    shop.refundPolicy,
+    shop.shippingPolicy,
+    shop.subscriptionPolicy,
+  ].flatMap((policy) => (policy ? [{ handle: policy.handle, title: policy.title }] : []));
+  const menuItems = (menu: typeof footerHelpMenu) =>
+    withoutMissingPolicies(normalizeMenu(menu?.items, shopHosts), policies);
   return {
     shopId: shop.id,
     shopInfo: normalizeStorefrontShop(shop),
     currency: localization.country.currency.isoCode,
-    policies: [
-      shop.privacyPolicy,
-      shop.termsOfService,
-      shop.refundPolicy,
-      shop.shippingPolicy,
-    ].flatMap((policy) => (policy ? [{ handle: policy.handle, title: policy.title }] : [])),
+    policies,
     menus: {
-      main: withNewArrivals(normalizeMenu(mainMenu?.items, shopHosts)),
-      footerShop: normalizeMenu(footerShopMenu?.items, shopHosts),
-      footerHelp: normalizeMenu(footerHelpMenu?.items, shopHosts),
+      main: withNewArrivals(menuItems(mainMenu), hasNewArrivals),
+      footerShop: menuItems(footerShopMenu),
+      footerHelp: menuItems(footerHelpMenu),
     },
   };
 }

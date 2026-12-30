@@ -3,9 +3,10 @@ import { isbot } from "isbot";
 import { renderToReadableStream } from "react-dom/server";
 import { ServerRouter, type EntryContext, type RouterContextProvider } from "react-router";
 
+import { checkoutHost } from "~/lib/checkout-url";
 import { NonceProvider } from "~/lib/csp";
 import { envContext } from "~/lib/env";
-import { hasNewsletterOutcomeParam } from "~/lib/newsletter";
+import { NEWSLETTER_ENDPOINT } from "~/lib/newsletter";
 import { getMockShopDomain, getStoreDomain, shouldUseMockShop } from "~/lib/shop";
 
 export default async function handleRequest(
@@ -20,8 +21,10 @@ export default async function handleRequest(
   const csp = createContentSecurityPolicy({
     shop: {
       storeDomain: shouldUseMockShop(env) ? getMockShopDomain(env) : getStoreDomain(env),
-      checkoutDomain: env.PUBLIC_CHECKOUT_DOMAIN,
+      checkoutDomain: checkoutHost(env.PUBLIC_CHECKOUT_DOMAIN) ?? undefined,
     },
+    // The footer's sign-up form posts from the browser to Postbox: this one URL, not the whole host.
+    directives: { connectSrc: [NEWSLETTER_ENDPOINT] },
   });
 
   const body = await renderToReadableStream(
@@ -44,9 +47,6 @@ export default async function handleRequest(
 
   responseHeaders.set("Content-Type", "text/html");
   csp.applyResponseHeaders(responseHeaders);
-  // A page reached after a sign-up without JavaScript is a copy of the page without
-  // `?newsletter=`. Keep it out of search results (staging's stricter tag replaces this there).
-  if (hasNewsletterOutcomeParam(request.url)) responseHeaders.set("X-Robots-Tag", "noindex");
 
   return new Response(body, {
     headers: responseHeaders,

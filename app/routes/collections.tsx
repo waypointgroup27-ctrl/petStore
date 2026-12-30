@@ -1,21 +1,26 @@
 import { CollectionCard, collectionCardImage } from "~/components/CollectionCard";
+import { BreadcrumbJsonLd } from "~/components/JsonLd";
 import { loadCollectionsPage } from "~/lib/collections";
+import { collectionShareImage, pageMeta } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/collections";
 
-export function meta({ error, matches }: Route.MetaArgs) {
+export function meta({ data, error, matches }: Route.MetaArgs) {
   // On an error the ErrorBoundary renders its own <title>.
-  if (error) return [];
-  const shopName = getShopNameFromRootMatch(matches[0]);
-  return [
-    { title: formatPageTitle("Collections", shopName) },
-    {
-      name: "description",
-      content: `Browse all ${shopName} collections.`,
-    },
-  ];
+  if (error || !data) return [];
+  return pageMeta({
+    rootMatch: matches[0],
+    path: "/collections",
+    title: "Collections",
+    description: `Browse all ${getShopNameFromRootMatch(matches[0])} collections.`,
+    // The first collection that has one.
+    image: data.collections.flatMap(
+      (collection) =>
+        collectionShareImage(collection, collection.products.nodes[0]?.featuredImage) ?? [],
+    )[0],
+  });
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {
@@ -23,30 +28,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   return loadCollectionsPage({ storefrontClient, request });
 }
 
-type CollectionNode = Route.ComponentProps["loaderData"]["collections"]["nodes"][number];
-
-function BreadcrumbJsonLd({ origin }: { origin: string }) {
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "Home",
-        item: `${origin}/`,
-      },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: "Collections",
-        item: `${origin}/collections`,
-      },
-    ],
-  };
-
-  return <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>;
-}
+type CollectionNode = Route.ComponentProps["loaderData"]["collections"][number];
 
 function CollectionsGrid({ collections }: { collections: readonly CollectionNode[] }) {
   if (collections.length === 0) {
@@ -89,11 +71,14 @@ export default function CollectionsRoute({ loaderData }: Route.ComponentProps) {
   return (
     <main className="flex-1" id="main-content" tabIndex={-1}>
       <div className="max-w-page px-margin mx-auto w-full py-8 md:py-12">
-        <BreadcrumbJsonLd origin={loaderData.origin} />
+        <BreadcrumbJsonLd
+          origin={loaderData.origin}
+          trail={[{ name: "Collections", path: "/collections" }]}
+        />
         <div className="mb-8">
           <h1 className="type-display text-on-surface">Collections</h1>
         </div>
-        <CollectionsGrid collections={loaderData.collections.nodes} />
+        <CollectionsGrid collections={loaderData.collections} />
       </div>
     </main>
   );

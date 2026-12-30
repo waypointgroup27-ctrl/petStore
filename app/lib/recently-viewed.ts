@@ -3,20 +3,20 @@
 // ends in an empty list: it must never take down the product page the shopper is reading
 // (docs/resilience-and-staging.md, row 11). Nothing here is edited in Shopify admin.
 
+import { isProductHandle } from "~/lib/product-handle";
+
 /** The resource route the browser asks for card data. */
 export const RECENTLY_VIEWED_ENDPOINT = "/api/recently-viewed";
 
 /** The most handles the endpoint looks up in one request. */
 export const RECENTLY_VIEWED_MAX_HANDLES = 8;
 
-const HANDLE_PATTERN = /^[a-z0-9][a-z0-9-]{0,254}$/;
-
 /** The `handles` query parameter as valid product handles, in order, at most eight. */
 export function parseRecentlyViewedHandles(param: string | null): string[] {
   return (param ?? "")
     .split(",")
     .map((handle) => handle.trim().toLowerCase())
-    .filter((handle) => HANDLE_PATTERN.test(handle))
+    .filter(isProductHandle)
     .slice(0, RECENTLY_VIEWED_MAX_HANDLES);
 }
 

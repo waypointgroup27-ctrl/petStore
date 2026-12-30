@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 
 import type { LayoutMenus } from "~/lib/root-layout";
-import type { NavItem } from "~/lib/menu";
+import { withoutEmptyCollections, type NavItem } from "~/lib/menu";
 import type { StorefrontShop } from "~/lib/storefront-shop";
 
 import { PlusIcon } from "./Icons";
@@ -12,6 +12,15 @@ import { PaymentMethodIcon } from "./PaymentMethodIcon";
 
 const linkClass =
   "text-on-inverse/80 hover:text-on-inverse focus-visible:outline-on-inverse inline-flex min-h-11 items-center text-[0.9375rem] no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color]";
+
+/** Written in code (routes/accessibility.tsx), so its link is too: it can't go missing in admin. */
+const ACCESSIBILITY_LINK: NavItem = {
+  id: "accessibility-statement",
+  title: "Accessibility",
+  to: "/pages/accessibility",
+  external: false,
+  items: [],
+};
 
 function FooterLinks({ items }: { items: NavItem[] }) {
   return (
@@ -77,6 +86,10 @@ export function Footer({
   policies: { handle: string; title: string }[];
 }) {
   const year = new Date().getFullYear();
+  // The menu's own link to the statement, if someone adds one in admin, wins over ours.
+  const helpItems = menus.footerHelp.some((item) => item.to === ACCESSIBILITY_LINK.to)
+    ? menus.footerHelp
+    : [...menus.footerHelp, ACCESSIBILITY_LINK];
 
   return (
     <footer className="bg-surface-inverse text-on-inverse mt-auto w-full">
@@ -115,8 +128,12 @@ export function Footer({
           </div>
           {/* One block on phones, so the rows sit together; two columns of the grid from 40rem. */}
           <div className="border-on-inverse/20 empty:hidden max-sm:border-t sm:contents">
-            <FooterMenu id="footer-shop-heading" heading="Shop" items={menus.footerShop} />
-            <FooterMenu id="footer-help-heading" heading="Help" items={menus.footerHelp} />
+            <FooterMenu
+              id="footer-shop-heading"
+              heading="Shop"
+              items={withoutEmptyCollections(menus.footerShop)}
+            />
+            <FooterMenu id="footer-help-heading" heading="Help" items={helpItems} />
           </div>
           {shopInfo.paymentMethods.length > 0 ? (
             <div>
@@ -145,7 +162,7 @@ export function Footer({
           <p>
             © {year} {shopInfo.name}
           </p>
-          <ul role="list" className="flex flex-wrap gap-x-5 gap-y-1">
+          <ul role="list" className="flex flex-wrap gap-x-5 gap-y-1 empty:hidden">
             {policies.map((policy) => (
               <li key={policy.handle}>
                 <Link

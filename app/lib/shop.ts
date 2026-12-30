@@ -14,9 +14,7 @@ import { defineShopifyI18n } from "@shopify/hydrogen";
 //     on its own host (directory: https://mock.shop/llms.txt); PUBLIC_STORE_DOMAIN
 //     picks one (e.g. pets.mock.shop), otherwise the default store at mock.shop.
 //
-// `storeDomain` below is the default used only when PUBLIC_STORE_DOMAIN is unset.
-// It points at Shopify's public Hydrogen Preview store as an EXAMPLE — replace it
-// or set PUBLIC_STORE_DOMAIN. (mock.shop is a different data source.)
+// `storeDomain` below is our store, used when PUBLIC_STORE_DOMAIN is unset.
 // ─────────────────────────────────────────────────────────────────────────────
 import type { ShopAnalytics, ShopifyScriptsShop } from "@shopify/hydrogen";
 
@@ -25,8 +23,9 @@ export const storefrontConfig = {
 } as const;
 
 // Single-locale storefront: every request resolves to the default locale. Add
-// `routing` here to serve more locales by path prefix or hostname.
-export const i18n = defineShopifyI18n({
+// `routing` here to serve more locales by path prefix or hostname. Marked pure because only the
+// server uses it: without that, every page downloads Hydrogen's locale code for nothing.
+export const i18n = /* @__PURE__ */ defineShopifyI18n({
   defaultLocale: { country: "GB", language: "EN" },
 });
 

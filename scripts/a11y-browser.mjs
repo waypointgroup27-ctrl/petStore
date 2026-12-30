@@ -1,4 +1,4 @@
-// Shared set-up for the accessibility scripts (`a11y-check.mjs`, `a11y-keyboard.mjs`): which
+// Shared set-up for the browser scripts (`a11y-check.mjs`, `a11y-keyboard.mjs`, `shop-flows.mjs`): which
 // storefront to test, finding Chrome, and stopping with a clear message.
 //
 //   A11Y_BASE_URL  storefront to test, local URLs only (default http://localhost:5173)

@@ -1,14 +1,7 @@
 import { AnalyticsEvent, getSortByValue } from "@shopify/hydrogen";
 import { CollectionProvider } from "@shopify/hydrogen/react";
 import { useEffect } from "react";
-import {
-  Link,
-  useLocation,
-  useNavigate,
-  useNavigation,
-  useRouteLoaderData,
-  useSearchParams,
-} from "react-router";
+import { Link, useNavigate, useRouteLoaderData, useSearchParams } from "react-router";
 
 import {
   ActiveFilterChips,
@@ -16,10 +9,12 @@ import {
   FacetForm,
   FilterDrawer,
   LoadMore,
+  Results,
   Toolbar,
   useLoadMore,
 } from "~/components/CollectionBrowse";
 import { EmptyPanel, PET_ACTIONS } from "~/components/EmptyPanel";
+import { BreadcrumbJsonLd } from "~/components/JsonLd";
 import { ListPosition } from "~/components/ListPosition";
 import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
@@ -27,26 +22,27 @@ import { formatProductCount } from "~/lib/collection-count";
 import { categoryLinks, hasActiveFilters, landerHeading } from "~/lib/collection-page";
 import { fixedWidthImage, imageAtWidth, imageSrcSet } from "~/lib/image";
 import { findMenuBranch, type NavItem } from "~/lib/menu";
-import { withoutNewsletterOutcome } from "~/lib/newsletter";
+import { metaDescription } from "~/lib/meta-description";
+import { collectionShareImage, pageMeta, type Breadcrumb } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 import type { loader as rootLoader } from "~/root";
 
 import type { Route } from "./+types/collection";
 
-export function meta({ data, matches }: Route.MetaArgs) {
-  const shopName = getShopNameFromRootMatch(matches[0]);
-  const collection = data?.collection;
-  // The loader threw: the ErrorBoundary renders its own <title>.
-  if (!collection) return [];
-  const description =
-    collection.seo?.description ||
-    collection.description ||
-    `Shop ${collection.title} at ${shopName}.`;
-  return [
-    { title: collection.seo?.title || formatPageTitle(collection.title, shopName) },
-    { name: "description", content: description.slice(0, 160) },
-  ];
+export function meta({ data, error, matches }: Route.MetaArgs) {
+  // On an error the ErrorBoundary renders its own <title>.
+  if (error || !data) return [];
+  const { collection, products } = data;
+  return pageMeta({
+    rootMatch: matches[0],
+    path: `/collections/${collection.handle}`,
+    title: collection.title,
+    seoTitle: collection.seo?.title,
+    description:
+      data.description ?? `Shop ${collection.title} at ${getShopNameFromRootMatch(matches[0])}.`,
+    image: collectionShareImage(collection, products[0]?.featuredImage),
+  });
 }
 
 type MenuBranch = { parent: NavItem; isParent: boolean } | null;
@@ -61,7 +57,9 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   if (!handle) throw new Response("Not Found", { status: 404 });
 
   const storefrontClient = context.get(storefrontClientContext);
-  return loadCollectionPage({ storefrontClient, handle, request, withFamily: true });
+  const page = await loadCollectionPage({ storefrontClient, handle, request });
+  const { seo, description } = page.collection;
+  return { ...page, description: metaDescription({ seo: seo?.description, text: description }) };
 }
 
 type CollectionData = Route.ComponentProps["loaderData"]["collection"];
@@ -80,33 +78,11 @@ function CollectionViewedTracker({ collection }: { collection: CollectionData })
   return null;
 }
 
-function BreadcrumbJsonLd({
-  collection,
-  origin,
-  branch,
-}: {
-  collection: CollectionData;
-  origin: string;
-  branch: MenuBranch;
-}) {
-  const trail = [
-    { name: "Home", item: `${origin}/` },
-    ...(branch && !branch.isParent && !branch.parent.external
-      ? [{ name: branch.parent.title, item: `${origin}${branch.parent.to}` }]
-      : []),
-    { name: collection.title, item: `${origin}/collections/${collection.handle}` },
-  ];
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: trail.map((entry, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      ...entry,
-    })),
-  };
-
-  return <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>;
+/** The menu parent, if this is a sub-collection, then the collection. */
+function breadcrumbTrail(collection: CollectionData, branch: MenuBranch): Breadcrumb[] {
+  const page = { name: collection.title, path: `/collections/${collection.handle}` };
+  if (!branch || branch.isParent || branch.parent.external) return [page];
+  return [{ name: branch.parent.title, path: branch.parent.to }, page];
 }
 
 // The photo is 52px square in a pill from 48rem, and about 118px square in a phone tile.
@@ -312,12 +288,6 @@ function countText(count: number, hasNextPage: boolean): string {
 }
 
 function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["loaderData"] }) {
-  const location = useLocation();
-  const navigation = useNavigation();
-  const isUpdating =
-    navigation.state === "loading" &&
-    navigation.location?.pathname === location.pathname &&
-    navigation.location.search !== location.search;
   const collectionPath = `/collections/${loaderData.collection.handle}`;
   const { nodes, pageInfo, announcement, failure, isLoading, loadMore } = useLoadMore(
     loaderData.products,
@@ -369,10 +339,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
           clearAllTo={collectionPath}
           currencyCode={loaderData.currencyCode}
         />
-        <div
-          aria-busy={isUpdating}
-          className={`motion-safe:transition-opacity motion-safe:duration-150 ${isUpdating ? "opacity-60" : "opacity-100"}`}
-        >
+        <Results>
           {nodes.length > 0 ? (
             <ProductGrid products={nodes} withSidebar={hasFilters} />
           ) : (
@@ -381,7 +348,7 @@ function CollectionResults({ loaderData }: { loaderData: Route.ComponentProps["l
               filtered={hasActiveFilters(loaderData.dataSearch)}
             />
           )}
-        </div>
+        </Results>
         <LoadMore
           basePath={collectionPath}
           pageInfo={pageInfo}
@@ -464,9 +431,7 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
       data={{ handle: loaderData.collection.handle, dataSearch: loaderData.dataSearch }}
       urlSearch={searchParams.toString()}
       onChange={(search) => {
-        const nextParams = withoutNewsletterOutcome(
-          new URLSearchParams(search.startsWith("?") ? search.slice(1) : search),
-        );
+        const nextParams = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
         nextParams.delete("after");
         const nextSearch = nextParams.toString();
         void navigate(
@@ -480,7 +445,7 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
     >
       <CollectionViewedTracker collection={loaderData.collection} />
       <main className="flex-1" id="main-content" tabIndex={-1}>
-        <BreadcrumbJsonLd collection={collection} origin={loaderData.origin} branch={branch} />
+        <BreadcrumbJsonLd origin={loaderData.origin} trail={breadcrumbTrail(collection, branch)} />
         <div className="max-w-page px-margin mx-auto w-full pt-6 pb-20 md:pt-10 md:pb-28">
           <CollectionHeader collection={collection} isLander={isLander} />
           {family ? <CategoryNav family={family} currentHandle={collection.handle} /> : null}

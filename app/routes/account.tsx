@@ -3,7 +3,8 @@ import { Link, useNavigation } from "react-router";
 
 import { customerAccountContext } from "~/lib/customer-account";
 import { formatPrice } from "~/lib/money";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { pageMeta } from "~/lib/seo";
+import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/account";
 
@@ -55,7 +56,12 @@ const buttonClass =
 export function meta({ error, matches }: Route.MetaArgs) {
   // On an error the ErrorBoundary renders its own <title>.
   if (error) return [];
-  return [{ title: formatPageTitle("Account", getShopNameFromRootMatch(matches[0])) }];
+  // No path: robots.txt keeps account pages out of search engines (routes/robots.ts).
+  return pageMeta({
+    rootMatch: matches[0],
+    title: "Account",
+    description: `Sign in to your ${getShopNameFromRootMatch(matches[0])} account to see your orders.`,
+  });
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {
@@ -78,14 +84,17 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   try {
     const { data, errors } = await client.graphql(ACCOUNT_QUERY, { accessToken, variables });
     if (errors || !data.customer) {
-      return { status: "error", message: errors?.[0]?.message ?? "Customer not found." } as const;
+      console.error(
+        `Account query failed: ${errors?.map(({ message }) => message).join("; ") ?? "no customer"}`,
+      );
+      return { status: "error" } as const;
     }
     return { status: "signed-in", customer: data.customer } as const;
-  } catch {
-    return {
-      status: "error",
-      message: "We couldn't load your account. Try again later.",
-    } as const;
+  } catch (error) {
+    console.error(
+      `Account query failed: ${error instanceof Error ? error.message : "unknown error"}`,
+    );
+    return { status: "error" } as const;
   }
 }
 
@@ -102,7 +111,7 @@ export default function AccountRoute({ loaderData }: Route.ComponentProps) {
       {loaderData.status === "error" ? (
         <>
           <p role="alert" className="border-border bg-surface-secondary rounded border p-4">
-            {loaderData.message}
+            We couldn&apos;t load your account. Try again later.
           </p>
           <LogoutForm />
         </>
@@ -112,17 +121,24 @@ export default function AccountRoute({ loaderData }: Route.ComponentProps) {
   );
 }
 
+/** Shown when `createRequestCustomerAccount` finds a setting missing, or over plain HTTP. */
 function Unavailable() {
   return (
     <section className="border-border rounded border p-8" aria-labelledby="unavailable-heading">
       <h2 id="unavailable-heading" className="type-heading-md text-on-surface mb-3">
-        Customer Accounts aren&apos;t set up
+        Sign-in isn&apos;t available right now
       </h2>
       <p className="text-on-surface-secondary max-w-xl">
-        Customer Accounts need a real store, <code>SHOP_ID</code>,{" "}
-        <code>PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID</code>, <code>SESSION_SECRET</code>, and HTTPS
-        (use <code>npm run dev:https</code> locally).
+        Please try again later. The rest of the shop still works as usual.
       </p>
+      {/* Vite drops this from the production build, so shoppers never see it. */}
+      {import.meta.env.DEV ? (
+        <p className="text-on-surface-secondary mt-4 max-w-xl text-sm">
+          Developers: Customer Accounts need a real store, <code>SHOP_ID</code>,{" "}
+          <code>PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID</code>, <code>SESSION_SECRET</code>, and HTTPS
+          (use <code>npm run dev:https</code> locally).
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -197,11 +213,7 @@ function Orders({ orders }: { orders: Customer["orders"] }) {
           </Link>
         </div>
       ) : (
-        <ul
-          role="list"
-          aria-busy={isPaging}
-          className={`divide-border divide-y ${isPaging ? "opacity-50" : ""}`}
-        >
+        <ul role="list" aria-busy={isPaging} className="divide-border divide-y">
           {orders.nodes.map((order) => (
             <li key={order.id} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 py-4">
               <a
@@ -224,7 +236,7 @@ function Orders({ orders }: { orders: Customer["orders"] }) {
         </ul>
       )}
       {pageInfo.hasPreviousPage || pageInfo.hasNextPage ? (
-        <nav aria-label="Orders pagination" className="mt-6 flex justify-between gap-4">
+        <nav aria-label="Orders pagination" className="mt-6 flex flex-wrap justify-between gap-4">
           {pageInfo.hasPreviousPage && pageInfo.startCursor ? (
             <Link
               to={`?before=${encodeURIComponent(pageInfo.startCursor)}`}
@@ -245,6 +257,13 @@ function Orders({ orders }: { orders: Customer["orders"] }) {
               Older orders
             </Link>
           ) : null}
+          {/* Under the button just pressed. The line is always there, so nothing moves. */}
+          <p
+            role="status"
+            className="text-on-surface-secondary min-h-lh basis-full text-center text-sm"
+          >
+            {isPaging ? "Loading orders…" : ""}
+          </p>
         </nav>
       ) : null}
     </section>

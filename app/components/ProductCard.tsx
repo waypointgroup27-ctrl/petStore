@@ -10,7 +10,7 @@ import { compareMoney, formatPrice } from "~/lib/money";
 import { productDescriptor } from "~/lib/product-card-data";
 
 import { BagPlusIcon } from "./Icons";
-import { useQuickAdd } from "./QuickAddSheet";
+import { useQuickAdd } from "./QuickAdd";
 
 // Pure, so the browser bundle drops the query text: only loaders use it.
 export const PRODUCT_CARD_FRAGMENT = /* @__PURE__ */ gql(`
@@ -197,7 +197,9 @@ export function ProductCard({
           </div>
         ) : null}
         {hoverImage ? (
-          <div className="pointer-events-none absolute inset-0 opacity-0 motion-safe:transition-opacity motion-safe:duration-300 motion-safe:group-hover:opacity-100">
+          // Hidden, so its lazy photo never loads, on a screen that can't hover and with reduced
+          // motion, where it never fades in.
+          <div className="pointer-events-none absolute inset-0 hidden opacity-0 motion-safe:transition-opacity motion-safe:duration-300 motion-safe:group-hover:opacity-100 motion-safe:[@media(hover:hover)]:block">
             <img
               src={imageAtWidth(hoverImage.url, 720, CARD_ASPECT, hoverImage)}
               srcSet={imageSrcSet(hoverImage.url, CARD_WIDTHS, CARD_ASPECT, hoverImage)}

@@ -8,7 +8,7 @@
 //   (checked by process ID, never by title). If not, the run stops, so keys never land in
 //   another app.
 // - Cart and newsletter failures are forced in the browser. Every newsletter request is
-//   answered here, so no sign-up reaches the server. Nothing goes near checkout.
+//   answered here, so no sign-up reaches Postbox. Nothing goes near checkout.
 //
 // Set-up, once, outside the repo: copy scripts/nvda/tools/package.json and package-lock.json there, then
 //   npm ci && npx guidepup install nvda
@@ -26,6 +26,7 @@ import { fileURLToPath } from "node:url";
 
 import puppeteer from "puppeteer-core";
 
+import { NEWSLETTER_ENDPOINT } from "../../app/lib/newsletter.ts";
 import { findChrome, isLocalUrl, stop } from "../a11y-browser.mjs";
 
 const [BASE = "http://localhost:5173", OUT = "nvda-run", only] = process.argv.slice(2);
@@ -112,8 +113,16 @@ await page.setRequestInterception(true);
 page.on("request", (request) => {
   const url = new URL(request.url());
   if (request.isNavigationRequest() && url.origin !== BASE) return request.abort();
-  if (url.pathname === "/api/newsletter") {
-    return newsletterReply ? request.respond(newsletterReply) : request.abort("failed");
+  // The newsletter form posts to Postbox, which holds the real list.
+  if (url.host === new URL(NEWSLETTER_ENDPOINT).host) {
+    // It's another site, so the browser asks leave first (OPTIONS) and wants CORS headers.
+    const headers = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "Content-Type",
+    };
+    if (request.method() === "OPTIONS") return request.respond({ status: 204, headers });
+    if (!newsletterReply) return request.abort("failed");
+    return request.respond({ ...newsletterReply, headers });
   }
   if (failCart && url.pathname === "/api/cart" && request.method() === "POST") {
     return request.respond({ status: 503, contentType: "text/plain", body: "Service Unavailable" });
@@ -301,7 +310,15 @@ const flows = {
       "Tab to the option values",
       3,
     );
-    if (option) option.pass = /grouping.*current/i.test(option.said.join(" "));
+    if (option) option.pass = /grouping/i.test(option.said.join(" "));
+    // Shopify lists the values in the merchant's order, so the selected one isn't always first.
+    const isCurrent = (row) => /current/i.test(row.said.join(" "));
+    const selected =
+      option && isCurrent(option)
+        ? option
+        : await tabUntil(isCurrent, "Tab to the selected value, read as current", 20);
+    if (!selected) throw new Error("No option value was read as current");
+    selected.pass = true;
     const next = await step("Tab", "The next option value, a link", { expectSpeech: /link/i });
     // The link's name ends with its place in the list ("Large, 4 of 5"); the cart message doesn't.
     const optionName = (next.focus.match(/"(.+)"/)?.[1] ?? "").replace(/, \d+ of \d+$/, "");
@@ -453,17 +470,17 @@ const flows = {
       act: () => typeChecked("nvda.check@example.com"),
       rejectSpeech: /please include|is missing/i,
     });
-    newsletterReply = { status: 503, contentType: "text/plain", body: "Service Unavailable" };
+    newsletterReply = { status: 500, contentType: "text/plain", body: "Internal Server Error" };
     await step("Enter", "Forced failure: “Something went wrong …”, said once", {
       expectSpeech: /^[^|]*(wrong|try again)[^|]*$/i,
     });
     newsletterReply = {
-      status: 200,
+      status: 202,
       contentType: "application/json",
-      body: JSON.stringify({ ok: true, message: "Thanks for signing up." }),
+      body: JSON.stringify({ ok: true, subscribed: true }),
     };
     await step("Enter", "Success (answered in the browser): said once", {
-      expectSpeech: /^[^|]*Thanks for signing up\.[^|]*$/,
+      expectSpeech: /^[^|]*Thank you for joining us\.[^|]*$/,
     });
     newsletterReply = null;
   },

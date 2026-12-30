@@ -1,39 +1,34 @@
-// Footer newsletter sign-up. It posts with a plain `fetch` inside try/catch, not a React Router
-// fetcher: a fetcher sends a network failure to the root error boundary, which replaces the whole
-// site and loses the typed email (docs/resilience-and-staging.md, row 9). Here a failure stays
-// next to the form, the email stays in the box, and nothing is ever resent automatically,
-// because consent must be a fresh action. Without JavaScript the form still posts natively, and
-// the action sends the shopper back to the same page with the outcome in `?newsletter=`, which
-// this form shows (rendered on the server, so that needs no JavaScript either).
+// Footer newsletter sign-up. It posts straight to Postbox, the email platform
+// (`lib/newsletter.ts`), with a plain `fetch` inside try/catch: a failure stays next to the form,
+// the email stays in the box, and nothing is ever resent automatically, because consent must be a
+// fresh action. Without JavaScript the form still posts natively, and Postbox answers with a page
+// of its own.
 // With JavaScript the form checks the address itself (`noValidate`) and shows the error in words
 // under the field, where it stays, rather than in the browser's bubble.
 // The copy lives in `lib/newsletter.ts`; nothing here is edited in Shopify admin.
 import { useId, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router";
 
 import { markRepeat } from "~/lib/live-announcer";
 import {
   NEWSLETTER_EMAIL_FIELD,
   NEWSLETTER_ENDPOINT,
-  NEWSLETTER_HONEYPOT_FIELD,
+  NEWSLETTER_HONEYPOT_FIELDS,
   NEWSLETTER_INPUT_ID,
-  NEWSLETTER_OUTCOME_PARAM,
   NEWSLETTER_TIMEOUT_MS,
-  classifyNewsletterFailure,
-  newsletterDescribedBy,
-  newsletterFailureMessage,
-  newsletterFieldError,
-  newsletterResult,
-  parseNewsletterOutcome,
-  parseNewsletterResult,
+  newsletterFailure,
+  newsletterFetchFailureMessage,
+  newsletterRefusal,
+  newsletterRequestBody,
+  readNewsletterAnswer,
+  type NewsletterOutcome,
 } from "~/lib/newsletter";
-import type { NewsletterResult } from "~/routes/api.newsletter";
+import { useIsStaging } from "~/lib/staging";
 
-type Outcome = NewsletterResult & { invalidEmail: boolean };
+const [WEBSITE_FIELD, COMPANY_FIELD] = NEWSLETTER_HONEYPOT_FIELDS;
 
 export function NewsletterForm() {
   const [pending, setPending] = useState(false);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [outcome, setOutcome] = useState<NewsletterOutcome | null>(null);
   // Counts submits. A repeat of the same message differs by a no-break space, so the live
   // region still changes and screen readers say it again.
   const [submits, setSubmits] = useState(0);
@@ -42,16 +37,8 @@ export function NewsletterForm() {
   const honeypotId = useId();
   const errorId = useId();
   const statusId = useId();
-  // A sign-up posted without JavaScript comes back as `?newsletter=<outcome>`. Only a known
-  // outcome shows anything, and the next navigation drops the parameter, so the message goes too.
-  // A submit from this form replaces it.
-  const [searchParams] = useSearchParams();
-  const returned = parseNewsletterOutcome(searchParams.get(NEWSLETTER_OUTCOME_PARAM));
-  const shown: Outcome | null =
-    outcome ??
-    (returned && !pending
-      ? { ...newsletterResult(returned), invalidEmail: returned === "invalidEmail" }
-      : null);
+  // Staging must never put anyone on the real list.
+  const staging = useIsStaging();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,15 +46,15 @@ export function NewsletterForm() {
     if (inFlight.current) return;
     setSubmits((count) => count + 1);
     const field = event.currentTarget.elements.namedItem(NEWSLETTER_EMAIL_FIELD);
-    const fieldError =
-      field instanceof HTMLInputElement ? newsletterFieldError(field.validity) : null;
-    if (fieldError) {
-      setOutcome({ ok: false, message: fieldError, invalidEmail: true });
-      if (field instanceof HTMLInputElement) field.focus();
+    if (!(field instanceof HTMLInputElement)) return;
+    const refusal = newsletterRefusal(field.validity, staging);
+    if (refusal) {
+      setOutcome(refusal);
+      if (refusal.invalidEmail) field.focus();
       return;
     }
     inFlight.current = true;
-    const body = new FormData(event.currentTarget);
+    const body = newsletterRequestBody(new FormData(event.currentTarget));
     setPending(true);
     setOutcome(null);
 
@@ -75,41 +62,29 @@ export function NewsletterForm() {
       const response = await fetch(NEWSLETTER_ENDPOINT, {
         method: "POST",
         body,
-        headers: { Accept: "application/json" },
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
         // Older Safari has no AbortSignal.timeout; it then waits for the browser's own timeout.
         signal:
           typeof AbortSignal.timeout === "function"
             ? AbortSignal.timeout(NEWSLETTER_TIMEOUT_MS)
             : undefined,
       });
-      // A worker crash answers with plain text, which isn't a result.
-      const result = parseNewsletterResult(await response.json().catch(() => null));
-      setOutcome(
-        result
-          ? { ...result, invalidEmail: response.status === 400 }
-          : { ok: false, message: newsletterFailureMessage("server"), invalidEmail: false },
-      );
+      // The status alone decides most answers, so a body that isn't JSON is no failure.
+      setOutcome(readNewsletterAnswer(response.status, await response.json().catch(() => null)));
     } catch (error) {
-      const failure = classifyNewsletterFailure(error, navigator.onLine);
-      setOutcome({ ok: false, message: newsletterFailureMessage(failure), invalidEmail: false });
+      setOutcome(newsletterFailure(newsletterFetchFailureMessage(error, navigator.onLine)));
     } finally {
       inFlight.current = false;
       setPending(false);
     }
   }
 
-  const message = shown ? markRepeat(shown.message, submits % 2 === 1) : "";
-  const describedBy = newsletterDescribedBy(
-    {
-      fieldError: Boolean(shown?.invalidEmail),
-      returnedWithoutScript: !outcome && Boolean(returned),
-    },
-    { error: errorId, status: statusId },
-  );
+  const message = outcome ? markRepeat(outcome.message, submits % 2 === 1) : "";
 
   return (
     <form
-      method="post"
+      // Outside a <dialog>, "dialog" submits nothing, so staging is safe without JavaScript too.
+      method={staging ? "dialog" : "post"}
       action={NEWSLETTER_ENDPOINT}
       onSubmit={handleSubmit}
       noValidate
@@ -128,8 +103,8 @@ export function NewsletterForm() {
           name={NEWSLETTER_EMAIL_FIELD}
           required
           autoComplete="email"
-          aria-describedby={describedBy}
-          aria-invalid={shown?.invalidEmail || undefined}
+          aria-describedby={outcome?.invalidEmail ? errorId : undefined}
+          aria-invalid={outcome?.invalidEmail || undefined}
           className="border-on-inverse/60 text-on-inverse focus-visible:outline-on-inverse h-12 scroll-mt-10 sm:flex-1 !rounded-[2px] !border !bg-transparent px-4 !text-base"
         />
         <button
@@ -140,8 +115,8 @@ export function NewsletterForm() {
           {pending ? "Subscribing…" : "Subscribe"}
         </button>
       </div>
-      {/* Honeypot: off-screen, out of the tab order and hidden from assistive tech (inert, so
-          nothing inside can take focus under aria-hidden). Bots that fill every field fill it. */}
+      {/* Honeypots: off-screen, out of the tab order and hidden from assistive tech (inert, so
+          nothing inside can take focus under aria-hidden). Bots that fill every field fill them. */}
       <div
         aria-hidden="true"
         inert
@@ -151,18 +126,26 @@ export function NewsletterForm() {
         <input
           id={honeypotId}
           type="text"
-          name={NEWSLETTER_HONEYPOT_FIELD}
+          name={WEBSITE_FIELD}
           tabIndex={-1}
           autoComplete="off"
           defaultValue=""
         />
+        <input
+          name={COMPANY_FIELD}
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          style={{ position: "absolute", left: "-9999px" }}
+        />
       </div>
       <div className="mt-3 min-h-5 text-sm">
         <p id={errorId} role="alert" className="text-on-inverse">
-          {shown && !shown.ok ? message : ""}
+          {outcome && !outcome.ok ? message : ""}
         </p>
         <p id={statusId} role="status" className="text-on-inverse/85">
-          {shown?.ok ? message : ""}
+          {outcome?.ok ? message : ""}
         </p>
       </div>
     </form>

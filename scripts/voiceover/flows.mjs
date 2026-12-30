@@ -8,7 +8,7 @@
 // - Local URLs only, so it never runs against the live shop. macOS only.
 // - It sends real keystrokes to the Mac, so run it on a CI runner (the "Screen reader (VoiceOver)"
 //   workflow), never on a Mac someone is using.
-// - Newsletter requests are answered here, so no sign-up reaches the server. Nothing goes near
+// - Newsletter requests are answered here, so no sign-up reaches Postbox. Nothing goes near
 //   checkout.
 //
 // Set-up (the workflow does this): copy scripts/voiceover/tools/package.json and package-lock.json
@@ -21,6 +21,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
+import { NEWSLETTER_ENDPOINT } from "../../app/lib/newsletter.ts";
 import { isLocalUrl, stop } from "../a11y-browser.mjs";
 
 const [BASE = "http://localhost:5173", OUT = "voiceover-run"] = process.argv.slice(2);
@@ -426,12 +427,17 @@ async function menuAndSearch(context) {
 
 async function newsletter(context) {
   const page = await context.newPage();
-  // Answer every sign-up here, so nothing reaches the server.
-  await page.route("**/api/newsletter**", (route) =>
+  // The form posts to Postbox, which holds the real list. Answer every sign-up here, so nothing
+  // reaches it. It's another site, so the browser wants CORS headers.
+  await page.route(`${new URL(NEWSLETTER_ENDPOINT).origin}/**`, (route) =>
     route.fulfill({
-      status: 200,
+      status: 202,
       contentType: "application/json",
-      body: JSON.stringify({ ok: true, message: "Thanks for signing up." }),
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "Content-Type",
+      },
+      body: JSON.stringify({ ok: true, subscribed: true }),
     }),
   );
   await openPage(page, "/");
@@ -456,12 +462,12 @@ async function newsletter(context) {
     page,
     screen,
     "type, Enter",
-    'the answer is spoken: "Thanks for signing up."',
+    'the answer is spoken: "… Thank you for joining us."',
     async () => {
       await voiceOver.type("someone@example.com");
       await voiceOver.press("Enter");
     },
-    has("thanks for signing up"),
+    has("thank you for joining us"),
     5000,
   );
   await page.close();

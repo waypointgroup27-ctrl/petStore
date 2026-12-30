@@ -100,6 +100,7 @@
   .drawer-bottom {
     max-height: 94dvh;
     overflow-y: auto;
+    overscroll-behavior: contain;
     scroll-padding-block: 0.5rem;
   }
 
@@ -114,9 +115,14 @@
   }
 }
 
-/* Forced colours drop backgrounds and shadows, which is all that marked the chosen option and the
- * sheet's top edge. */
+/* Forced colours drop backgrounds and shadows, which is all that marked the chosen option, the
+ * sheet's top edge and the edges of a filled button ("Add to cart", "Checkout", Shop Pay). */
 @media (forced-colors: active) {
+  .button-primary,
+  hydrogen-shop-pay-button {
+    border: 1px solid;
+  }
+
   .drawer-bottom {
     border-block-start: 1px solid CanvasText;
   }
@@ -207,7 +213,8 @@
   }
 }
 
-/* Body scroll lock while any drawer is open — pure CSS, no JS class toggling. */
+/* Body scroll lock while any drawer is open. Safari on iPhone needs more for touch:
+ * lib/touch-scroll-lock.ts. */
 body:has(.drawer-right[open]),
 body:has(.drawer-left[open]),
 body:has(.drawer-bottom[open]) {
@@ -512,6 +519,9 @@ body:has(.drawer-bottom[open]) {
 .pw-prose {
   font-size: 1.0625rem;
   line-height: 1.7;
+  /* Supplier text can hold long unbroken runs and wide size tables, which made phones scroll the
+     whole page sideways. "anywhere" lets table columns shrink too; "break-word" doesn't. */
+  overflow-wrap: anywhere;
 }
 
 .pw-prose :where(h2) {
@@ -583,7 +593,8 @@ html {
 
 @layer base {
   /* Every focusable element gets a visible ring by default (2.4.7). Component utilities
-     can restyle it, but nothing removes it. Zero specificity so utilities win. */
+     can restyle it, but nothing removes it. Zero specificity so utilities win. The page's <h1>
+     takes focus after a link changes the page (lib/page-focus.ts); mouse and touch don't draw it. */
   :where(
     a[href],
     button,
@@ -591,6 +602,7 @@ html {
     select,
     textarea,
     summary,
+    h1,
     [tabindex]:not([tabindex="-1"])
   ):focus-visible {
     outline: 2px solid var(--color-accent);
@@ -702,6 +714,7 @@ html {
   height: var(--target);
   appearance: none;
   background: transparent;
+  box-shadow: none; /* Safari on iPhone draws one, which showed round the invisible square */
   cursor: grab;
   pointer-events: auto;
 }
@@ -747,6 +760,41 @@ shop-pay-wallet-button:focus-within {
   border-radius: 2px;
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* A line along the top of a list while new results load, so the text under it needn't fade below
+ * 4.5:1. It runs from side to side, or stays still and full width for people who ask for less
+ * motion. A border, not a background: forced colours keep borders. */
+.loading-bar {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.loading-bar::before {
+  content: "";
+  display: block;
+  border-block-start: 3px solid var(--color-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loading-bar::before {
+    inline-size: 40%;
+    animation: loading-bar 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes loading-bar {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
 }
 
 /* Safety net for any motion not already gated behind motion-safe. */

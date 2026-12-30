@@ -1,20 +1,31 @@
 // The layout for long-form pages: policies (Shopify admin › Settings › Policies) and pages
-// (Online Store › Pages), such as Accessibility. The title, then the body with an "On this
+// (Online Store › Pages), and the accessibility statement (routes/accessibility.tsx). The title, then the body with an "On this
 // page" list beside it when the body has enough <h2> headings.
+import type { ReactNode } from "react";
+
 import type { HeadingAnchor } from "~/lib/heading-anchors";
 
-/** A policy or page body, tidied and given heading ids by its loader. */
-export function DocPage({
-  title,
-  body,
-  headings,
-}: {
+type DocPageProps = {
   title: string;
-  /** Merchant HTML from Shopify admin, already through tidyMerchantHtml and addHeadingAnchors. */
-  body: string;
+  /** The body's <h2> headings, whose ids are in the body. */
   headings: readonly HeadingAnchor[];
-}) {
+} & (
+  | {
+      /** Merchant HTML from Shopify admin, already through tidyMerchantHtml and addHeadingAnchors. */
+      body: string;
+      children?: never;
+    }
+  | {
+      /** A body written in code. */
+      children: ReactNode;
+      body?: never;
+    }
+);
+
+/** A policy, page or statement: its title, its contents list and its body. */
+export function DocPage({ title, body, headings, children }: DocPageProps) {
   const hasContents = headings.length > 0;
+  const bodyClass = `richtext pw-prose text-on-surface max-w-[42rem] ${hasContents ? "" : "mx-auto"}`;
   return (
     <main className="flex-1" id="main-content" tabIndex={-1}>
       <article className="max-w-page px-margin mx-auto w-full pt-10 pb-20 md:pt-14 md:pb-28">
@@ -26,10 +37,12 @@ export function DocPage({
             hasContents ? "grid gap-10 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-16" : undefined
           }
         >
+          {/* A long list scrolls on its own in a short window, so a focused link is never off-screen
+              (2.4.7). The 0.25rem padding, cancelled by the margin, leaves room for focus rings. */}
           {hasContents ? (
             <nav
               aria-labelledby="doc-contents-heading"
-              className="md:sticky md:top-24 md:self-start"
+              className="md:sticky md:top-24 md:-m-1 md:max-h-[calc(100dvh-7rem)] md:self-start md:overflow-y-auto md:p-1"
             >
               <h2
                 id="doc-contents-heading"
@@ -51,10 +64,11 @@ export function DocPage({
               </ul>
             </nav>
           ) : null}
-          <div
-            className={`richtext pw-prose text-on-surface max-w-[42rem] ${hasContents ? "" : "mx-auto"}`}
-            dangerouslySetInnerHTML={{ __html: body }}
-          />
+          {body === undefined ? (
+            <div className={bodyClass}>{children}</div>
+          ) : (
+            <div className={bodyClass} dangerouslySetInnerHTML={{ __html: body }} />
+          )}
         </div>
       </article>
     </main>

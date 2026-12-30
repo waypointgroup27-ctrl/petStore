@@ -25,6 +25,7 @@ const {
   refuseCheckoutOnStaging,
   STAGING_ROBOTS_TAG,
 } = await import("../app/lib/staging.ts");
+const { isStaging } = await import("../app/lib/env.ts");
 const { createRequestStorefrontClient } = await import("../app/lib/storefront.ts");
 const { createEphemeralSessionManager } = await import("../app/lib/session.ts");
 const { routeTemplates } = await import("../app/lib/route-templates.ts");
@@ -170,4 +171,12 @@ test("matches the paths Hydrogen's handleShopifyRoutes sends off to Shopify", as
     const leavesSite = location ? new URL(location).origin !== "https://pawven.example" : false;
     assert.equal(leavesSite, isCheckoutRedirectPath(path), path);
   }
+});
+
+test("only APP_ENV=staging is staging", () => {
+  assert.equal(isStaging({ APP_ENV: "staging" }), true);
+  assert.equal(isStaging({ APP_ENV: " Staging " }), true);
+  assert.equal(isStaging({ APP_ENV: "production" }), false);
+  assert.equal(isStaging({ APP_ENV: "" }), false);
+  assert.equal(isStaging({}), false);
 });
