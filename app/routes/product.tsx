@@ -1003,17 +1003,23 @@ function AddToCart({
 }
 
 function DetailRow({
+  name,
   title,
   defaultOpen = false,
   children,
 }: {
+  /** What opening it is counted under (docs/usage.md). */
+  name: string;
   title: string;
   defaultOpen?: boolean;
   children: ReactNode;
 }) {
   return (
     <details className="pw-disclosure border-border border-t" open={defaultOpen}>
-      <summary className="text-on-surface flex min-h-14 cursor-pointer items-center justify-between gap-4 text-base font-medium">
+      <summary
+        className="text-on-surface flex min-h-14 cursor-pointer items-center justify-between gap-4 text-base font-medium"
+        data-track={name}
+      >
         <span>{title}</span>
         <PlusIcon className="pw-disclosure-icon size-3" />
       </summary>
@@ -1149,6 +1155,7 @@ function ProductDetailsAccordion({
       {rows.map((row, index) => (
         <DetailRow
           key={row.key}
+          name={row.key}
           title={row.title}
           defaultOpen={index === 0 && row.key !== "delivery"}
         >
@@ -1259,6 +1266,7 @@ function StickyAddToCart({ product }: { product: ProductData }) {
         <button
           type="button"
           className="rounded-button button-primary h-11 shrink-0 cursor-pointer px-5 text-sm disabled:opacity-50"
+          data-track="product.sticky-add"
           disabled={!addable}
           onClick={() => document.getElementById("product-add-to-cart")?.click()}
         >

@@ -32,6 +32,7 @@
 - [ ] New logic has tests; every bug fix has a regression test (or the PR says why not)
 - [ ] I ran the app and used the change for real, on desktop and at 390px
 - [ ] UI: `npm run a11y` passes against `npm run dev`
+- [ ] UI: `npm run usage` passes, if the change adds, renames or removes a link, button, field or section
 - [ ] UI: keyboard pass done (reach everything, visible focus, Escape closes, focus returns)
 - [ ] UI: checked on the dark surfaces too (footer, text over photos), where text and focus rings turn light
 - [ ] UI: every target is 44×44px or larger (48×48 for icon buttons); no text under 12px; large default font, 320px and text-spacing checks pass (docs/accessibility.md §2.3, §2.4)

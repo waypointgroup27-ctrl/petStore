@@ -3,6 +3,11 @@
 > It is this project's workflow and code standard: commands, the check-before-push rule (`npm run check`, `npm run a11y`), PR and commit conventions, semantic HTML, WCAG 2.2 AA accessibility, testing, security, performance budgets, and which skills to use.
 
 > **Before any change to UI, CSS, markup, copy, images, forms, dialogs or menus, and before any accessibility review or test change, read [docs/accessibility.md](docs/accessibility.md).** It is the detailed accessibility standard: WCAG 2.2 AA plus our house rules (44px targets, 48px icon buttons, rem/em units, large-text and text-spacing tests).
+> It is the same in every Waypoint Group shop. What only this shop does is in [docs/accessibility-shop.md](docs/accessibility-shop.md): read both.
+
+> **Before adding or renaming anything a shopper can press, open or see as a section, read [docs/usage.md](docs/usage.md).** Everything is counted under a steady name, and `npm run usage` fails when something has none. The same file has the privacy rules that make the counting lawful.
+
+> **Files listed in `shared.lock.json` are copies.** Change them in the WaypointGroup repository (`shared/`), then run `node shared/sync.mjs` there. A test fails if one is edited here.
 
 @ENGINEERING.md
 

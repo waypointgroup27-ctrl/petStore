@@ -22,6 +22,18 @@ const ACCESSIBILITY_LINK: NavItem = {
   items: [],
 };
 
+/**
+ * Where a shopper can turn off counting how pages are used. The law wants that to be easy to find,
+ * so it is on every page of a deployment that counts (docs/usage.md).
+ */
+const USAGE_STATISTICS_LINK: NavItem = {
+  id: "usage-statistics",
+  title: "Usage statistics",
+  to: "/usage-statistics",
+  external: false,
+  items: [],
+};
+
 function FooterLinks({ items }: { items: NavItem[] }) {
   return (
     <ul role="list" className="flex flex-col">
@@ -80,16 +92,21 @@ export function Footer({
   shopInfo,
   menus,
   policies,
+  countsUsage,
 }: {
   shopInfo: StorefrontShop;
   menus: LayoutMenus;
   policies: { handle: string; title: string }[];
+  countsUsage: boolean;
 }) {
   const year = new Date().getFullYear();
   // The menu's own link to the statement, if someone adds one in admin, wins over ours.
-  const helpItems = menus.footerHelp.some((item) => item.to === ACCESSIBILITY_LINK.to)
-    ? menus.footerHelp
-    : [...menus.footerHelp, ACCESSIBILITY_LINK];
+  const hasOwnLink = menus.footerHelp.some((item) => item.to === ACCESSIBILITY_LINK.to);
+  const helpItems = [
+    ...menus.footerHelp,
+    ...(hasOwnLink ? [] : [ACCESSIBILITY_LINK]),
+    ...(countsUsage ? [USAGE_STATISTICS_LINK] : []),
+  ];
 
   return (
     <footer className="bg-surface-inverse text-on-inverse mt-auto w-full">
