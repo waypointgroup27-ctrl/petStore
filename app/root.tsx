@@ -39,6 +39,7 @@ import { ROUTE_ERROR_COPY, routeErrorKind, useOnline } from "~/lib/route-error";
 import { routeTemplates } from "~/lib/route-templates";
 import { createEphemeralSessionManager } from "~/lib/session";
 import { analyticsConsent, resolveShopIdentity, shouldUseMockShop } from "~/lib/shop";
+import { SITE_ICON_LINKS, THEME_COLOUR } from "~/lib/site-icons";
 import { refuseCheckoutOnStaging } from "~/lib/staging";
 import { createRequestStorefrontClient, storefrontClientContext } from "~/lib/storefront";
 import { usageMode } from "~/lib/usage/relay.server";
@@ -50,7 +51,7 @@ import appStylesHref from "./app.css?url";
 
 export const links: Route.LinksFunction = () => [
   { rel: "stylesheet", href: appStylesHref },
-  { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+  ...SITE_ICON_LINKS,
 ];
 
 export const middleware: Route.MiddlewareFunction[] = [
@@ -160,6 +161,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content={THEME_COLOUR} />
         {rootData ? (
           <ShopifyScripts
             nonce={nonce}
