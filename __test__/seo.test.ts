@@ -14,7 +14,7 @@ registerHooks({
 });
 
 // Dynamic imports: static imports are linked before this module body registers the hook.
-const { breadcrumbList, collectionShareImage, pageMeta, productBrand } =
+const { breadcrumbList, collectionShareImage, pageMeta, shopJsonLd } =
   await import("../app/lib/seo.ts");
 const { formatPageTitle } = await import("../app/lib/storefront-shop.ts");
 
@@ -162,17 +162,15 @@ test("a breadcrumb trail starts at Home and has full addresses", () => {
   ]);
 });
 
-test("only a vendor known to be a brand is named as one", () => {
-  assert.equal(productBrand("Ralph & Co"), "Ralph & Co");
-  assert.equal(productBrand("Chow Bella Ltd"), "Chow Bella");
-  for (const vendor of [
-    "Michan Direct",
-    "Skye & Yogi",
-    "Duke and Milo",
-    "A new supplier",
-    "",
-    null,
-  ]) {
-    assert.equal(productBrand(vendor), null, String(vendor));
-  }
+test("the shop gives its name, address and logo", () => {
+  const graph = shopJsonLd("https://shop.example", SHOP)["@graph"];
+  const about = { name: SHOP, url: "https://shop.example/" };
+  assert.deepEqual(graph, [
+    { "@type": "WebSite", ...about },
+    {
+      "@type": "OnlineStore",
+      ...about,
+      logo: "https://shop.example/brand/skye-and-yogi-logo-colour.svg",
+    },
+  ]);
 });

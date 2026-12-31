@@ -1,11 +1,4 @@
-import {
-  AnalyticsEvent,
-  buildProductSelectionSearchParams,
-  canAddToCart,
-  getSelectedProductOptions,
-  gql,
-  type SelectedOption,
-} from "@shopify/hydrogen";
+import { AnalyticsEvent, canAddToCart, getSelectedProductOptions, gql } from "@shopify/hydrogen";
 import { ShopPayButton } from "@shopify/hydrogen/react";
 import {
   Fragment,
@@ -44,15 +37,17 @@ import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
 import { deliveryAndReturns } from "~/lib/policy";
 import { ProductProvider, useProductForm } from "~/lib/product";
-import { productDescriptor, readableLabel, readProductCards } from "~/lib/product-card-data";
+import { productDescriptor, readProductCards } from "~/lib/product-card-data";
 import { clampQuantity, MAX_QUANTITY, MIN_QUANTITY, quantityFromText } from "~/lib/quantity";
 import { RECENTLY_VIEWED_ENDPOINT } from "~/lib/recently-viewed";
-import { absoluteUrl, pageMeta, productBrand } from "~/lib/seo";
+import { pageMeta } from "~/lib/seo";
 import { useIsStaging } from "~/lib/staging";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { productJsonLd, SEARCH_FACTS_FRAGMENT } from "~/lib/structured-data";
 import { summariseHtml } from "~/lib/summary";
+import { variantUrl } from "~/lib/variant-url";
 import type { loader as rootLoader } from "~/root";
 
 import type { Route } from "./+types/product";
@@ -196,12 +191,16 @@ const PRODUCT_QUERY = gql(
           ...ProductVariantFields
         }
       }
+      # Apart from the product above, because only the loader reads it
+      searchFacts: product(handle: $handle) {
+        ...SearchFacts
+      }
       recommendations: productRecommendations(productHandle: $handle) {
         ...ProductCard
       }
     }
   `,
-  [PRODUCT_VARIANT_FRAGMENT, PRODUCT_CARD_FRAGMENT],
+  [PRODUCT_VARIANT_FRAGMENT, PRODUCT_CARD_FRAGMENT, SEARCH_FACTS_FRAGMENT],
 );
 
 // Each gallery slide is a square box (`aspect-square`), so the CDN crops to that shape.
@@ -270,18 +269,25 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
     ...data.product,
     descriptionHtml: tidyMerchantHtml(data.product.descriptionHtml),
   };
+  const summary = product.summary?.value?.trim() || summariseHtml(product.descriptionHtml, 30);
 
   return {
     product,
+    jsonLd:
+      data.searchFacts &&
+      productJsonLd(
+        new URL(request.url).origin,
+        { ...data.searchFacts, images: product.images },
+        summary,
+      ),
     description: metaDescription({
       seo: product.seo?.description,
       text: product.summary?.value,
       // Not `description`: Shopify's plain text runs a heading into the words after it.
       html: product.descriptionHtml,
     }),
-    origin: new URL(request.url).origin,
     details: {
-      summary: product.summary?.value?.trim() || summariseHtml(product.descriptionHtml, 30),
+      summary,
       benefits: parseList(product.benefits?.value),
       specifications: parseSpecifications(product.specifications?.value),
       faqs: (product.faqs?.references?.nodes ?? []).flatMap((node) =>
@@ -313,21 +319,6 @@ type SwatchValue = {
   color?: string | null;
   imageUrl?: string | null;
 };
-
-function variantUrl(
-  product: { handle: string; options: Array<{ name: string }> },
-  selectedOptions: SelectedOption[],
-  handle = product.handle,
-  base: URLSearchParams = new URLSearchParams(),
-) {
-  const params = buildProductSelectionSearchParams({
-    selectedOptions,
-    optionNames: product.options.map((option) => option.name),
-    base,
-  });
-  const query = params.toString();
-  return `/products/${handle}${query ? `?${query}` : ""}`;
-}
 
 function buildSwatchLookup(product: ProductData) {
   const lookup = new Map<string, SwatchValue>();
@@ -1301,33 +1292,6 @@ function ProductPageContent({
   );
 }
 
-function ProductJsonLd({ product, origin }: { product: ProductData; origin: string }) {
-  const variant = product.selectedOrFirstAvailableVariant;
-  const url = absoluteUrl(origin, `/products/${product.handle}`);
-  const brand = productBrand(product.vendor);
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.title,
-    description: product.description || undefined,
-    brand: brand ? { "@type": "Brand", name: brand } : undefined,
-    image: product.images.nodes.map((image) => image.url),
-    sku: variant?.sku || undefined,
-    category: readableLabel(product.productType) ?? undefined,
-    url,
-    offers: {
-      "@type": "Offer",
-      url,
-      priceCurrency: product.priceRange.minVariantPrice.currencyCode,
-      price: (variant?.price ?? product.priceRange.minVariantPrice).amount,
-      availability: variant?.availableForSale
-        ? "https://schema.org/InStock"
-        : "https://schema.org/OutOfStock",
-    },
-  };
-  return <JsonLd data={jsonLd} />;
-}
-
 const RECENTLY_VIEWED_KEY = "pawven:recently-viewed";
 
 /**
@@ -1426,7 +1390,7 @@ function RelatedProducts({ products }: { products: RelatedProduct[] }) {
 }
 
 export default function ProductRoute({ loaderData }: Route.ComponentProps) {
-  const { product, relatedProducts, details, origin } = loaderData;
+  const { product, relatedProducts, details, jsonLd } = loaderData;
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -1448,7 +1412,7 @@ export default function ProductRoute({ loaderData }: Route.ComponentProps) {
       }}
     >
       <ProductViewedTracker product={product} />
-      <ProductJsonLd product={product} origin={origin} />
+      {jsonLd ? <JsonLd data={jsonLd} /> : null}
       <main className="flex-1" id="main-content" tabIndex={-1}>
         <ProductPageContent product={product} details={details} />
         {/* Keyed, so the next product's row starts at its first card. */}

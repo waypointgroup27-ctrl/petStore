@@ -41,7 +41,8 @@ npm run flows        # filter, Load more and checkout hand-off in a browser (nee
 | About page, policies | Online Store › Pages (`/pages/:handle`) and Settings › Policies (`/policies/:handle`). The About page (handle `about`) is laid out with photos: its first paragraph is the intro and each heading starts a section. Its photos come from the homepage entry (statement and "shop by need" tile photos), and it ends with the same dog and cat tiles, using the panels' own photos |
 | Search result titles and descriptions | "Search engine listing" on the product, collection or page. Left blank, the title is its name and the description is the start of its own text. Built in `app/lib/meta-description.ts` and `app/lib/seo.ts`, with the picture shown when a link is shared: the page's own first photo. Dogs and Cats share no picture until each has an image in admin, because their first product can be for the other pet |
 | Sitemap (`/sitemap.xml`) | Every published product, page and policy, and each collection with a product in it, listed by itself. A product or page hidden from search engines in admin is left out |
-| Product brand in search results | In code: `BRANDS_BY_VENDOR` in `app/lib/seo.ts` lists the vendors that are real brands. Add a new supplier there once you've checked that it makes what it sells; until then its products name no brand |
+| Google's product list (`/google-products.xml`) | Every product and each of its variants, for Google Merchant Center to read once a day. The description is the product's summary, benefits and specs (the `pawven` metafields); without them it's only the name. Barcodes are sent when their check digit is right. Built in `app/lib/product-list.ts`, which also has each supplier's delivery price (`DELIVERY_PRICES`): add a new supplier there, and update it when one changes its price |
+| Product brand, type and colour in search results and Google's list | The product's **Brand**, **Type** and **Colour** metafields (`custom` namespace), which are the shop's filters too. Fill in Brand only once you've checked who makes the product; until then it names no brand |
 
 The storefront caches what it reads from Shopify, so an admin edit takes a moment to show: seconds for products, collections and the homepage, about a minute for pages, and up to an hour for menus, policies and shop settings ([ENGINEERING.md](ENGINEERING.md) §9).
 
@@ -75,6 +76,7 @@ Target: WCAG 2.2 AA. Every focusable element gets a visible 2px ring (charcoal o
 | `/account` | Sign in, order history, log out. Shopify runs the sign-in itself (`app/lib/customer-account.ts`) |
 | `/pages/:handle`, `/policies/:handle` | Pages and policies from admin. `/pages/accessibility` is in code |
 | `/sitemap.xml`, `/robots.txt` | For search engines |
+| `/google-products.xml` | For Google Merchant Center |
 | `/api/*` | What the pages call: recently viewed, quick add. The cart and search suggestions use Hydrogen's own handlers |
 
 An address with no page is checked against the URL redirects in admin, then gets the 404 page.

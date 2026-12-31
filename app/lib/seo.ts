@@ -1,6 +1,7 @@
 // What search engines and link previews read about a page. `pageMeta` builds its title,
-// description, canonical link, Open Graph and Twitter tags for the route's `meta` function; the
-// rest is the parts of its structured data (components/JsonLd.tsx) that need testing.
+// description, canonical link, Open Graph and Twitter tags for the route's `meta` function, and
+// the structured data that components build: a page's place in the site, and the shop. A product's:
+// lib/structured-data.ts.
 //
 // The words come from Shopify admin first: the "Search engine listing" on a product, collection or
 // page, then its own text (`metaDescription` in lib/meta-description.ts). The fallbacks are in each
@@ -149,26 +150,15 @@ export function breadcrumbList(origin: string, trail: readonly Breadcrumb[]) {
   };
 }
 
-// The vendors whose products are their own brand, with the brand's name. In admin a product's
-// vendor is whoever supplied it, which often isn't who made it. As of 28 December 2026 these are
-// left out:
-// - "Michan Direct" imports unbranded stock, some of it with another maker's name in the title;
-// - "Duke and Milo" is a shop: the collar it supplies is made by Branni;
-// - "Skye & Yogi" is only the default on imports that came with no vendor;
-// - "Swish Dogs" couldn't be confirmed as the name on the coat.
-// It lists who to include, not who to leave out, because a new supplier's stock then has no brand
-// until someone has checked. A missing brand is harmless; a wrong one is a false claim (§8).
-const BRANDS_BY_VENDOR = new Map([
-  ["Bark Products", "Bark Products"],
-  ["Chow Bella Ltd", "Chow Bella"],
-  ["Country Barn", "Country Barn"],
-  ["Hounds of Eden", "Hounds of Eden"],
-  ["PupClub Couture", "PupClub Couture"],
-  ["Ralph & Co", "Ralph & Co"],
-  ["The Artisan Dog CO", "The Artisan Dog Co"],
-]);
-
-/** The brand to name in a product's structured data, or `null` when its vendor isn't one. */
-export function productBrand(vendor: string | null | undefined): string | null {
-  return BRANDS_BY_VENDOR.get(tidySpaces(vendor)) ?? null;
+/** The shop, for the homepage: the name and logo to show beside its pages in search results. */
+export function shopJsonLd(origin: string, name: string) {
+  const url = absoluteUrl(origin, "/");
+  const logo = absoluteUrl(origin, "/brand/skye-and-yogi-logo-colour.svg");
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "WebSite", name, url },
+      { "@type": "OnlineStore", name, url, logo },
+    ],
+  };
 }
