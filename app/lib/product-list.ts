@@ -82,11 +82,11 @@ export type ListedProduct = SearchProduct & {
 export const DELIVERY_PRICES: ReadonlyMap<string, number> = new Map([
   ["Bark Products", 0],
   ["Best Ideas UK", 2.99],
+  ["Claws&Co.", 3.99],
   ["Country Barn", 0],
   ["Duke and Milo", 3.99],
   ["Great Deal Offers", 0],
   ["Hounds of Eden", 2.99],
-  ["Michan Direct", 5.99],
   ["PupClub Couture", 3.95],
   ["Ralph & Co", 0],
   ["Skye & Yogi", 5],

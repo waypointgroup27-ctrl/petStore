@@ -3,6 +3,35 @@
 The owner rates each product 1 to 5 on how well it fits the brand. Add each new session at the top. Never suggest
 a product listed here again.
 
+## December 2026, round 4 (31 December 2026)
+
+The owner had every TeemDrop and Michan Direct product taken off the shop that day, then went through picks to refill
+the categories. All are from Collective, shown one at a time. The owner ended the round after the sling backpack.
+
+| Collective ID | Product | Price | Margin | Rating | What happened |
+| --- | --- | --- | --- | --- | --- |
+| 197139255 | Natural by Hillbrush angled pet brush | £17.95 | 25% | **5** | Access request sent, waiting for the supplier |
+| 81305080, 81328031 | PupClub Couture drying robes, blue and pink | £21.99 | 35% | **4** | On sale |
+| 249153237 | Peanut and Pickle Shed It brushing spray (dogs only: essential oils) | £15.00 | 50% | **4** | Access request sent, waiting for the supplier |
+| 147207614 | Claws&Co Giant Caterpillar catnip kicker | £10.99 | 15% | none given | On sale: the owner chose it knowing the profit is about £1.20, under the £3 floor |
+| 134374491 | PupClub Couture Rugged Rover harness, Foxbury Plaid | £36.99 | 35% | **5** | On sale |
+| 198480947 | Swish Dogs fleece coat, hunter green | £25.99 | 35% | **4** | On sale |
+| 134374498, 134374500 | PupClub Couture Foxbury Plaid lead and collar | £15.99, £12.99 | 35% | **4** | On sale |
+| 212464652 | PupClub Couture quilted coat, Foxbury Plaid | £34.99 | 35% | **4** | On sale |
+| 146992065 | Ralph & Co "The Balmoral" bed, grey herringbone | £64.99 to £152.99 | 30% | **5** | On sale |
+| 81205292, 216479553 | PupClub Couture sling backpack, black and khaki | £35.99 | 35% | **4** | On sale |
+
+Refused: CAT JOY Lounge (222112351) and Penthouse (222112352), once the owner heard delivery can take up to 30 days.
+Don't suggest CAT JOY again.
+
+Dropped before showing: Soho Poms 3-piece brush set (about £5 profit on £42.99, no reviews), Chow Bella medium bowls
+(made to order, 4 to 5 weeks), Hide & Seek London litter mat (plain plastic, big logo), Pawdaw cooling coat (heatstroke
+claims), Claws&Co Chunky Knit Cave (180239943, made to order, spot clean only), Peanut and Pickle shampoo ("antifungal"
+claims), and strollers (all from one supplier, 10% margin or less, no reviews).
+
+Lessons: a matching set from a brand already rated 4 or 5 is a safe pick. Slow delivery loses a product the owner
+liked, so check it before showing. Still thin: beds made for cats, cat litter, dog toys and dog bowls.
+
 ## Imported 13 December 2026
 
 Kept and live (14), all tagged: Ralph & Co Balmoral collar, Balmoral lead, Chatsworth bed and Kensington bed; Artisan
