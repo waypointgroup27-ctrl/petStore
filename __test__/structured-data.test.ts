@@ -53,6 +53,7 @@ test("a product with sizes is a group, with each size's own name, address, price
     name: "Dog Bed, Large",
     image: "https://cdn.example/1.jpg",
     size: "Large",
+    sku: "2",
     offers: {
       "@type": "Offer",
       url: `${ORIGIN}/products/dog-bed?Size=Large`,
@@ -63,12 +64,13 @@ test("a product with sizes is a group, with each size's own name, address, price
   });
 });
 
-test("no brand, photo, code or description is made up, and no variant means no data", () => {
+test("no brand, photo, barcode or description is made up, and no variant means no data", () => {
   const spaced = variant(1, { Title: "Default Title" }, { sku: "CJY 1", barcode: "BED-1" });
   const bare = jsonLd(product({ images: { nodes: [] }, productType: "4" }, [spaced]));
-  for (const name of ["brand", "image", "sku", "gtin", "description", "category", "size"]) {
+  for (const name of ["brand", "image", "gtin", "description", "category", "size", "color"]) {
     assert.equal(name in bare, false, name);
   }
+  assert.equal(bare.sku, "1", "Shopify's own number, because Google refuses a code with a space");
   assert.equal(productJsonLd(ORIGIN, product({}, []), null), null);
 });
 
@@ -93,6 +95,8 @@ test("a colour needs the product's Colour field, because suppliers call other th
   });
   const plain = variant(1, { Title: "Default Title" });
   assert.deepEqual(sizeAndColour(product({ colour }, [plain]), plain), { color: "Red/Blue/Grey" });
+  const styles = [variant(1, { Style: "Red tartan" }), variant(2, { Style: "Blue check" })];
+  assert.deepEqual(sizeAndColour(product({ colour }, styles), styles[0]), {}, "which one is it?");
 });
 
 test("only a barcode whose check digit is right counts", () => {

@@ -110,18 +110,19 @@ function shortValue({ options }: SearchProduct, name: string, value: string): st
   return start(value) && alike.length <= 1 ? start(value) : value.trim();
 }
 
-/**
- * One variant's name: the product's, then what was chosen for each option that gives a choice
- * ("Tweed Dog Bed, Small").
- */
-export function variantName(product: SearchProduct, variant: SearchVariant): string {
+/** What was chosen for each option that gives a choice: those with two or more values. */
+export function variantChoices(product: SearchProduct, variant: SearchVariant) {
   const choices = new Set(
     product.options.filter((option) => option.optionValues.length > 1).map(({ name }) => name),
   );
-  const chosen = variant.selectedOptions
+  return variant.selectedOptions
     .filter(({ name }) => choices.has(name))
-    .map(({ name, value }) => shortValue(product, name, value));
-  return [product.title, ...chosen].join(", ");
+    .map(({ name, value }) => ({ name, value: shortValue(product, name, value) }));
+}
+
+/** One variant's name: the product's, then what was chosen ("Tweed Dog Bed, Small"). */
+export function variantName(product: SearchProduct, variant: SearchVariant): string {
+  return [product.title, ...variantChoices(product, variant).map(({ value }) => value)].join(", ");
 }
 
 /** What suppliers call the option for size and the one for colour. */
@@ -131,24 +132,31 @@ const COLOUR_OPTIONS = new Set(["colour", "color"]);
 /** The most colours Google takes for one item. */
 const MAX_COLOURS = 3;
 
+const isOneOf = (names: ReadonlySet<string>, name: string) => names.has(name.trim().toLowerCase());
+
 /**
  * A variant's size and colour. Some suppliers call any choice a colour ("Color: 10 rolls of bag"),
- * so there's a colour only when the product's Colour field in admin is filled in.
+ * so there's a colour only when the product's Colour field in admin is filled in. Without an option
+ * for it, that field is the colour, unless it lists several and the variant may be just one of them
+ * ("Style: Red Tartan").
  */
 export function sizeAndColour(
   product: SearchProduct,
   variant: SearchVariant,
 ): { size?: string; color?: string } {
   const chosen = (names: ReadonlySet<string>) => {
-    const option = variant.selectedOptions.find(({ name }) => names.has(name.trim().toLowerCase()));
+    const option = variant.selectedOptions.find(({ name }) => isOneOf(names, name));
     return option && shortValue(product, option.name, option.value);
   };
   const colours = factValues(product.colour?.value);
+  const allOfThem =
+    colours.length === 1 ||
+    variantChoices(product, variant).every(({ name }) => isOneOf(SIZE_OPTIONS, name));
+  const size = chosen(SIZE_OPTIONS);
   const colour =
     colours.length > 0
-      ? (chosen(COLOUR_OPTIONS) ?? colours.slice(0, MAX_COLOURS).join("/"))
-      : undefined;
-  const size = chosen(SIZE_OPTIONS);
+      ? (chosen(COLOUR_OPTIONS) ?? (allOfThem ? colours.slice(0, MAX_COLOURS).join("/") : ""))
+      : "";
   return { ...(size && { size }), ...(colour && { color: colour }) };
 }
 
@@ -193,8 +201,9 @@ export function productJsonLd(
   };
   const details = (variant: SearchVariant, variantAddress: string) => ({
     ...sizeAndColour(product, variant),
-    // Google refuses a code with a space in it, and a few of the suppliers' have one.
-    sku: variant.sku && !/\s/.test(variant.sku) ? variant.sku : undefined,
+    // Google wants a code for each variant and refuses one with a space in it, as a few of the
+    // suppliers' have. Shopify's own number for the variant stands in.
+    sku: variant.sku && !/\s/.test(variant.sku) ? variant.sku : idNumber(variant.id),
     gtin: gtin(variant.barcode) ?? undefined,
     offers: {
       "@type": "Offer",

@@ -136,7 +136,7 @@ export function meta({ data, error, matches }: Route.MetaArgs) {
     path: "/",
     title: shopName,
     seoTitle: `${shopName} | Dog and cat beds, collars, toys and more`,
-    description: `Shop beds, blankets, collars, leads, harnesses, coats, toys, grooming and feeding for dogs and cats at ${shopName}, a UK pet shop.`,
+    description: `Dog collars, leads, harnesses and coats, cat toys and scratching posts, and beds, grooming and feeding for both. Shop at ${shopName}, a UK pet shop.`,
     image: heroPhoto(data.hero),
   });
 }

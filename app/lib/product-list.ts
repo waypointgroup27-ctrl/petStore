@@ -16,6 +16,7 @@ import {
   productTypes,
   SEARCH_FACTS_FRAGMENT,
   sizeAndColour,
+  variantChoices,
   variantName,
   type SearchProduct,
 } from "~/lib/structured-data";
@@ -95,8 +96,8 @@ export const DELIVERY_PRICES: ReadonlyMap<string, number> = new Map([
 ]);
 
 /**
- * Every product. Throws if any part can't be read: Google would take a short list to mean that the
- * missing products are gone.
+ * Every product. Throws if any part can't be read, or if there are none: Google would take a short
+ * list to mean that the missing products are gone.
  */
 export async function loadProductList(
   storefrontClient: CachedStorefrontClient,
@@ -110,6 +111,7 @@ export async function loadProductList(
     const next = pageInfo.hasNextPage ? complete(pageInfo.endCursor, undefined) : null;
     return { items: nodes, next };
   });
+  if (products.length === 0) throw new Error("The Storefront API sent no products.");
   for (const { handle, variants } of products) {
     if (!variants.pageInfo.hasNextPage) continue;
     // One long product shouldn't keep every other one out of Google.
@@ -136,14 +138,15 @@ function description({ title, summary, benefits, specifications }: ListedProduct
   return (sentences.join(" ") || title).slice(0, MAX_DESCRIPTION);
 }
 
-/** An element's name without Google's `g:` prefix, and its text. */
-type Field = readonly [name: string, text: string | null | undefined];
+/** An element's name without Google's `g:` prefix, and its text or the elements inside it. */
+type Field = readonly [name: string, content: string | null | undefined | readonly Field[]];
 
 /** The rows for one product: one for each variant, or none without a photo, which Google needs. */
 function productItems(origin: string, product: ListedProduct): Field[][] {
   const photos = product.images.nodes.map(({ url }) => url);
   const productId = idNumber(product.id);
   const several = product.variants.nodes.length > 1;
+  const delivery = DELIVERY_PRICES.get(product.vendor);
 
   return product.variants.nodes.flatMap((variant): Field[][] => {
     const photo = variant.image?.url ?? photos[0];
@@ -174,12 +177,28 @@ function productItems(origin: string, product: ListedProduct): Field[][] {
         ["brand", product.brand?.value],
         ["gtin", gtin(variant.barcode)],
         ["item_group_id", several ? productId : null],
+        ["item_group_title", several ? product.title : null],
+        ...variantChoices(product, variant).map(({ name, value }): Field => [
+          "variant_option",
+          [
+            ["name", name],
+            ["value", value],
+          ],
+        ]),
         ["size", size],
         ["color", color],
         ...productTypes(product).map((type): Field => ["product_type", type]),
         ["excluded_destination", "Shopping_ads"],
         ["excluded_destination", "Display_ads"],
-        ["shipping", DELIVERY_PRICES.get(product.vendor)?.toFixed(2)],
+        [
+          "shipping",
+          delivery === undefined
+            ? null
+            : [
+                ["country", "GB"],
+                ["price", `${delivery.toFixed(2)} GBP`],
+              ],
+        ],
       ],
     ];
   });
@@ -190,12 +209,13 @@ function productItems(origin: string, product: ListedProduct): Field[][] {
 const NOT_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g;
 const xmlText = (text: string) => escapeXml(text.replace(NOT_XML, "").trim());
 
-function fieldXml([name, text]: Field): string {
-  if (!text?.trim()) return "";
-  if (name === "shipping") {
-    return `<g:shipping><g:country>GB</g:country><g:price>${xmlText(text)} GBP</g:price></g:shipping>`;
-  }
-  return `<g:${name}>${xmlText(text)}</g:${name}>`;
+/** An element, or nothing when it's empty. */
+function fieldXml([name, content]: Field): string {
+  const inside =
+    content && typeof content !== "string"
+      ? content.map(fieldXml).join("")
+      : xmlText(content ?? "");
+  return inside && `<g:${name}>${inside}</g:${name}>`;
 }
 
 /** The products as Google's product XML (RSS 2.0 with its `g:` names), with full URLs on `origin`. */

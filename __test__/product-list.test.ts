@@ -77,6 +77,8 @@ test("each variant has its own name, address, photo, stock, price and barcode", 
   );
   assert.deepEqual(small.get("title"), ["Dog Bed, Small"]);
   assert.deepEqual(small.get("item_group_id"), ["7"]);
+  assert.deepEqual(small.get("item_group_title"), ["Dog Bed"]);
+  assert.deepEqual(small.get("variant_option"), ["<g:name>Size</g:name><g:value>Small</g:value>"]);
   assert.equal(small.has("gtin"), false);
   assert.deepEqual(large.get("id"), ["shopify_GB_7_2"]);
   assert.deepEqual(large.get("link"), [`${ORIGIN}/products/dog-bed?Size=Large%3A+Labrador`]);
@@ -164,7 +166,7 @@ test("answers 503, never a short list, when any page of it fails", async () => {
   mock.method(console, "error", () => {});
   const failures: (Page | Response)[] = [
     {},
-    { products: [], errors: [{ message: "Throttled" }] },
+    { products: [product()], errors: [{ message: "Throttled" }] },
     new Response("Bad gateway", { status: 502 }),
   ];
   for (const failure of failures) {
@@ -173,6 +175,8 @@ test("answers 503, never a short list, when any page of it fails", async () => {
     );
     assert.equal((await response).status, 503);
   }
+  const { response } = loadList(() => ({ products: [] }));
+  assert.equal((await response).status, 503, "a shop with nothing for sale is a mistake");
 });
 
 test("a product with more variants than were read is still listed, and logged", async () => {
