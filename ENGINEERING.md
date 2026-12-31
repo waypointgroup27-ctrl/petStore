@@ -47,6 +47,7 @@ See the "Where content lives" table in `README.md`. Collections are driven by pr
 | `npm run format` | Format every file with Prettier (`prettier.config.js`). `npm run format:check` only checks |
 | `npm run lint` | ESLint (`eslint.config.js`): JavaScript, TypeScript, React hooks and jsx-a11y accessibility rules |
 | `npm run a11y` | Automated accessibility checks against a running app (start `npm run dev` first): the page checks, then the keyboard and announcement flows |
+| `npm run usage` | Checks against a running app that everything a shopper can use has a name to be counted under (docs/usage.md). `-- --list` prints them all |
 | `npm run flows` | Browser checks of the paths that cross several parts of the shop, against a running app: filter then Load more, the checkout hand-off, the account page and the Content-Security-Policy (§7) |
 | `npm run build` / `npm run preview` | Production build / build and serve it locally |
 
@@ -303,7 +304,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 - Units: `rem` for font sizes, spacing, component and target sizes; `em` for values that follow the text (icon beside text, letter-spacing);
   unitless line-height. `px` only for hairline borders, outlines, shadows, radius and image sizes. No px or bare viewport-unit font sizes.
 - Pages work with the browser default font size at 24px (390px wide) and 32px (768px and wider), and with the WCAG 1.4.12 text-spacing overrides.
-- **The detailed standard, with the reasons, code patterns and test recipes, is [docs/accessibility.md](docs/accessibility.md).**
+- **The detailed standard, with the reasons, code patterns and test recipes, is [docs/accessibility.md](docs/accessibility.md).** It is shared by every shop; this one's own parts are in [docs/accessibility-shop.md](docs/accessibility-shop.md).
 - Respect `prefers-reduced-motion`: animate with `motion-safe:` classes. The global fallback is in `app/app.css`.
 
 **Testing.** Automated checks are the floor, not proof.
@@ -389,6 +390,9 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
     Besides Shopify, scripts may send data to one URL: the newsletter's (`NEWSLETTER_ENDPOINT`).
   - Every response gets HSTS (on HTTPS), `nosniff`, a referrer policy and a permissions policy (`app/lib/security-headers.ts`).
 - **Cookies:** `HttpOnly; Secure; SameSite=Lax`, unless client JavaScript must read the cookie. If so, write the reason in a comment.
+- **Usage counting** (docs/usage.md) adds up how pages are used, without a cookie, an ID or an IP address, so the law lets it run without asking first.
+  That holds only while `/usage-statistics` says what is counted, its switch works and every footer links to it. It is off unless
+  `USAGE_ENDPOINT` and `USAGE_KEY` are set in the Hydrogen environment: set them only after the privacy policy mentions it.
 - **Personal data:**
   - No emails, names or addresses in logs, analytics, test fixtures or screenshots.
   - Newsletter sign-ups need explicit consent (UK GDPR and PECR). Never re-subscribe someone who unsubscribed.
@@ -529,6 +533,7 @@ Same checklist as `.github/pull_request_template.md`:
 - [ ] New logic has tests; every bug fix has a regression test (or the PR says why not)
 - [ ] I ran the app and used the change for real, on desktop and at 390px
 - [ ] UI: `npm run a11y` passes against `npm run dev`
+- [ ] UI: `npm run usage` passes, if the change adds, renames or removes a link, button, field or section
 - [ ] UI: keyboard pass done (reach everything, visible focus, Escape closes, focus returns)
 - [ ] UI: checked on the dark surfaces too (footer, text over photos), where text and focus rings turn light
 - [ ] UI: every target is 44×44px or larger (48×48 for icon buttons); no text under 12px; large default font, 320px and text-spacing checks pass (docs/accessibility.md §2.3, §2.4)

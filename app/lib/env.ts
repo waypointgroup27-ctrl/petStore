@@ -14,6 +14,11 @@ export type Env = {
    * Hydrogen environment variables; unset elsewhere. See docs/resilience-and-staging.md §2d.
    */
   APP_ENV?: string;
+  /** Usage counting (docs/usage.md): the collector's address, and this shop's key there. */
+  USAGE_ENDPOINT?: string;
+  USAGE_KEY?: string;
+  /** `on` to follow the journeys of shoppers who accept analytics cookies. */
+  USAGE_JOURNEYS?: string;
 };
 
 export const envContext = createContext<Env>();

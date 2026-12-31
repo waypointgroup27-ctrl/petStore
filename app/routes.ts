@@ -9,6 +9,7 @@ export default [
   route("search", "routes/search.tsx"),
   route("account", "routes/account.tsx"),
   route("pages/accessibility", "routes/accessibility.tsx"),
+  route("usage-statistics", "routes/usage-statistics.tsx"),
   route("pages/:handle", "routes/page.tsx"),
   route("policies/:handle", "routes/policy.tsx"),
   route("api/recently-viewed", "routes/api.recently-viewed.ts"),

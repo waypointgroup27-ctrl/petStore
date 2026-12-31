@@ -5,6 +5,7 @@ import { envContext, isStaging } from "~/lib/env";
 import { repeatedSlashRedirect } from "~/lib/public-url";
 import { withSecurityHeaders } from "~/lib/security-headers";
 import { markNotIndexable } from "~/lib/staging";
+import { relayUsage, USAGE_PATH, withServerTiming } from "~/lib/usage/relay.server";
 
 /**
  * Export a fetch handler in module format for Oxygen / mini-oxygen.
@@ -26,14 +27,20 @@ async function respond(
   env: Env,
   executionContext: ExecutionContext,
 ): Promise<Response> {
+  const startedAt = Date.now();
   try {
     const method = request.method;
     if ((method === "GET" || method === "HEAD") && request.body) {
       return new Response(`${method} requests cannot have a body`, { status: 400 });
     }
 
-    const location = repeatedSlashRedirect(new URL(request.url));
+    const url = new URL(request.url);
+    const location = repeatedSlashRedirect(url);
     if (location) return new Response(null, { status: 301, headers: { location } });
+
+    if (url.pathname === USAGE_PATH) {
+      return await relayUsage(request, env, (work) => executionContext.waitUntil(work));
+    }
 
     const routerContext = new RouterContextProvider();
     routerContext.cache = await caches.open("hydrogen-v1");
@@ -43,7 +50,8 @@ async function respond(
 
     const handleRequest = createRequestHandler(serverBuild, process.env.NODE_ENV);
     const response = await handleRequest(request, routerContext as never);
-    return isStaging(env) ? markNotIndexable(response) : response;
+    const timed = withServerTiming(response, startedAt);
+    return isStaging(env) ? markNotIndexable(timed) : timed;
   } catch (error) {
     console.error(error);
     return new Response("An unexpected error occurred", { status: 500 });

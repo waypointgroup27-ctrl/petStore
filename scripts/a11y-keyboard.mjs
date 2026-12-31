@@ -2259,6 +2259,48 @@ async function reducedMotion() {
   await page.close();
 }
 
+/** The switch on /usage-statistics, a page that is there only where counting is set up (docs/usage.md). */
+async function usageSwitch() {
+  startScreen("Usage statistics switch (390px)");
+  if (!(await fetch(`${BASE}/usage-statistics`)).ok) {
+    console.log("  Skipped: counting isn't set up here (docs/usage.md)");
+    return;
+  }
+  // Chrome gives a name in capitals where the style does.
+  const isNamed = (f, name) => f.name.toLowerCase() === name;
+  const page = await open("/usage-statistics", 390);
+  const reached = await tabTo(page, (f) => isNamed(f, "turn off usage statistics"), 40);
+  record(
+    "Tab",
+    "Reaches the switch",
+    reached ? describe(reached) : "not reached",
+    Boolean(reached),
+  );
+  for (const [key, state, next] of [
+    ["Enter", "off", "turn on usage statistics"],
+    ["Space", "on", "turn off usage statistics"],
+  ]) {
+    const since = await now(page);
+    await press(page, key);
+    const focus = await focusNow(page);
+    record(
+      key,
+      `Turns counting ${state}, and focus stays on the switch`,
+      describe(focus),
+      isNamed(focus, next),
+    );
+    await sleep(ANNOUNCE_WAIT_MS);
+    const said = (await announcements(page, since)).map((a) => a.text);
+    record(
+      "(announce)",
+      `Says that counting is ${state}`,
+      said.join(" | ") || "nothing",
+      said.some((text) => text.includes(`are ${state} in this browser`)),
+    );
+  }
+  await page.close();
+}
+
 // ── Run ──────────────────────────────────────────────────────────────────────
 
 console.log(`Keyboard and announcement flows against ${BASE}`);
@@ -2283,6 +2325,7 @@ await pageChanges();
 await desktopMenu();
 await newsletter();
 await quickAddPhonesOnly();
+await usageSwitch();
 await sortWithArrowKeys();
 await arrowGroups(productPath);
 await narrowDialogs();

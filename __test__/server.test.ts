@@ -37,6 +37,19 @@ test("an address with repeated slashes goes to the clean one on this site, with 
   assert.equal(response.headers.get("location"), "/evil.example/x?variant=1");
 });
 
+test("the usage address answers only when counting is set up", async () => {
+  const ask = (env: Partial<Env>) =>
+    server.fetch(
+      new Request("https://shop.example/api/usage", { method: "POST", body: "{}" }),
+      env as Env,
+      { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext,
+    );
+  assert.equal((await ask({})).status, 404);
+  // Set up, it still answers only this shop's own pages.
+  const on = { USAGE_ENDPOINT: "https://counts.example", USAGE_KEY: "key" };
+  assert.equal((await ask(on)).status, 403);
+});
+
 test("every response carries the security headers, and HSTS only over https", async () => {
   const secure = await get("https://shop.example//x");
   assert.equal(secure.headers.get("x-content-type-options"), "nosniff");

@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "node scripts/check.mjs",
+    "usage": "node scripts/usage-check.mjs",
     "a11y": "node scripts/a11y-check.mjs && node scripts/a11y-keyboard.mjs",
     "flows": "node scripts/shop-flows.mjs"
   },
@@ -27,7 +28,8 @@
     "isbot": "^5.1.36",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-router": "7.18.5"
+    "react-router": "7.18.5",
+    "web-vitals": "6.2.3"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

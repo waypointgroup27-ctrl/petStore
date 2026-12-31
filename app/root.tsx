@@ -41,6 +41,8 @@ import { createEphemeralSessionManager } from "~/lib/session";
 import { analyticsConsent, resolveShopIdentity, shouldUseMockShop } from "~/lib/shop";
 import { refuseCheckoutOnStaging } from "~/lib/staging";
 import { createRequestStorefrontClient, storefrontClientContext } from "~/lib/storefront";
+import { usageMode } from "~/lib/usage/relay.server";
+import { whenIdle } from "~/lib/when-idle";
 
 import type { Route } from "./+types/root";
 
@@ -125,6 +127,8 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     policies: layout.policies,
     locale: storefrontClient.locale,
     staging: isStaging(env),
+    // Whether this deployment counts how its pages are used (docs/usage.md).
+    usage: usageMode(env),
     // The shop's own checkout address (lib/checkout-url.ts). Not with the mock.shop demo: that
     // address doesn't know its carts.
     checkoutHost: shouldUseMockShop(env) ? null : checkoutHost(env.PUBLIC_CHECKOUT_DOMAIN),
@@ -152,7 +156,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const rootData = useRouteLoaderData<typeof loader>("root");
 
   return (
-    <html lang="en-GB">
+    <html lang="en-GB" data-usage={rootData?.usage}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -193,10 +197,22 @@ const SearchDrawer = lazyPart(() =>
   import("~/components/SearchDrawer").then((module) => module.SearchDrawer),
 );
 
+let countingStarted = false;
+/** Counts how pages are used (docs/usage.md). A deployment that isn't set up for it fetches nothing. */
+function startCountingUse(): void {
+  if (countingStarted || !document.documentElement.dataset.usage) return;
+  countingStarted = true;
+  Promise.all([import("~/lib/usage/tracker"), import("~/lib/usage-names")])
+    .then(([{ startUsageIfOn }, { USAGE_NAMES }]) => startUsageIfOn(USAGE_NAMES))
+    // The page works the same without it.
+    .catch(() => {});
+}
+
 export default function App({ loaderData }: Route.ComponentProps) {
   useArrowGroups();
   usePageFocus();
   useEffect(() => listenForLightDismiss(document), []);
+  useEffect(() => whenIdle(startCountingUse), []);
 
   return (
     <CartProvider initialData={loaderData.cartData}>
@@ -213,6 +229,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
           shopInfo={loaderData.shopInfo}
           menus={loaderData.menus}
           policies={loaderData.policies}
+          countsUsage={loaderData.usage !== undefined}
         />
         <CartDrawer />
         <WhenIdle>
