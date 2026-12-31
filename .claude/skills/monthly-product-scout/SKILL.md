@@ -68,7 +68,9 @@ Rules of the shop:
   (the sheet also spells it "Pawdaw"), Vitrax and Bow Wow London. Search with the supplier's name in the query (for
   example "Ralph & Co dog bed") and drop every candidate whose vendor isn't on this list. Before suggesting a new
   supplier, ask the owner to add it to the sheet. If the owner shares a newer sheet, read the list from that instead.
-- TeemDrop remains the source for gadgets, as §1 says.
+- **TeemDrop is off** (31 December 2026): the owner had all its products removed from the shop. Don't suggest any unless the
+  owner asks for TeemDrop again. This overrides the TeemDrop parts of §1, §2 and §3.
+- CAT JOY is off too: the owner refused it over delivery of up to 30 days.
 
 ## 2. Where to look
 
