@@ -54,7 +54,7 @@ export function ProductCarousel({
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:mb-9">
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 md:mb-9 md:items-end">
         <h2 id={heading.id} className={heading.className}>
           {heading.text}
         </h2>
