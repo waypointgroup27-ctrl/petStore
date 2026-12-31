@@ -135,6 +135,8 @@ test("asks for the page, sort, filters and cursor in the URL", async () => {
         filters: [{ available: true }],
         withPriceRange: true,
         filtersButPrice: [{ available: true }],
+        saleFilters: [{ available: true }],
+        saleLimit: 250,
       },
       {
         handle: "dogs",
@@ -145,6 +147,8 @@ test("asks for the page, sort, filters and cursor in the URL", async () => {
         filters: undefined,
         withPriceRange: true,
         filtersButPrice: undefined,
+        saleFilters: undefined,
+        saleLimit: 250,
       },
     ],
   );
@@ -223,4 +227,53 @@ test("a missing collection is a 404 and a failed query a 503", async (t) => {
       (thrown) => thrown instanceof Response && thrown.status === status,
     );
   }
+});
+
+test("On sale keeps only the products with a crossed-out price, all on one page", async () => {
+  const card = (handle: string, was: string): Collection["products"]["nodes"][number] => ({
+    handle,
+    title: handle,
+    productType: "",
+    descriptor: null,
+    availableForSale: true,
+    featuredImage: null,
+    images: { nodes: [] },
+    priceRange: {
+      minVariantPrice: { amount: "10.0", currencyCode: "GBP" },
+      maxVariantPrice: { amount: "10.0", currencyCode: "GBP" },
+    },
+    compareAtPriceRange: { minVariantPrice: { amount: was, currencyCode: "GBP" } },
+    variants: { nodes: [] },
+  });
+  const { client, calls } = fakeClient(
+    answer({
+      products: {
+        filters: [],
+        nodes: [card("bed", "15.0"), card("lead", "0.0")],
+        pageInfo: { hasNextPage: true, endCursor: "next" },
+      },
+      saleFacts: { nodes: [] },
+    }),
+  );
+
+  const page = await load(
+    client,
+    "?filter.p.m.custom.on_sale=true&filter.p.m.custom.type=Beds&after=abc",
+  );
+
+  assert.deepEqual(
+    page.products.map(({ handle }) => handle),
+    ["bed"],
+  );
+  assert.equal(page.pageInfo.hasNextPage, false);
+  assert.equal("saleFacts" in page.collection, false);
+  assert.equal("products" in page.collection, false);
+  const { variables } = calls[0] ?? assert.fail("no request");
+  // Shopify has no such field, so asking it for one would find nothing.
+  assert.deepEqual(variables.filters, [
+    { productMetafield: { namespace: "custom", key: "type", value: "Beds" } },
+  ]);
+  assert.equal(variables.saleFilters, undefined);
+  assert.equal(variables.first, 250);
+  assert.equal(variables.after, undefined);
 });

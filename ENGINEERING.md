@@ -548,8 +548,7 @@ and delete its line here in that PR.
     hidden labels;
   - each cart line's quantity field (`CartDrawer.tsx`): `aria-label` only;
   - the colour swatch checkboxes (`CollectionBrowse.tsx`): the colour is shown, but its name only in a hover `title`.
-    All products, Dogs, Cats and search had no colour filter on 29 December 2026, so the accessibility statement
-    leaves it out.
+    The Colour filter is a list of names, not swatches (30 December 2026), so the accessibility statement leaves it out.
 - **§6, accessibility audit of 23 December 2026.** Shoppers are told about most of these in `routes/accessibility.tsx`:
   update its "What still isn't right" list when you fix one.
   - **Alt text:** on 14 of the 34 live products linked from `/collections/all` (28 December 2026), gallery photos have no alt text in admin
