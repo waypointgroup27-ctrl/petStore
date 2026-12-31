@@ -70,9 +70,9 @@ The query in step 1 already reads `publishedOnPublication` for it. If an ACTIVE 
 products and ask the owner before publishing them with `publishablePublish`, because publishing puts them in
 front of customers. A product may be held back on purpose, for example while its delivery times are being checked.
 
-If the supplier is new, check whether it makes what it sells (its own site says so, under the same name). If it does,
-add it to `BRANDS_BY_VENDOR` in `app/lib/seo.ts`, so search results can name the brand. If you can't tell, leave it
-out: a missing brand does no harm, but a wrong one is a false claim.
+If the supplier is new, check what delivery of one of its products costs at checkout, and add it to `DELIVERY_PRICES` in
+`app/lib/product-list.ts` (a code change, so its own PR). Until then Google shows the delivery price set in Merchant
+Center.
 
 ## 5. Fill in the filter fields
 
@@ -85,7 +85,9 @@ filter. "On sale" needs nothing: the site works it out from the prices.
    fits, ask the owner before adding a choice.
 2. Take each value from the product itself: its options, its description, and its photos for the colour.
    - Size: only sizes sold as XS to XL. Leave it empty for centimetres, numbers or one size.
-   - Brand: only the maker, as for `BRANDS_BY_VENDOR` above. Leave it empty if you can't tell.
+   - Brand: only the maker, when you've checked that it makes what it sells (its own site says so, under the same
+     name). Search results and Google's product list name it too. Leave it empty if you can't tell: a missing brand
+     does no harm, but a wrong one is a false claim.
 3. Save them with `metafieldsSet` (25 per call), and check `userErrors`.
 
 ## 6. Write alt text for the product photos

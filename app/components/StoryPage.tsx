@@ -52,16 +52,8 @@ function StorySections({ story, pool }: { story: Story; pool: PetTileImage[] }) 
     const oat = index % 2 === 1;
     const photos = pool.slice(next, next + (oat ? 1 : 2));
     next += photos.length;
-    const number = String(index + 1).padStart(2, "0");
     const words = (
       <div className="flex min-w-0 flex-col items-start gap-4 md:gap-5">
-        <span
-          aria-hidden="true"
-          // Terracotta is under 4.5:1 on oat, so the oat sections number in dark brown.
-          className={`${oat ? "text-on-surface" : "text-primary"} text-[0.8125rem] font-semibold`}
-        >
-          {number}
-        </span>
         <h2 id={section.id} className={SECTION_HEADING}>
           {section.heading}
         </h2>

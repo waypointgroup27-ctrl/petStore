@@ -99,7 +99,7 @@ function filterName(filter: ProductFilter): string | null {
 }
 
 /** A list field holds JSON (`["Small","Medium"]`), a single one the text itself. */
-function factValues(value: string | undefined): string[] {
+export function factValues(value: string | undefined): string[] {
   if (!value) return [];
   if (!value.startsWith("[")) return [value];
   try {

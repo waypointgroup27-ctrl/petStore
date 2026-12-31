@@ -107,8 +107,8 @@ adds no value today: the repo has no data of its own to put in it.
 | Search term, variant, filters | The URL | |
 | Everything else | Nothing | |
 
-There's no service worker, web app manifest or `online`/`offline` listener anywhere in `app/` or `public/`
-(searched).
+There's no service worker in `app/` or `public/` (searched), so nothing works offline. The web app manifest
+(`public/site.webmanifest`, since 31 December 2026) only sets how the shop looks and opens from a phone's home screen.
 
 #### Per-action table
 

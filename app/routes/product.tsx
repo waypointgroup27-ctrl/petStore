@@ -1,11 +1,4 @@
-import {
-  AnalyticsEvent,
-  buildProductSelectionSearchParams,
-  canAddToCart,
-  getSelectedProductOptions,
-  gql,
-  type SelectedOption,
-} from "@shopify/hydrogen";
+import { AnalyticsEvent, canAddToCart, getSelectedProductOptions, gql } from "@shopify/hydrogen";
 import { ShopPayButton } from "@shopify/hydrogen/react";
 import {
   Fragment,
@@ -44,15 +37,17 @@ import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
 import { deliveryAndReturns } from "~/lib/policy";
 import { ProductProvider, useProductForm } from "~/lib/product";
-import { productDescriptor, readableLabel, readProductCards } from "~/lib/product-card-data";
+import { productDescriptor, readProductCards } from "~/lib/product-card-data";
 import { clampQuantity, MAX_QUANTITY, MIN_QUANTITY, quantityFromText } from "~/lib/quantity";
 import { RECENTLY_VIEWED_ENDPOINT } from "~/lib/recently-viewed";
-import { absoluteUrl, pageMeta, productBrand } from "~/lib/seo";
+import { pageMeta } from "~/lib/seo";
 import { useIsStaging } from "~/lib/staging";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { productJsonLd, SEARCH_FACTS_FRAGMENT } from "~/lib/structured-data";
 import { summariseHtml } from "~/lib/summary";
+import { variantUrl } from "~/lib/variant-url";
 import type { loader as rootLoader } from "~/root";
 
 import type { Route } from "./+types/product";
@@ -196,12 +191,16 @@ const PRODUCT_QUERY = gql(
           ...ProductVariantFields
         }
       }
+      # Apart from the product above, because only the loader reads it
+      searchFacts: product(handle: $handle) {
+        ...SearchFacts
+      }
       recommendations: productRecommendations(productHandle: $handle) {
         ...ProductCard
       }
     }
   `,
-  [PRODUCT_VARIANT_FRAGMENT, PRODUCT_CARD_FRAGMENT],
+  [PRODUCT_VARIANT_FRAGMENT, PRODUCT_CARD_FRAGMENT, SEARCH_FACTS_FRAGMENT],
 );
 
 // Each gallery slide is a square box (`aspect-square`), so the CDN crops to that shape.
@@ -270,18 +269,25 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
     ...data.product,
     descriptionHtml: tidyMerchantHtml(data.product.descriptionHtml),
   };
+  const summary = product.summary?.value?.trim() || summariseHtml(product.descriptionHtml, 30);
 
   return {
     product,
+    jsonLd:
+      data.searchFacts &&
+      productJsonLd(
+        new URL(request.url).origin,
+        { ...data.searchFacts, images: product.images },
+        summary,
+      ),
     description: metaDescription({
       seo: product.seo?.description,
       text: product.summary?.value,
       // Not `description`: Shopify's plain text runs a heading into the words after it.
       html: product.descriptionHtml,
     }),
-    origin: new URL(request.url).origin,
     details: {
-      summary: product.summary?.value?.trim() || summariseHtml(product.descriptionHtml, 30),
+      summary,
       benefits: parseList(product.benefits?.value),
       specifications: parseSpecifications(product.specifications?.value),
       faqs: (product.faqs?.references?.nodes ?? []).flatMap((node) =>
@@ -313,21 +319,6 @@ type SwatchValue = {
   color?: string | null;
   imageUrl?: string | null;
 };
-
-function variantUrl(
-  product: { handle: string; options: Array<{ name: string }> },
-  selectedOptions: SelectedOption[],
-  handle = product.handle,
-  base: URLSearchParams = new URLSearchParams(),
-) {
-  const params = buildProductSelectionSearchParams({
-    selectedOptions,
-    optionNames: product.options.map((option) => option.name),
-    base,
-  });
-  const query = params.toString();
-  return `/products/${handle}${query ? `?${query}` : ""}`;
-}
 
 function buildSwatchLookup(product: ProductData) {
   const lookup = new Map<string, SwatchValue>();
@@ -546,7 +537,7 @@ function PriceBlock({
   const percent = salePercent(price, compareAt);
 
   return (
-    <div className="mt-3 text-lg" data-product-price>
+    <div className="mt-2 text-lg md:mt-3" data-product-price>
       <div className="inline-flex flex-wrap items-baseline gap-2">
         {compareAt && percent ? (
           <>
@@ -578,7 +569,7 @@ function InventoryHint({ selectedVariant }: { selectedVariant: ProductVariant | 
   if (!selectedVariant) return null;
   if (!selectedVariant.availableForSale) {
     return (
-      <div className="mt-3">
+      <div className="mt-2 md:mt-3">
         <div className="flex items-center gap-2 text-sm" data-product-inventory>
           <span
             className="bg-critical inline-block h-2 w-2 shrink-0 rounded-full"
@@ -594,7 +585,7 @@ function InventoryHint({ selectedVariant }: { selectedVariant: ProductVariant | 
   if (quantity == null || quantity > 5) return null;
 
   return (
-    <div className="mt-3">
+    <div className="mt-2 md:mt-3">
       <div className="flex items-center gap-2 text-sm" data-product-inventory>
         <span
           className="bg-warning inline-block h-2 w-2 shrink-0 rounded-full"
@@ -1012,17 +1003,23 @@ function AddToCart({
 }
 
 function DetailRow({
+  name,
   title,
   defaultOpen = false,
   children,
 }: {
+  /** What opening it is counted under (docs/usage.md). */
+  name: string;
   title: string;
   defaultOpen?: boolean;
   children: ReactNode;
 }) {
   return (
     <details className="pw-disclosure border-border border-t" open={defaultOpen}>
-      <summary className="text-on-surface flex min-h-14 cursor-pointer items-center justify-between gap-4 text-base font-medium">
+      <summary
+        className="text-on-surface flex min-h-14 cursor-pointer items-center justify-between gap-4 text-base font-medium"
+        data-track={name}
+      >
         <span>{title}</span>
         <PlusIcon className="pw-disclosure-icon size-3" />
       </summary>
@@ -1158,6 +1155,7 @@ function ProductDetailsAccordion({
       {rows.map((row, index) => (
         <DetailRow
           key={row.key}
+          name={row.key}
           title={row.title}
           defaultOpen={index === 0 && row.key !== "delivery"}
         >
@@ -1183,12 +1181,12 @@ function ProductInfo({
 
   return (
     <div className="flex flex-col gap-6 md:sticky md:top-24 md:self-start">
-      <div className="pt-2 md:pt-4">
+      <div className="md:pt-4">
         <h1 className="font-heading text-on-surface text-[clamp(2rem,0.765rem_+_2.55vw,2.75rem)] leading-[1.04] font-semibold tracking-[-0.025em]">
           {product.title}
         </h1>
         {descriptor ? (
-          <p className="text-on-surface-secondary mt-1.5 text-[0.9375rem]">{descriptor}</p>
+          <p className="text-on-surface-secondary mt-2 text-[0.9375rem] md:mt-1.5">{descriptor}</p>
         ) : null}
         <PriceBlock product={product} selectedVariant={selectedVariant} />
         <InventoryHint selectedVariant={selectedVariant} />
@@ -1268,6 +1266,7 @@ function StickyAddToCart({ product }: { product: ProductData }) {
         <button
           type="button"
           className="rounded-button button-primary h-11 shrink-0 cursor-pointer px-5 text-sm disabled:opacity-50"
+          data-track="product.sticky-add"
           disabled={!addable}
           onClick={() => document.getElementById("product-add-to-cart")?.click()}
         >
@@ -1288,44 +1287,17 @@ function ProductPageContent({
   const { selectedVariant } = useProductForm();
 
   return (
-    <section className="max-w-page px-margin mx-auto w-full pb-4 md:pt-8">
+    <section className="max-w-page px-margin mx-auto w-full md:pt-8 md:pb-4">
       {/* The gallery takes two thirds of the row on tablets, and half from 64rem (three
           quarters of that), so on desktop the photo doesn't dwarf the details beside it. Not
           the core's `.product-grid`, whose fixed 2fr 1fr would override these columns. */}
-      <div className="mb-16 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:gap-12 lg:grid-cols-2 lg:gap-16">
+      <div className="mb-10 grid grid-cols-1 gap-6 md:mb-16 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:gap-12 lg:grid-cols-2 lg:gap-16">
         <ProductGallery product={product} selectedVariant={selectedVariant} />
         <ProductInfo product={product} selectedVariant={selectedVariant} details={details} />
       </div>
       <StickyAddToCart product={product} />
     </section>
   );
-}
-
-function ProductJsonLd({ product, origin }: { product: ProductData; origin: string }) {
-  const variant = product.selectedOrFirstAvailableVariant;
-  const url = absoluteUrl(origin, `/products/${product.handle}`);
-  const brand = productBrand(product.vendor);
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.title,
-    description: product.description || undefined,
-    brand: brand ? { "@type": "Brand", name: brand } : undefined,
-    image: product.images.nodes.map((image) => image.url),
-    sku: variant?.sku || undefined,
-    category: readableLabel(product.productType) ?? undefined,
-    url,
-    offers: {
-      "@type": "Offer",
-      url,
-      priceCurrency: product.priceRange.minVariantPrice.currencyCode,
-      price: (variant?.price ?? product.priceRange.minVariantPrice).amount,
-      availability: variant?.availableForSale
-        ? "https://schema.org/InStock"
-        : "https://schema.org/OutOfStock",
-    },
-  };
-  return <JsonLd data={jsonLd} />;
 }
 
 const RECENTLY_VIEWED_KEY = "pawven:recently-viewed";
@@ -1381,7 +1353,7 @@ function RecentlyViewed({ currentHandle }: { currentHandle: string }) {
 
   return (
     <section
-      className="max-w-page px-margin mx-auto w-full pb-20"
+      className="max-w-page px-margin mx-auto w-full pb-10 md:pb-20"
       aria-labelledby="recently-viewed-heading"
     >
       <h2
@@ -1406,10 +1378,10 @@ function RelatedProducts({ products }: { products: RelatedProduct[] }) {
 
   return (
     <section
-      className="max-w-page px-margin mx-auto w-full pt-4 pb-16"
+      className="max-w-page px-margin mx-auto w-full pb-10 md:pt-4 md:pb-16"
       aria-labelledby="related-products-heading"
     >
-      <div className="border-border border-t pt-14">
+      <div className="border-border md:border-t md:pt-14">
         <ProductCarousel
           heading={{
             id: "related-products-heading",
@@ -1426,7 +1398,7 @@ function RelatedProducts({ products }: { products: RelatedProduct[] }) {
 }
 
 export default function ProductRoute({ loaderData }: Route.ComponentProps) {
-  const { product, relatedProducts, details, origin } = loaderData;
+  const { product, relatedProducts, details, jsonLd } = loaderData;
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -1448,7 +1420,7 @@ export default function ProductRoute({ loaderData }: Route.ComponentProps) {
       }}
     >
       <ProductViewedTracker product={product} />
-      <ProductJsonLd product={product} origin={origin} />
+      {jsonLd ? <JsonLd data={jsonLd} /> : null}
       <main className="flex-1" id="main-content" tabIndex={-1}>
         <ProductPageContent product={product} details={details} />
         {/* Keyed, so the next product's row starts at its first card. */}

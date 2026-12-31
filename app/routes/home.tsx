@@ -1,6 +1,7 @@
 import { gql } from "@shopify/hydrogen";
-import { Link } from "react-router";
+import { Link, useRouteLoaderData } from "react-router";
 
+import { JsonLd } from "~/components/JsonLd";
 import { PetTiles, type PetPanel } from "~/components/PetTiles";
 import { ProductCarousel } from "~/components/ProductCarousel";
 import { PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
@@ -8,10 +9,11 @@ import { TrustBar } from "~/components/TrustBar";
 import { imageAtWidth, imageSrcSet } from "~/lib/image";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { CAT_PHOTO, DOG_PHOTO } from "~/lib/placeholder-photos";
-import { pageMeta } from "~/lib/seo";
+import { pageMeta, shopJsonLd } from "~/lib/seo";
 import { storefrontClientContext } from "~/lib/storefront";
 import { CATALOGUE_CACHE } from "~/lib/storefront-cache";
 import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import type { loader as rootLoader } from "~/root";
 
 import type { Route } from "./+types/home";
 
@@ -133,8 +135,8 @@ export function meta({ data, error, matches }: Route.MetaArgs) {
     rootMatch: matches[0],
     path: "/",
     title: shopName,
-    seoTitle: `${shopName} | A better everyday for pets`,
-    description: `${shopName}: thoughtfully selected essentials for dogs, cats and the homes they share. Walking, play, grooming, feeding, beds and more.`,
+    seoTitle: `${shopName} | Dog and cat beds, collars, toys and more`,
+    description: `Dog collars, leads, harnesses and coats, cat toys, and beds, grooming and feeding for both. Shop at ${shopName}, a UK pet shop.`,
     image: heroPhoto(data.hero),
   });
 }
@@ -494,8 +496,10 @@ function ProductRail({ section }: { section: ProductSection }) {
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
+  const root = useRouteLoaderData<typeof rootLoader>("root");
   return (
     <main className="flex-1" id="main-content" tabIndex={-1}>
+      {root ? <JsonLd data={shopJsonLd(root.origin, root.shopInfo.name)} /> : null}
       <FullBleedHero hero={loaderData.hero} />
       <TrustBar />
       <div className="pt-12 md:pt-20">

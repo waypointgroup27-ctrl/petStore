@@ -1,0 +1,18 @@
+{
+  "about": "Copied from WaypointGroup/shared by sync.mjs. Change them there, not here.",
+  "files": {
+    "docs/accessibility.md": "fd68b2e843dbd6c67b3840fa6c9d4a45031de82ebcbf432a88fd2fb0d3f36e05",
+    "docs/usage.md": "5c76cf048ab0ce4f863c3e861743b3cba195d24bae982b229c97dc6108cd50e9",
+    "docs/accessibility-shop.md": "b28357a956b8b322a9940dddbedba7bf2e1121b13e589ad9d8bea887978675c5",
+    "scripts/usage-check.mjs": "54e5122e00ad555ffb9351aacdeb1093d8caa65d21decd2dff2bf299ebfb1007",
+    "__test__/shared-files.test.ts": "6e5a559264e802f4123f8aca6d653ba66e0e17c0bd5d8e356feef50bb4d58fff",
+    "__test__/usage-relay.test.ts": "884685e0bb48eb26072530fc0289f98a30e35cf746cdc91715671d22cb2de577",
+    "app/lib/usage/choice.ts": "1b5d1a43bc4463684bc7da241c856e4ad3d23cef09cb192a7d53968673310c61",
+    "app/lib/usage/contract.ts": "6e7f1fcfe9cabb05d2b38f856ef70901342200562aa7bbf914d75e717bbe33c8",
+    "app/lib/usage/journey.ts": "1ae2be0fc55e8b3a157aa878b2ffc19e42cbab9d2197555b584c631b9dd83ee9",
+    "app/lib/usage/names.ts": "4c16fd785627c39106e1d7064bf58f2d035879e4d4d98b862640273e5713e823",
+    "app/lib/usage/notice.ts": "7d65938d0a93f31b1db963cab7fa1b26d12117556a770e6b492a6fab29a2b89b",
+    "app/lib/usage/relay.server.ts": "786c70c76e40bd262df544e486c2a2adca8cdc30ff404d7ac898a6ec52d236f5",
+    "app/lib/usage/tracker.ts": "6a13fc4812e87056893774e7ca0824e386a55b7834ff9165499af33d17014bb8"
+  }
+}

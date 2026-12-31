@@ -597,6 +597,13 @@ if (!productPath)
   );
 
 const product = (entries) => (productPath ? entries : []);
+// There only where usage counting is set up (docs/usage.md).
+const usagePages = (await fetch(`${BASE}/usage-statistics`)).ok
+  ? [
+      ["Usage statistics", "/usage-statistics", 1440],
+      ["Usage statistics (mobile)", "/usage-statistics", 390],
+    ]
+  : [];
 const pages = [
   ["Home", "/", 1440],
   ["Home (mobile)", "/", 390],
@@ -622,6 +629,7 @@ const pages = [
   ["Privacy policy", "/policies/privacy-policy", 1440],
   ["Accessibility statement", "/pages/accessibility", 1440],
   ["Accessibility statement (mobile)", "/pages/accessibility", 390],
+  ...usagePages,
 ];
 
 for (const [label, path, width] of pages) {

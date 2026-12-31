@@ -41,7 +41,8 @@ npm run flows        # filter, Load more and checkout hand-off in a browser (nee
 | About page, policies | Online Store › Pages (`/pages/:handle`) and Settings › Policies (`/policies/:handle`). The About page (handle `about`) is laid out with photos: its first paragraph is the intro and each heading starts a section. Its photos come from the homepage entry (statement and "shop by need" tile photos), and it ends with the same dog and cat tiles, using the panels' own photos |
 | Search result titles and descriptions | "Search engine listing" on the product, collection or page. Left blank, the title is its name and the description is the start of its own text. Built in `app/lib/meta-description.ts` and `app/lib/seo.ts`, with the picture shown when a link is shared: the page's own first photo. Dogs and Cats share no picture until each has an image in admin, because their first product can be for the other pet |
 | Sitemap (`/sitemap.xml`) | Every published product, page and policy, and each collection with a product in it, listed by itself. A product or page hidden from search engines in admin is left out |
-| Product brand in search results | In code: `BRANDS_BY_VENDOR` in `app/lib/seo.ts` lists the vendors that are real brands. Add a new supplier there once you've checked that it makes what it sells; until then its products name no brand |
+| Google's product list (`/google-products.xml`) | Every product and each of its variants, for Google Merchant Center to read once a day. The description is the product's summary, benefits and specs (the `pawven` metafields); without them it's only the name. Barcodes are sent when their check digit is right. Built in `app/lib/product-list.ts`, which also has each supplier's delivery price (`DELIVERY_PRICES`): add a new supplier there, and update it when one changes its price |
+| Product brand, type and colour in search results and Google's list | The product's **Brand**, **Type** and **Colour** metafields (`custom` namespace), which are the shop's filters too. Fill in Brand only once you've checked who makes the product; until then it names no brand |
 
 The storefront caches what it reads from Shopify, so an admin edit takes a moment to show: seconds for products, collections and the homepage, about a minute for pages, and up to an hour for menus, policies and shop settings ([ENGINEERING.md](ENGINEERING.md) §9).
 
@@ -54,6 +55,7 @@ The site has one design, set in code rather than in admin:
 - **Colours:** the clay palette, in the "Skye & Yogi brand layer" in `app/app.css` (body text 7:1+, secondary text 4.5:1+, control borders and focus rings 3:1+). Radius is 2px.
 - **Type:** DM Sans for headings and Figtree for body text, self-hosted through `@fontsource-variable` (imported at the top of `app/app.css`).
 - **Logo:** `app/components/Logo.tsx` shows the brand SVG files in `public/brand`, unchanged copies of `brand/skye-and-yogi/skye-and-yogi-logo-colour.svg` and `-white.svg` in the WaypointGroup repo: colour on cream, white in the footer.
+- **Icon:** the gold ampersand on brown, for browser tabs, Google's results and a phone's home screen. The files are in `public` (`favicon.ico`, `apple-touch-icon.png`, `site.webmanifest`) and `public/icons`, linked from every page by `app/lib/site-icons.ts`; the manifest names the large ones. Browsers keep these files for a year: that file says how to change one. Shopify's checkout keeps its own icon: changing that needs the Shopify Plus plan.
 - **Homepage hero:** Full-bleed. One photo fills the first screen, with the headline, intro and two buttons over a dark wash at the bottom: the first panel's label ("Shop dogs") as the primary button and the second's ("Shop cats") as the secondary, outlined one. The photo is *Hero: image* from the homepage metaobject, else the first panel's photo. With no photo at all, the homepage shows the headline on a tinted panel.
 
 The *PAWVEN design settings* metaobject in admin is no longer read and can be deleted.
@@ -75,6 +77,7 @@ Target: WCAG 2.2 AA. Every focusable element gets a visible 2px ring (charcoal o
 | `/account` | Sign in, order history, log out. Shopify runs the sign-in itself (`app/lib/customer-account.ts`) |
 | `/pages/:handle`, `/policies/:handle` | Pages and policies from admin. `/pages/accessibility` is in code |
 | `/sitemap.xml`, `/robots.txt` | For search engines |
+| `/google-products.xml` | For Google Merchant Center |
 | `/api/*` | What the pages call: recently viewed, quick add. The cart and search suggestions use Hydrogen's own handlers |
 
 An address with no page is checked against the URL redirects in admin, then gets the 404 page.
