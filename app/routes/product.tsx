@@ -546,7 +546,7 @@ function PriceBlock({
   const percent = salePercent(price, compareAt);
 
   return (
-    <div className="mt-3 text-lg" data-product-price>
+    <div className="mt-2 text-lg md:mt-3" data-product-price>
       <div className="inline-flex flex-wrap items-baseline gap-2">
         {compareAt && percent ? (
           <>
@@ -578,7 +578,7 @@ function InventoryHint({ selectedVariant }: { selectedVariant: ProductVariant | 
   if (!selectedVariant) return null;
   if (!selectedVariant.availableForSale) {
     return (
-      <div className="mt-3">
+      <div className="mt-2 md:mt-3">
         <div className="flex items-center gap-2 text-sm" data-product-inventory>
           <span
             className="bg-critical inline-block h-2 w-2 shrink-0 rounded-full"
@@ -594,7 +594,7 @@ function InventoryHint({ selectedVariant }: { selectedVariant: ProductVariant | 
   if (quantity == null || quantity > 5) return null;
 
   return (
-    <div className="mt-3">
+    <div className="mt-2 md:mt-3">
       <div className="flex items-center gap-2 text-sm" data-product-inventory>
         <span
           className="bg-warning inline-block h-2 w-2 shrink-0 rounded-full"
@@ -1183,12 +1183,12 @@ function ProductInfo({
 
   return (
     <div className="flex flex-col gap-6 md:sticky md:top-24 md:self-start">
-      <div className="pt-2 md:pt-4">
+      <div className="md:pt-4">
         <h1 className="font-heading text-on-surface text-[clamp(2rem,0.765rem_+_2.55vw,2.75rem)] leading-[1.04] font-semibold tracking-[-0.025em]">
           {product.title}
         </h1>
         {descriptor ? (
-          <p className="text-on-surface-secondary mt-1.5 text-[0.9375rem]">{descriptor}</p>
+          <p className="text-on-surface-secondary mt-2 text-[0.9375rem] md:mt-1.5">{descriptor}</p>
         ) : null}
         <PriceBlock product={product} selectedVariant={selectedVariant} />
         <InventoryHint selectedVariant={selectedVariant} />
@@ -1288,11 +1288,11 @@ function ProductPageContent({
   const { selectedVariant } = useProductForm();
 
   return (
-    <section className="max-w-page px-margin mx-auto w-full pb-4 md:pt-8">
+    <section className="max-w-page px-margin mx-auto w-full md:pt-8 md:pb-4">
       {/* The gallery takes two thirds of the row on tablets, and half from 64rem (three
           quarters of that), so on desktop the photo doesn't dwarf the details beside it. Not
           the core's `.product-grid`, whose fixed 2fr 1fr would override these columns. */}
-      <div className="mb-16 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:gap-12 lg:grid-cols-2 lg:gap-16">
+      <div className="mb-10 grid grid-cols-1 gap-6 md:mb-16 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:gap-12 lg:grid-cols-2 lg:gap-16">
         <ProductGallery product={product} selectedVariant={selectedVariant} />
         <ProductInfo product={product} selectedVariant={selectedVariant} details={details} />
       </div>
@@ -1381,7 +1381,7 @@ function RecentlyViewed({ currentHandle }: { currentHandle: string }) {
 
   return (
     <section
-      className="max-w-page px-margin mx-auto w-full pb-20"
+      className="max-w-page px-margin mx-auto w-full pb-10 md:pb-20"
       aria-labelledby="recently-viewed-heading"
     >
       <h2
@@ -1406,10 +1406,10 @@ function RelatedProducts({ products }: { products: RelatedProduct[] }) {
 
   return (
     <section
-      className="max-w-page px-margin mx-auto w-full pt-4 pb-16"
+      className="max-w-page px-margin mx-auto w-full pb-10 md:pt-4 md:pb-16"
       aria-labelledby="related-products-heading"
     >
-      <div className="border-border border-t pt-14">
+      <div className="border-border md:border-t md:pt-14">
         <ProductCarousel
           heading={{
             id: "related-products-heading",
