@@ -45,7 +45,7 @@ export function usageNotice(journeys: boolean): NoticeSection[] {
             heading: "If you accept analytics cookies",
             text: [
               "We also record the order you visit pages in, under a random number kept in your browser until you close the tab. It says what kind of page each one was, such as “a product page”, but not which product. It isn’t linked to your name, orders or account.",
-              "We delete it after 30 days, or straight away if you change your cookie choice to no.",
+              "We delete it after 30 days. If you change your cookie choice to no before you close the tab, we delete it straight away.",
             ],
           },
         ]
@@ -84,6 +84,6 @@ export const USAGE_SWITCH: Record<UsageChoice, { status: string; button: string 
 
 export const USAGE_SWITCH_HEADING = "Your choice";
 export const USAGE_SWITCH_FAILED =
-  "Your browser won’t let us save your choice, so usage statistics are off.";
+  "Usage statistics are off until you leave or reload this page. Your browser won’t let us keep your choice for longer.";
 export const USAGE_WITHOUT_SCRIPT =
   "JavaScript is turned off in your browser, so nothing is being counted.";

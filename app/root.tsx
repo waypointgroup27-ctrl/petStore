@@ -202,10 +202,10 @@ let countingStarted = false;
 function startCountingUse(): void {
   if (countingStarted || !document.documentElement.dataset.usage) return;
   countingStarted = true;
-  Promise.all([import("~/lib/usage/tracker"), import("~/lib/usage-names")]).then(
-    ([{ startUsageIfOn }, { USAGE_NAMES }]) => startUsageIfOn(USAGE_NAMES),
-    () => {},
-  );
+  Promise.all([import("~/lib/usage/tracker"), import("~/lib/usage-names")])
+    .then(([{ startUsageIfOn }, { USAGE_NAMES }]) => startUsageIfOn(USAGE_NAMES))
+    // The page works the same without it.
+    .catch(() => {});
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {

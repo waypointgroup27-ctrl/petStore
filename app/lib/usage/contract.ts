@@ -104,22 +104,31 @@ const HANDLE_PATTERN = /^[a-z0-9][a-z0-9-]{0,120}$/;
 const ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
- * An error message or file name with anything personal taken out: web and email addresses, long
- * numbers and long quoted text. What is left is plain ASCII, because the adviser puts it in front of
- * an AI model and anyone can send one.
+ * An error message or file name with anything personal taken out: web and email addresses, what
+ * follows a `?`, long numbers, and quoted text unless it is one short word of code, such as the
+ * 'title' in "reading 'title'". What is left is plain ASCII, because the adviser puts it in front of an
+ * AI model and anyone can send one.
  */
 export function cleanText(text: string, limit: number): string {
-  return text
-    .slice(0, 1000)
-    .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, "[address]")
-    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[email]")
-    .replace(/(["'`])(?:(?!\1).){40,}\1/g, "[text]")
-    .replace(/\d{4,}/g, "#")
-    .replace(/[^\x20-\x7e]+/g, " ")
-    .replace(/[<>{}\\]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, limit);
+  return (
+    text
+      .slice(0, 1000)
+      .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, "[address]")
+      .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[email]")
+      .replace(/\?[^\s"'`]+/g, "?")
+      // JSON errors quote what was being read, which can be anything.
+      .replace(
+        /(?<!\w)(["'`])(.*?)\1(?!\w)(?=(.*))/g,
+        (quoted, _mark, inside: string, rest: string) =>
+          /^[\w$.-]{1,40}$/.test(inside) && !/JSON/.test(rest) ? quoted : "[text]",
+      )
+      .replace(/\d{4,}/g, "#")
+      .replace(/[^\x20-\x7e]+/g, " ")
+      .replace(/[<>{}\\]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, limit)
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

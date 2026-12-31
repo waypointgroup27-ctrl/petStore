@@ -8,7 +8,7 @@
 // A journey (journey.ts) is separate, and starts only after analytics cookies are accepted.
 import { onCLS, onFCP, onINP, onLCP, onTTFB, type Metric } from "web-vitals";
 
-import { mayCount, onUsageChoice } from "./choice.ts";
+import { mayCount, onUsageChoice, usageChoice } from "./choice.ts";
 import {
   cleanText,
   LIMITS,
@@ -19,7 +19,7 @@ import {
   type Step,
   type UsageBatch,
 } from "./contract.ts";
-import { startJourney, type Journey } from "./journey.ts";
+import { forgetJourney, startJourney, type Journey } from "./journey.ts";
 import {
   areaOf,
   areasIn,
@@ -98,12 +98,15 @@ function isLanding(): boolean {
 export function startUsage(table: NameTable, options: { journeys: boolean }): () => void {
   let stop: (() => void) | null = null;
   const update = () => {
-    const allowed = mayCount();
-    if (allowed && !stop) stop = run(table, options);
-    if (!allowed && stop) {
-      stop();
-      stop = null;
+    // Counting may begin before the cookie answer is known. Sending may not: see flush.
+    if (usageChoice() === "on") {
+      stop ??= run(table, options);
+      return;
     }
+    stop?.();
+    stop = null;
+    // Left from before the shopper said no, on a page that was already closed.
+    forgetJourney();
   };
   update();
   const stopListening = onUsageChoice(update);
@@ -119,6 +122,8 @@ export function startUsage(table: NameTable, options: { journeys: boolean }): ()
  * from `usageMode` (relay.server.ts). The shop calls this once, after the page is up.
  */
 export function startUsageIfOn(table: NameTable): void {
+  // The names need `:has()`. A browser without it (before 2024) isn't counted.
+  if (!CSS.supports("selector(:has(*))")) return;
   const mode = document.documentElement.dataset.usage;
   if (mode === "totals" || mode === "journeys") {
     startUsage(table, { journeys: mode === "journeys" });
@@ -379,7 +384,7 @@ function run(table: NameTable, options: { journeys: boolean }): () => void {
     if (events) sending.journey = events;
     const speeds = loadSpeeds;
     loadSpeeds = [];
-    // Asked again each time: the answer may have changed since this page view began.
+    // Asked again each time: the answer may have changed, or may not be known yet.
     if (!mayCount()) return;
     if (sending.page === loadedPage) sending.vitals.push(...speeds);
     else if (speeds.length > 0) send({ ...emptyBatch(loadedPage), vitals: speeds });

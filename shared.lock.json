@@ -7,12 +7,12 @@
     "scripts/usage-check.mjs": "54e5122e00ad555ffb9351aacdeb1093d8caa65d21decd2dff2bf299ebfb1007",
     "__test__/shared-files.test.ts": "6e5a559264e802f4123f8aca6d653ba66e0e17c0bd5d8e356feef50bb4d58fff",
     "__test__/usage-relay.test.ts": "884685e0bb48eb26072530fc0289f98a30e35cf746cdc91715671d22cb2de577",
-    "app/lib/usage/choice.ts": "52d1225ffee7f5894c3ba0d492b364a4a7ee7a2b44b174abc7f87ca1e42d0fca",
-    "app/lib/usage/contract.ts": "c96e08ba5154fd67c13cfeb08e9acc2b8989205a7d6c0be7eea5cc930f226305",
-    "app/lib/usage/journey.ts": "9be20fff8691a41d464f3fa4f5c70c6e7d911a38082e58e9c59b915b2fa6b30e",
+    "app/lib/usage/choice.ts": "1b5d1a43bc4463684bc7da241c856e4ad3d23cef09cb192a7d53968673310c61",
+    "app/lib/usage/contract.ts": "6e7f1fcfe9cabb05d2b38f856ef70901342200562aa7bbf914d75e717bbe33c8",
+    "app/lib/usage/journey.ts": "1ae2be0fc55e8b3a157aa878b2ffc19e42cbab9d2197555b584c631b9dd83ee9",
     "app/lib/usage/names.ts": "4c16fd785627c39106e1d7064bf58f2d035879e4d4d98b862640273e5713e823",
-    "app/lib/usage/notice.ts": "6f99cfe003ef920dcd5f892f87bcfc69751454646adf9f067f2c31f3bcaa7d62",
+    "app/lib/usage/notice.ts": "7d65938d0a93f31b1db963cab7fa1b26d12117556a770e6b492a6fab29a2b89b",
     "app/lib/usage/relay.server.ts": "786c70c76e40bd262df544e486c2a2adca8cdc30ff404d7ac898a6ec52d236f5",
-    "app/lib/usage/tracker.ts": "b10e5d358e6a40286beaa303cec52481821686760d01b47b5a52fb854696286d"
+    "app/lib/usage/tracker.ts": "6a13fc4812e87056893774e7ca0824e386a55b7834ff9165499af33d17014bb8"
   }
 }

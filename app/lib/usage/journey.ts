@@ -4,7 +4,8 @@
 // show what someone is interested in. The collector deletes it after 30 days.
 //
 // The ID is random, lives in this tab only, and is never joined to an order, an account or an email.
-// Taking consent back deletes the journey here and at the collector.
+// Taking consent back deletes the journey here and at the collector. That works while the tab is open:
+// once it is closed nothing knows the ID any more, and the collector's 30 days run out.
 import { acceptedAnalytics } from "./choice.ts";
 import { LIMITS, type Step, type UsageBatch } from "./contract.ts";
 
@@ -30,6 +31,20 @@ function readKept(): Kept | null {
   }
 }
 
+/** Deletes this tab's journey, here and at the collector, if there is one. */
+export function forgetJourney(): void {
+  const kept = readKept();
+  if (!kept) return;
+  const batch = { v: 1, page: "/", device: "desktop", forget: kept.id };
+  // Kept if the browser won't send it, so the next page can try again.
+  if (!navigator.sendBeacon("/api/usage", new Blob([JSON.stringify(batch)]))) return;
+  try {
+    window.sessionStorage.removeItem(KEY);
+  } catch {
+    // Blocked storage holds nothing to remove.
+  }
+}
+
 /** Follows the consent answer: records nothing until it is yes, and deletes everything on a no. */
 export function startJourney(): Journey {
   let kept = readKept();
@@ -37,16 +52,8 @@ export function startJourney(): Journey {
 
   const forget = () => {
     events = [];
-    if (!kept) return;
-    const { id } = kept;
     kept = null;
-    try {
-      window.sessionStorage.removeItem(KEY);
-    } catch {
-      // Blocked storage holds nothing to remove.
-    }
-    const batch = { v: 1, page: "/", device: "desktop", forget: id };
-    navigator.sendBeacon("/api/usage", new Blob([JSON.stringify(batch)]));
+    forgetJourney();
   };
 
   const onAnswer = () => {
