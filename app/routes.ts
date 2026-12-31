@@ -16,5 +16,6 @@ export default [
   route("api/products/*", "routes/api.products.ts"),
   route("robots.txt", "routes/robots.ts"),
   route("sitemap.xml", "routes/sitemap.ts"),
+  route("google-products.xml", "routes/google-products.ts"),
   route("*", "routes/catchall.tsx"),
 ] satisfies RouteConfig;

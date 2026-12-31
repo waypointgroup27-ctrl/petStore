@@ -107,8 +107,9 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - Dialogs: `openDialog` and `closeDialog` (`lib/cart-drawer.ts`), with `lightDismiss` (`lib/light-dismiss.ts`) on the `<dialog>` so a press outside closes it. Sheets that rise from the bottom: `components/BottomSheet.tsx`.
   - Rows of product cards that scroll sideways: `components/ProductCarousel.tsx`.
   - Screen-reader announcements: `announce` (`lib/live-announcer.ts`). It speaks from inside the open dialog. Cart changes go through `recordCartChange` (`lib/cart-announcements.ts`).
-  - Page titles, descriptions, canonical links and sharing tags: `pageMeta` (`lib/seo.ts`). Breadcrumb and other
-    structured data: `components/JsonLd.tsx`.
+  - Page titles, descriptions, canonical links and sharing tags: `pageMeta` (`lib/seo.ts`). Structured data:
+    `components/JsonLd.tsx`. A product's is built in `lib/structured-data.ts`, which Google's product list
+    (`lib/product-list.ts`) shares.
   - Merchant HTML as plain text: `textFromHtml` (`lib/html-text.ts`), or `summariseHtml` (`lib/summary.ts`) for its
     first words. Call them in a loader. Don't use Shopify's plain `description`: it runs headings into the text.
   - Menus: `normalizeMenu` and `findMenuBranch` (`lib/menu.ts`).
@@ -427,7 +428,7 @@ Read [docs/accessibility.md](docs/accessibility.md) before any UI change.
 
   | Strategy | Fresh, then stale | Used by | Why |
   | --- | --- | --- | --- |
-  | `CATALOGUE_CACHE` (`Cache.short()`) | 1 s, then 9 s | product page (`routes/product.tsx`), collection page (`lib/collection.ts`), `/collections` (`lib/collections.ts`), search (`lib/search.ts`), recently viewed (`routes/api.recently-viewed.ts`), quick add (`routes/api.quick-add.ts`), homepage (`routes/home.tsx`) | Price and stock must stay fresh. The homepage query returns product cards as well as the homepage metaobject, so it takes this stricter strategy, not `CONTENT_CACHE` |
+  | `CATALOGUE_CACHE` (`Cache.short()`) | 1 s, then 9 s | product page (`routes/product.tsx`), collection page (`lib/collection.ts`), `/collections` (`lib/collections.ts`), search (`lib/search.ts`), recently viewed (`routes/api.recently-viewed.ts`), quick add (`routes/api.quick-add.ts`), homepage (`routes/home.tsx`), Google's product list (`lib/product-list.ts`) | Price and stock must stay fresh. The homepage query returns product cards as well as the homepage metaobject, so it takes this stricter strategy, not `CONTENT_CACHE` |
   | `CONTENT_CACHE` (`Cache({ maxAge: 60, staleWhileRevalidate: 600 })`) | 60 s, then 10 min | pages (`routes/page.tsx`), sitemap (`lib/sitemap.ts`) | Content merchants edit in admin. An edit reaches shoppers within about a minute |
   | `SHOP_CACHE` (`Cache.long()`) | 1 h, then 23 h | shop settings, menus and the policy list (`ROOT_LAYOUT_QUERY` in `lib/root-layout.ts`), the search panel's photo tiles (`lib/search-tiles.ts`), policy page (`routes/policy.tsx`) | Rarely changes. A menu or policy edit can take up to an hour to show |
   | none | | cart and predictive search (Hydrogen's handlers), customer account (`routes/account.tsx`, Customer Account API), the redirect lookup on a 404 (Hydrogen) | Buyer-specific, or managed by Hydrogen |

@@ -70,14 +70,14 @@ const SITEMAP_POLICIES_QUERY = gql(`
 type QueryErrors = readonly { readonly message: string }[] | undefined;
 
 /** The value a query was sent for. Any error fails it: half a list would look like deleted pages. */
-function complete<Value>(value: Value | null | undefined, errors: QueryErrors): Value {
+export function complete<Value>(value: Value | null | undefined, errors: QueryErrors): Value {
   if (errors?.length) throw new Error(errors.map(({ message }) => message).join("\n"));
   if (value === null || value === undefined) throw new Error("The Storefront API sent no data.");
   return value;
 }
 
 /** Every item of a list that comes a page at a time. `load` returns `next: null` on the last. */
-async function everyPage<Item, Cursor>(
+export async function everyPage<Item, Cursor>(
   first: Cursor,
   load: (cursor: Cursor) => Promise<{ items: readonly Item[]; next: Cursor | null }>,
 ): Promise<Item[]> {
@@ -166,7 +166,7 @@ const XML_ESCAPES: Record<string, string> = {
   "'": "&apos;",
 };
 
-function escapeXml(value: string): string {
+export function escapeXml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => XML_ESCAPES[char] ?? char);
 }
 
