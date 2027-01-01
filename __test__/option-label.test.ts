@@ -12,13 +12,21 @@ test("an option its supplier never named is a size when every value is one", () 
     optionLabel("Title", values("Medium: Pug | French Bulldog", "Large: Staffie", "XL: Labrador")),
     "Size",
   );
-  for (const size of ["XS", "XXXS WIDE", "S", "XSmall", "Extra Small", "Extra-large", "medium"]) {
+  for (const size of ["XS", "XXXS", "2XL", "S", "XSmall", "Extra Small", "Extra-large", "medium"]) {
     assert.equal(optionLabel("Title", values(size)), "Size", size);
   }
 });
 
 test("an option its supplier never named isn't called a size on a guess", () => {
-  for (const names of [["Red", "Blue"], ["Small", "Blue"], ["Mint"], ["Default Title"], []]) {
+  for (const names of [
+    ["Red", "Blue"],
+    ["Small", "Blue"],
+    ["Medium Blue"],
+    ["S-hook"],
+    ["Mint"],
+    ["Default Title"],
+    [],
+  ]) {
     assert.equal(optionLabel("Title", values(...names)), "Option", names.join());
   }
 });
@@ -26,6 +34,7 @@ test("an option its supplier never named isn't called a size on a guess", () => 
 test("a supplier's odd or American name is put right", () => {
   assert.equal(optionLabel("Accessory size", values("M", "L")), "Size");
   assert.equal(optionLabel("Color", values("Grey")), "Colour");
+  assert.equal(optionLabel("COLOR", values("Grey")), "Colour");
   assert.equal(optionLabel("Trim color", values("Grey")), "Trim colour");
 });
 
