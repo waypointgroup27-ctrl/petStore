@@ -9,6 +9,7 @@
 import { gql } from "@shopify/hydrogen";
 
 import { factValues } from "~/lib/listing-filters";
+import { optionLabel } from "~/lib/option-label";
 import { readableLabel } from "~/lib/product-card-data";
 import { absoluteUrl } from "~/lib/seo";
 import { variantUrl } from "~/lib/variant-url";
@@ -125,14 +126,18 @@ export function variantName(product: SearchProduct, variant: SearchVariant): str
   return [product.title, ...variantChoices(product, variant).map(({ value }) => value)].join(", ");
 }
 
-/** What suppliers call the option for size and the one for colour. */
+/** What the option for size and the one for colour are called, once `optionLabel` has read them. */
 const SIZE_OPTIONS = new Set(["size", "format", "choose your fit"]);
-const COLOUR_OPTIONS = new Set(["colour", "color"]);
+const COLOUR_OPTIONS = new Set(["colour"]);
 
 /** The most colours Google takes for one item. */
 const MAX_COLOURS = 3;
 
-const isOneOf = (names: ReadonlySet<string>, name: string) => names.has(name.trim().toLowerCase());
+/** Whether a product's option is one of `names`, by the label shoppers see or the supplier's name. */
+function isOneOf(names: ReadonlySet<string>, { options }: SearchProduct, name: string): boolean {
+  const values = options.find((option) => option.name === name)?.optionValues ?? [];
+  return names.has(optionLabel(name.trim().toLowerCase(), values).toLowerCase());
+}
 
 /**
  * A variant's size and colour. Some suppliers call any choice a colour ("Color: 10 rolls of bag"),
@@ -145,13 +150,13 @@ export function sizeAndColour(
   variant: SearchVariant,
 ): { size?: string; color?: string } {
   const chosen = (names: ReadonlySet<string>) => {
-    const option = variant.selectedOptions.find(({ name }) => isOneOf(names, name));
+    const option = variant.selectedOptions.find(({ name }) => isOneOf(names, product, name));
     return option && shortValue(product, option.name, option.value);
   };
   const colours = factValues(product.colour?.value);
   const allOfThem =
     colours.length === 1 ||
-    variantChoices(product, variant).every(({ name }) => isOneOf(SIZE_OPTIONS, name));
+    variantChoices(product, variant).every(({ name }) => isOneOf(SIZE_OPTIONS, product, name));
   const size = chosen(SIZE_OPTIONS);
   const colour =
     colours.length > 0

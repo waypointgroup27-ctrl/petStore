@@ -18,7 +18,7 @@ const price = { amount: "39.99", currencyCode: "GBP" as const };
 
 test("a chosen variant is announced with its option and price", () => {
   assert.equal(
-    variantSelectedMessage({ name: "Size", value: "M" }, { availableForSale: true, price }),
+    variantSelectedMessage({ label: "Size", value: "M" }, { availableForSale: true, price }),
     "Size M selected, £39.99",
   );
 });
@@ -26,10 +26,10 @@ test("a chosen variant is announced with its option and price", () => {
 test("a sold-out variant is announced as sold out instead of its price", () => {
   assert.equal(
     variantSelectedMessage(
-      { name: "Color", value: "Beige Khaki" },
+      { label: "Colour", value: "Beige Khaki" },
       { availableForSale: false, price },
     ),
-    "Color Beige Khaki selected, sold out",
+    "Colour Beige Khaki selected, sold out",
   );
 });
 

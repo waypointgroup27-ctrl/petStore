@@ -142,7 +142,7 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
         <ul>
           <li>
             <strong>Option names.</strong> Some come from our suppliers and aren’t clear, for
-            example “Upgraded BGrey Pink”.
+            example “Intermediate L51cm X W41cm X H20cm”.
           </li>
           <li>
             <strong>Checkout, sign-in and the cookie message.</strong> These are run by Shopify. We
@@ -226,7 +226,7 @@ const SECTIONS: { id: string; heading: string; content: ReactNode }[] = [
     heading: "About this statement",
     content: (
       <p>
-        Prepared on 23 December 2026 and updated on 30 December 2026. We’ll review it at least every
+        Prepared on 23 December 2026 and updated on 1 January 2027. We’ll review it at least every
         12 months, and when we make major changes to the site.
       </p>
     ),
