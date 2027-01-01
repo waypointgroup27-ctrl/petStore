@@ -11,8 +11,8 @@ import type { Route } from "./+types/accessibility";
 
 const TITLE = "Accessibility statement";
 
-/** The shop's public contact address, the same one its privacy policy gives. */
-const CONTACT_EMAIL = "waypointgroup27@gmail.com";
+/** The shop's public contact address. The policies in Shopify admin give one too: keep them the same. */
+const CONTACT_EMAIL = "skyeandyogi@gmail.com";
 
 const emailLink = (
   <a href={`mailto:${CONTACT_EMAIL}`} className="break-words">
