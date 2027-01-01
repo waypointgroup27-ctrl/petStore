@@ -35,6 +35,7 @@ import {
 import { metaDescription } from "~/lib/meta-description";
 import { missingRecordResponse } from "~/lib/missing-record";
 import { formatPrice, salePercent } from "~/lib/money";
+import { optionLabel } from "~/lib/option-label";
 import { deliveryAndReturns } from "~/lib/policy";
 import { ProductProvider, useProductForm } from "~/lib/product";
 import { productDescriptor, readProductCards } from "~/lib/product-card-data";
@@ -140,7 +141,8 @@ const PRODUCT_QUERY = gql(
           width
           height
         }
-        images(first: 8) {
+        # Any photo past the limit is hidden. The most a product has is 17 (January 2027).
+        images(first: 20) {
           nodes {
             id
             url
@@ -611,7 +613,8 @@ function isPlainActivation(event: MouseEvent<HTMLAnchorElement>) {
   );
 }
 
-type OptionChoice = { name: string; value: string; productHandle: string };
+/** `name` is the supplier's, to match the variant on. `label` is the one the page shows. */
+type OptionChoice = { name: string; label: string; value: string; productHandle: string };
 
 /**
  * The status message for the option value the shopper last chose. It waits until the page
@@ -656,6 +659,7 @@ function VariantOptions({
   return (
     <div className="swatch-buttons mb-6 space-y-4">
       {choosable.map((option) => {
+        const label = optionLabel(option.name, option.values);
         const selectedValue = option.values.find((value) => value.selected)?.name;
         const renderSwatches = hasSwatchData(product, option.name);
         const isColorOption = option.name.toLowerCase().includes("color");
@@ -663,7 +667,7 @@ function VariantOptions({
         return (
           <fieldset key={option.name} className="space-y-2">
             <legend className="text-on-surface text-sm font-medium">
-              {option.name}
+              {label}
               {selectedValue ? `: ${selectedValue}` : ""}
             </legend>
             <div data-arrow-group className="flex flex-wrap gap-2">
@@ -764,6 +768,7 @@ function VariantOptions({
                       if (!isPlainActivation(event)) return;
                       onChoose({
                         name: option.name,
+                        label,
                         value: valueName,
                         productHandle: variantOption.handle,
                       });

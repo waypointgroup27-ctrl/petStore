@@ -9,11 +9,11 @@ import { formatPrice } from "~/lib/money";
 
 /** Announcement for a chosen option value, e.g. "Size M selected, £39.99" or "Size M selected, sold out". */
 export function variantSelectedMessage(
-  choice: { name: string; value: string },
+  choice: { label: string; value: string },
   variant: { availableForSale: boolean; price: MoneyV2 },
 ): string {
   const outcome = variant.availableForSale ? formatPrice(variant.price) : "sold out";
-  return `${choice.name} ${choice.value} selected, ${outcome}`;
+  return `${choice.label} ${choice.value} selected, ${outcome}`;
 }
 
 /** Announcement after Load more appends products, e.g. "24 more products loaded". */

@@ -24,6 +24,10 @@ test("the endpoint is one https URL, so the Content-Security-Policy can allow ex
   assert.equal(url.href, NEWSLETTER_ENDPOINT);
 });
 
+test("sign-ups don't go to Waypoint Group's own list, which the form used until January 2027", () => {
+  assert.doesNotMatch(NEWSLETTER_ENDPOINT, /cli_afda6d719e632daae435c580e5f4f6bc/);
+});
+
 describe("newsletterRequestBody", () => {
   function sent(fields: Record<string, string>): unknown {
     const form = new FormData();
