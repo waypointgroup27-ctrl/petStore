@@ -326,20 +326,26 @@ const flows = {
       expectSpeech: /selected, (£|sold out)/i,
       expectFocus: /<a>/,
     });
-    const add = await tabUntil((row) => /Add to cart/.test(row.focus), "Tab to Add to cart");
-    if (add) add.pass = /add to cart, button/i.test(add.said.join(" "));
+    // Every value left in this group and in any second one (a bed's 7 colours) is a Tab stop.
+    const add = await tabUntil((row) => /Add to cart/.test(row.focus), "Tab to Add to cart", 30);
+    if (!add) throw new Error("Tab never reached Add to cart");
+    add.pass = /add to cart, button/i.test(add.said.join(" "));
     const title = await page.evaluate(
       () => document.querySelector("h1")?.textContent?.trim() ?? "",
     );
-    // NVDA reads "Lite™" as "Lite trademark".
+    // NVDA reads "Lite™" as "Lite trademark", and "L61cm" as "L 61cm".
     const quoted = (text) =>
-      text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s*™/g, "(?:™| trademark)");
+      text
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+        .replace(/\s*™/g, "(?:™| trademark)")
+        .replace(/([a-z])(?=\d)/gi, "$1\\s*");
+    // With two things to choose, the message names both: "<product>, <size> / <colour> added …".
     await step(
       "Enter",
       "“Cart, dialog, 1 item, estimated total …”, then “<product>, <option> added to your cart.”",
       {
         expectSpeech: new RegExp(
-          `Cart, dialog, \\d+ items?, estimated total.*${quoted(title)}, ${quoted(optionName)} added to your cart\\.`,
+          `Cart, dialog, \\d+ items?, estimated total.*${quoted(title)}, [^|]*${quoted(optionName)}[^|]* added to your cart\\.`,
           "i",
         ),
         rejectSpeech: /http|Checkout Checkout/i,
