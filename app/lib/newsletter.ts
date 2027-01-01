@@ -7,11 +7,14 @@
 
 /**
  * Postbox's sign-up address for this shop. The key in it is a public ingestion key, made to be
- * seen in the page: it can add an address to the list and nothing else. `entry.server.tsx` lets
- * the page's Content-Security-Policy reach exactly this URL.
+ * seen in the page: it can add an address to the list or send the shop a message, and nothing
+ * else. `entry.server.tsx` lets the page's Content-Security-Policy reach exactly this URL.
+ *
+ * It is the key of Postbox's "Skye & Yogi" workspace. Every shop has its own, because the
+ * workspace's name is the one on the welcome email: never copy a key from another shop.
  */
 export const NEWSLETTER_ENDPOINT =
-  "https://postbox.help/api/subscribe/cli_afda6d719e632daae435c580e5f4f6bc";
+  "https://postbox.help/api/subscribe/cli_69a91b42ea51be4294d3ea8e53e5e98c";
 export const NEWSLETTER_EMAIL_FIELD = "email";
 /**
  * Honeypot inputs: hidden from people and assistive tech, but naive bots fill every field.
