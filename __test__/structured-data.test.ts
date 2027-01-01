@@ -99,6 +99,21 @@ test("a colour needs the product's Colour field, because suppliers call other th
   assert.deepEqual(sizeAndColour(product({ colour }, styles), styles[0]), {}, "which one is it?");
 });
 
+test("a size is a size, whatever the supplier called the option", () => {
+  // Regression: these names left the size out of what Google is told.
+  const untitled = [
+    variant(1, { Title: "Medium: Pug | Dachshund" }),
+    variant(2, { Title: "XL: Labrador" }),
+  ];
+  const colour = { value: '["Brown","Blue"]' };
+  assert.deepEqual(sizeAndColour(product({ colour }, untitled), untitled[0]), {
+    size: "Medium",
+    color: "Brown/Blue",
+  });
+  const sofa = variant(1, { "Accessory size": "L", Color: "Grey" });
+  assert.deepEqual(sizeAndColour(product({ colour }, [sofa]), sofa), { size: "L", color: "Grey" });
+});
+
 test("only a barcode whose check digit is right counts", () => {
   for (const code of ["5060750529232", "619091590767", "0601570252952", "96385074"]) {
     assert.equal(gtin(code), code);

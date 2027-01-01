@@ -105,6 +105,7 @@ Work flows **feature branch → `staging` → `main`**. `staging` is the default
   - Images: `imageAtWidth`, `imageSrcSet` and `fixedWidthImage` (`lib/image.ts`).
   - Storefront API caching: the strategies in `lib/storefront-cache.ts` (see §9).
   - Money: `formatPrice` and `salePercent` (`lib/money.ts`).
+  - An option's name as shoppers see it ("Size", "Colour"): `optionLabel` (`lib/option-label.ts`).
   - Dialogs: `openDialog` and `closeDialog` (`lib/cart-drawer.ts`), with `lightDismiss` (`lib/light-dismiss.ts`) on the `<dialog>` so a press outside closes it. Sheets that rise from the bottom: `components/BottomSheet.tsx`.
   - Rows of product cards that scroll sideways: `components/ProductCarousel.tsx`.
   - Screen-reader announcements: `announce` (`lib/live-announcer.ts`). It speaks from inside the open dialog. Cart changes go through `recordCartChange` (`lib/cart-announcements.ts`).

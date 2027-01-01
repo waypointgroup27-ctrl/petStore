@@ -9,6 +9,7 @@
 import { gql } from "@shopify/hydrogen";
 
 import { factValues } from "~/lib/listing-filters";
+import { optionLabel } from "~/lib/option-label";
 import { readableLabel } from "~/lib/product-card-data";
 import { absoluteUrl } from "~/lib/seo";
 import { variantUrl } from "~/lib/variant-url";
@@ -110,14 +111,25 @@ function shortValue({ options }: SearchProduct, name: string, value: string): st
   return start(value) && alike.length <= 1 ? start(value) : value.trim();
 }
 
-/** What was chosen for each option that gives a choice: those with two or more values. */
+/** The name shoppers see for a product's option. `name` is the supplier's. */
+function labelOf({ options }: SearchProduct, name: string): string {
+  return optionLabel(name, options.find((option) => option.name === name)?.optionValues ?? []);
+}
+
+/**
+ * What was chosen for each option that gives a choice: those with two or more values. Each has the
+ * option's name as shoppers see it.
+ */
 export function variantChoices(product: SearchProduct, variant: SearchVariant) {
   const choices = new Set(
     product.options.filter((option) => option.optionValues.length > 1).map(({ name }) => name),
   );
   return variant.selectedOptions
     .filter(({ name }) => choices.has(name))
-    .map(({ name, value }) => ({ name, value: shortValue(product, name, value) }));
+    .map(({ name, value }) => ({
+      name: labelOf(product, name),
+      value: shortValue(product, name, value),
+    }));
 }
 
 /** One variant's name: the product's, then what was chosen ("Tweed Dog Bed, Small"). */
@@ -125,9 +137,9 @@ export function variantName(product: SearchProduct, variant: SearchVariant): str
   return [product.title, ...variantChoices(product, variant).map(({ value }) => value)].join(", ");
 }
 
-/** What suppliers call the option for size and the one for colour. */
+/** What the option for size and the one for colour are called, by the names shoppers see. */
 const SIZE_OPTIONS = new Set(["size", "format", "choose your fit"]);
-const COLOUR_OPTIONS = new Set(["colour", "color"]);
+const COLOUR_OPTIONS = new Set(["colour"]);
 
 /** The most colours Google takes for one item. */
 const MAX_COLOURS = 3;
@@ -145,7 +157,9 @@ export function sizeAndColour(
   variant: SearchVariant,
 ): { size?: string; color?: string } {
   const chosen = (names: ReadonlySet<string>) => {
-    const option = variant.selectedOptions.find(({ name }) => isOneOf(names, name));
+    const option = variant.selectedOptions.find(({ name }) =>
+      isOneOf(names, labelOf(product, name)),
+    );
     return option && shortValue(product, option.name, option.value);
   };
   const colours = factValues(product.colour?.value);

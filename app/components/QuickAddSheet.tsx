@@ -9,6 +9,7 @@ import { recordCartChange } from "~/lib/cart-announcements";
 import { closeDialog, openCartDrawer } from "~/lib/cart-drawer";
 import { cartLineName } from "~/lib/cart-line";
 import { formatPrice } from "~/lib/money";
+import { optionLabel } from "~/lib/option-label";
 import {
   findVariant,
   initialChoices,
@@ -91,7 +92,9 @@ function ProductSheet({ product }: { product: ProductCardData }) {
         <QuickAddPhotos photos={photos} shown={variant?.photo ?? null} />
         {options?.options.map((option) => (
           <fieldset key={option.name} className="space-y-2">
-            <legend className="text-on-surface text-sm font-medium">{option.name}</legend>
+            <legend className="text-on-surface text-sm font-medium">
+              {optionLabel(option.name, option.optionValues)}
+            </legend>
             <div className="flex flex-wrap gap-2">
               {option.optionValues.map(({ name: value }) => {
                 const selected = choices[option.name] === value;

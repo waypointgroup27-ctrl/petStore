@@ -90,6 +90,17 @@ test("each variant has its own name, address, photo, stock, price and barcode", 
   assert.deepEqual(large.get("gtin"), ["5060750529249"]);
 });
 
+test("an option is named as the product page names it, not as its supplier does", () => {
+  const [medium] = listed(
+    product({}, [variant(1, { Title: "Medium: Pug" }), variant(2, { Title: "Large: Labrador" })]),
+  );
+  assert.deepEqual(medium.get("variant_option"), [
+    "<g:name>Size</g:name><g:value>Medium</g:value>",
+  ]);
+  assert.deepEqual(medium.get("size"), ["Medium"]);
+  assert.deepEqual(medium.get("link"), [`${ORIGIN}/products/dog-bed?Title=Medium%3A+Pug`]);
+});
+
 test("delivery is the supplier's price, and an unknown supplier's is left to Merchant Center", () => {
   for (const [vendor, price] of DELIVERY_PRICES) {
     const xml = productListXml(ORIGIN, [product({ vendor })]);
