@@ -10,12 +10,17 @@ Every month or so the owner reviews new products to add to Skye & Yogi, a premiu
 This skill finds candidates, scores them the way the owner does, shows them for rating, and records the ratings
 so the scoring keeps getting more accurate.
 
-Read `ratings-log.md` before you start. It holds every past rating and the lessons drawn from them. Never
+Read the ratings log before you start. It holds every past rating and the lessons drawn from them. Never
 suggest a product that's already been rated, imported or rejected.
+
+**The log is kept in the private `waypointgroup27-ctrl/waypointgroup` repo**, at
+`research/skye-and-yogi/product-scout/ratings-log.md`. On the owner's PC this repo is cloned inside that one, in
+`PetStore/`. If you can't open the log, stop and tell the owner. Don't start a new one, and don't add ratings to this
+repo, which is public.
 
 ## 1. What the owner wants (from their ratings)
 
-This is in order of weight. The evidence is in `ratings-log.md`.
+This is in order of weight. The evidence is in the ratings log.
 
 1. **A real brand that's premium or well made comes first, ahead of margin.** Named UK or European makers
    (Ralph & Co, The Artisan Dog Co, Swish Dogs, CAT JOY, Chow Bella, Country Barn, Duke and Milo, Hounds of
@@ -131,13 +136,13 @@ The owner wants them **one at a time** unless they ask for a batch. For each one
 - stock: "not shown until imported", unless it's already in the store (then give the variant counts)
 - then ask for a 1 to 5 rating, with a reason if they have one
 
-After each rating, add it to `ratings-log.md` with the lesson it teaches. Each month, show 1 or 2 deliberate
+After each rating, add it to the ratings log with the lesson it teaches. Each month, show 1 or 2 deliberate
 "test" products that probe something the log hasn't settled yet. Say what each test is for.
 
 ## 4. After the review
 
-1. Add the session's ratings to `ratings-log.md`, and adjust the weights in §1 if the new ratings disagree with them.
-   Note what changed and why.
+1. Add the session's ratings to the ratings log, in a pull request into `main` of the private repo. Adjust the weights
+   in §1 if the new ratings disagree with them, and note in the log what changed and why.
 2. **Import.** The owner imports with the Import button on the shelf cards. When the owner asks you to import, do
    it in their signed-in admin tab: open
    `admin.shopify.com/store/<store>/apps/merchant-to-merchant/discovery/brand/<supplierShopifyShopId>/products/<shopifyProductId>`
